@@ -124,7 +124,8 @@ def knock(data: bytes) -> dict | None:
 # ---- how sure the app is today: measured numbers only (README, spec/decisions.md) ---------------------------------
 
 TODAY = [
-    ("Finding the crack", "misses 3 of 76 real cases (crack model v5, D100)"),
+    ("Finding the crack", "says \"No crack found\" on 2 of 76 real cracks (crack model v5, D100, D114)"),
+    ("Spalling", "outlined on 35 of 76 real close-ups, checked by eye by one person (D114)"),
     ("Recognising the element", "answers 67 % of 579 test photos, right on 86 % of those (README)"),
     ("Width with a bank card", "about 0.06 mm too wide on 14,198 hand-measured lab cracks (D108)"),
     ("Crack type and level", "not yet checked against engineers: 0 engineer-rated cases so far"),

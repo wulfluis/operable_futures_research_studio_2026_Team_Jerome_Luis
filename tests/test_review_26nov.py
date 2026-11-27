@@ -208,7 +208,8 @@ def test_no_author_name_in_what_the_app_shows():
     shown = PAGE + engineer.html({"statement": "Crack found", "measured": True, "crack": {"width_uncertainty_mm": 0.1}})
     for name in ("Corres", "Pantoja", "Rezaie"):
         assert name not in shown
-    assert "Corres" not in (root / "second_look.py").read_text() and "Corres" not in (root / "result_blocks.py").read_text()
+    assert "Corres" not in (root / "second_look.py").read_text(encoding="utf-8")
+    assert "Corres" not in (root / "result_blocks.py").read_text(encoding="utf-8")
 
 
 def test_photo_2_colours_the_element_the_crack_lies_on():
