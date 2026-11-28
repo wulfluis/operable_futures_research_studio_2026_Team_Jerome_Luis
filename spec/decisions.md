@@ -431,3 +431,7 @@ The app cites by number ([46], [48]); the names stay in `docs/sources.md` and th
 
 ## D124 (2026-11-26): when and where, on the engineer's map
 The engineer wall shows every shared result on one map. The photo's time is always read; its place only with the resident's opt-in ("Share where the photo was taken"), from the photo's GPS record or, since phones usually remove it, from the phone's location with permission. Rule 9: a household's place is personal, so it stays on the laptop's wall, never on the phone page or in git, and the consent text says so. Spec: `spec/features/engineer_map.md`.
+
+## D125 (2026-11-28): a crack is on the wall, never on a roof tile or a shutter
+Jerome on a real facade close-up: the app traced the roof tiles and the gutter as cracks. SAM 3.1 now outlines what is not the wall (roof tiles, windows, shutters, doors, gutters, pipes, railings (not cables: SAM reads a thin crack as a cable), score at least 0.5) and the crack model's marks there are dropped, as for the bank card. Checked by eye on the two EPFL facade close-ups: the tiles, gutter, shutters and pipes are no longer traced; the wall's cracks stay. Spec: `spec/features/not_wall.md`; tests: `tests/test_not_wall.py`.
+Not solved, same day: exposed bars that are dusty, bent in rubble or rusty dark are still missed by SAM 3.1 (no answer at all on two more real cases). A model trained on photos labelled "exposed rebar" is needed (D114).
