@@ -297,3 +297,12 @@ def test_the_place_is_kept_only_when_the_sender_shares_it():
     shared = core.analyse(buf.getvalue(), True, True, wall, DEMO_MODEL, share_location=True)
     assert shared.place["source"] == "photo" and abs(shared.place["lat"] - 41.39681) < 1e-3
     assert shared.to_dict()["place"] == shared.place
+
+
+def test_a_far_photo_gives_no_width_from_the_door():
+    """D126: over 1/3 mm per pixel a crack's width cannot be read; the line's blur would be read as millimetres."""
+    from measure import photo2_scale as ps
+    near = {"mm_per_px": 0.1, "rel": 0.16, "source": "door", "basis": "b"}
+    far = dict(near, mm_per_px=3.0)
+    assert ps.widths(near, 8.0, 5.0, 300.0)["width_max_mm"] == 0.8
+    assert ps.widths(far, 8.0, 5.0, 300.0) is None
