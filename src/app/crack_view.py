@@ -51,7 +51,7 @@ def _source(result):
     if m is None:
         return None, None, 1.0, None
     est = getattr(result, "scale_estimate", None) or None
-    if est and est.get("mm_per_px") and m is getattr(result, "pixel_crack", None):
+    if est and est.get("mm_per_px") and est.get("crack") and m is getattr(result, "pixel_crack", None):  # D126
         return m, "mm", k * float(est["mm_per_px"]), est
     return m, "none", k, None
 

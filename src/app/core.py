@@ -1083,6 +1083,9 @@ def estimate_scale(result: MeasuredResult, photo2_size: tuple[int, int]) -> None
     if scale is None or m is None or not m.found:
         return
     scale["crack"] = ps.widths(scale, m.width_max_mm, m.width_median_mm, m.length_main_mm)  # pixels: no card
+    if scale["crack"] is None:  # D126: the photo is too far for a width (over 1/3 mm per pixel)
+        scale["note"] = (f"The photo is too far for a width ({scale['mm_per_px']:.1f} mm per pixel, at most "
+                         f"{ps.MAX_MM_PER_PX:.2f} needed): take it again closer, with a bank card.")
     result.scale_estimate = scale
 
 
@@ -1426,6 +1429,8 @@ def auto_triage(result: MeasuredResult, wall: Wall | None = None) -> LevelResult
     if not result.measured and est:
         why.append(f"Width ≈ {est['width_max_mm']:.2f} ± {est['uncertainty_mm']:.2f} mm, estimated from "
                    f"{result.scale_estimate['name']} ({result.scale_estimate['basis']}).")
+    elif not result.measured and (result.scale_estimate or {}).get("note"):  # D126: too far for a width
+        why.append(result.scale_estimate["note"])
     elif not result.measured and result.test and result.estimate:
         why.append(f"Width {result.estimate['width_max_mm']:g} ± {result.estimate['uncertainty_mm']:g} mm "
                    f"{result.estimate['basis']}.")
