@@ -441,3 +441,6 @@ The review of 28 Nov: the door scale (D116) gave crack widths of 18 to 141 mm on
 
 ## D127 (2026-11-28): the tests run on GitHub at every push
 `.github/workflows/tests.yml` runs the whole test suite on every push to main and every pull request (CPU torch, Python 3.12). The model weights are on GitHub Releases, not in git (D39), and SAM 3.1 is not installed there, so the tests that need them are skipped (the wall page tests now skip without `models/unet_crack.pt`); the rules, measurements and app logic run. Checked on a copy without the weights: no test fails; the ones that need the weights are skipped.
+
+## D128 (2026-11-28): two public rebar and damage models tried for exposed steel, not used
+Exposed bars that are dusty, rusty or bent in rubble are missed by SAM 3.1 (D114, D125). Two public segmentation models were run on 4 close-ups with bars and 3 without (a local script, nothing added to the app): a rebar model trained on new cages found bars on 3 of the 4, but also "bars" at 0.81 to 0.88 on two columns with no steel; a concrete damage model (exposed and corroded rebar, crushing) found the clear case and a rusty bar weakly (0.32), but also "corroded rebar" on a plastered wall with no steel. Steel is Category 3 (D112), so these false alarms rule them out. Next: a model trained on exposed bars in broken concrete, or our own labelled photos.
