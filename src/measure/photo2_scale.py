@@ -70,6 +70,11 @@ def local_scale(carry, line_px: np.ndarray | None, link_k: float, photo2_k: floa
     return float(np.linalg.norm(a[1] - a[0])) * photo2_k / d1 * link_k
 
 
+# D126: a width is read only when 1 mm covers at least 3 pixels ([46]: at least 3 pixels across), so the bands'
+# edges (0.3, 1, 3 mm) can be told apart. Far photos (1 to 10 mm per pixel on 28 Nov) give no width.
+MAX_MM_PER_PX = 1.0 / 3.0
+
+
 def widths(scale: dict, width_max_px: float | None, width_median_px: float | None, length_px: float | None,
            unc_px: float = 1.0) -> dict | None:
     """The crack in mm from an estimated scale: widest, median, length and the widest's error (scale's share plus one
@@ -77,6 +82,8 @@ def widths(scale: dict, width_max_px: float | None, width_median_px: float | Non
     if scale is None or width_max_px is None:
         return None
     k = scale["mm_per_px"]
+    if k > MAX_MM_PER_PX:  # D126: too far to read a crack's width; the line's blur would be read as millimetres
+        return None
     wmax = width_max_px * k
     return {"width_max_mm": round(wmax, 3), "width_median_mm": None if width_median_px is None else
             round(width_median_px * k, 3), "length_mm": None if length_px is None else round(length_px * k, 1),
