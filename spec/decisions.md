@@ -447,3 +447,6 @@ Exposed bars that are dusty, rusty or bent in rubble are missed by SAM 3.1 (D114
 
 ## D129 (2026-11-28): population B, ten cases for the engineer, sent alone
 For the one-time meeting with the engineer, ten real cases, each chosen for one question (`spec/features/class_demo.md`). They are sent by their own command, `src/app/simulate_b.py`, so the wall shows only them; the full population stays in `simulate.py` (D102). The case list is local (`data/inbox_cases/population_b.json`, rule 9). The cases include the app's known weak points on purpose (plaster peeled off read as Category 3, bars at a joint missed), so the engineer sees where it is wrong.
+
+## D130 (2026-11-28): Category 3 sorted by waiting time, the wall at full width
+From Luis's review of 28 Nov: the Category 3 tab lists its cases as wide rows by how long each has waited, new within 3 days, look at urgently from 3 to 7 days, an urgent case after 7 days, so the engineer confirms the oldest first (rule 4). It orders the work only; the level still comes from the written risk matrix (rule 5). The 3 and 7 days are illustrative until calibrated. The wall and the result page now use the full width of the screen. Its test reads the page as UTF-8 (the page has ≈ and symbols in it).

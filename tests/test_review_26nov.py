@@ -310,7 +310,7 @@ def test_a_far_photo_gives_no_width_from_the_door():
 
 def test_category_3_is_sorted_by_waiting_time():
     """Review 28 Nov: new within 3 days, look at urgently from 3 to 7 days, an urgent case after 7 days."""
-    src = (Path(__file__).resolve().parents[1] / "src" / "app" / "second_look.py").read_text()
+    src = (Path(__file__).resolve().parents[1] / "src" / "app" / "second_look.py").read_text(encoding="utf-8")
     ns = {}
     exec(compile(src[src.index("AGE_BANDS ="):src.index("def _wo_row(")], "bands", "exec"), ns)
     assert [ns["age_band"](d) for d in (0.2, 2.9, 3.0, 6.9, 7.0, 7.1, 30)] == \

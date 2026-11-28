@@ -86,7 +86,7 @@ def test_wall_sorts_by_risk_and_shows_photos_only_when_a_tab_is_clicked(page, mo
     assert not any("crack-rule" in m.value for m in at.markdown)  # GitHub's tabs, no cracked line (D76)
     assert _photos(at) == 0  # no photo until a tab is clicked
     at.button[0].click().run()
-    assert _photos(at) == 2  # Category 3 opened
+    assert _photos(at) == 0 and _rows(at) == 2  # Category 3 opened: wide rows by waiting time (D130)
     at.button[1].click().run()
     assert _photos(at) == 3  # Expert needed replaces it, with the two still waiting for photo 2
     assert sum(m.value.count("Waiting for photo 2") for m in at.markdown) == 2
@@ -158,3 +158,8 @@ def test_phone_page_shows_a_sketch_on_each_tip_and_no_loop_tag(page):
     tips = tips[:tips.index('<p class="note">')]
     assert tips.count("<svg") == 3 and tips.count("</svg>") == 3  # one line sketch per tip (D84)
     assert "Human in the loop" not in text  # the tag is gone from the header (D84)
+
+
+def _rows(at) -> int:
+    """Category 3's wide rows, by waiting time (D130)."""
+    return sum(m.value.count('class="wo-row"') for m in at.markdown)
