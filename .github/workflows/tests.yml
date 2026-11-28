@@ -1,0 +1,31 @@
+name: Tests
+
+# Every push and pull request runs the test suite on GitHub (D127). The model weights are not in git (D39) and
+# SAM 3.1 is not installed here, so the tests that need them are skipped; the rules, measurements and app logic run.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install (CPU torch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu
+          grep -v -E '^(torch|torchvision)==' requirements.txt > req-ci.txt
+          pip install -r req-ci.txt
+      - name: Run tests
+        run: python -m pytest -q

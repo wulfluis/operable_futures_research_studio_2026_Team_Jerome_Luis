@@ -438,3 +438,6 @@ Not solved, same day: exposed bars that are dusty, bent in rubble or rusty dark 
 
 ## D126 (2026-11-28): no width from a door when the photo is too far
 The review of 28 Nov: the door scale (D116) gave crack widths of 18 to 141 mm on the survey close-ups, which are cut from far photos (0.8 to 10 mm per pixel), and several became Category 3 from them. At that resolution the width read is the line's blur, not the crack. A width from a door is now read only when 1 mm covers at least 3 pixels (at most 1/3 mm per pixel, after [46]'s 3 pixels across, so the bands' edges 0.3, 1 and 3 mm can be told apart); otherwise the reason says the photo is too far and the level has no width (Expert needed, unless steel). Tests: `tests/test_review_26nov.py`.
+
+## D127 (2026-11-28): the tests run on GitHub at every push
+`.github/workflows/tests.yml` runs the whole test suite on every push to main and every pull request (CPU torch, Python 3.12). The model weights are on GitHub Releases, not in git (D39), and SAM 3.1 is not installed there, so the tests that need them are skipped (the wall page tests now skip without `models/unet_crack.pt`); the rules, measurements and app logic run. Checked on a copy without the weights: no test fails; the ones that need the weights are skipped.
