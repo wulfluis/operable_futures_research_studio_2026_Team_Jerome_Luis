@@ -7,3 +7,6 @@
 - No scale: no width number; colours relative to the crack only.
 - Not used: people (rule 9), scaffolding (no standard size found).
 - Code: `src/measure/photo2_scale.py`, `core.estimate_scale`. Tests: `tests/test_review_26nov.py`, `tests/test_crack_view.py`.
+
+## Too far for a width (D126, 28 Nov)
+The door's scale is used for a width only at 1/3 mm per pixel or finer (1 mm covers at least 3 pixels, after [46]). Coarser, the photo is too far: no width, and the reason says so.
