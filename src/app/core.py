@@ -556,6 +556,10 @@ def run_measured(photo: Image.Image, model, device: str = "cpu", scene_model=Non
     k = w / full.width  # full photo -> working size
     if card is not None:  # the card's edges are straight dark lines: never read them as the crack
         prob = np.where(reference_mask((h, w), card.corners_px * k, CARD_PAD * max(w, h)), 0.0, prob)
+    from quality.not_wall import find as not_wall
+    other = not_wall(full, (w, h))  # D125: roof tiles, windows, shutters, gutters, pipes: a crack is on the wall
+    if other is not None and other.any():
+        prob = np.where(other, 0.0, prob)
     d = decide(prob, scale=max(w, h) / 416)
     line = f"{d.reason} Confidence {d.confidence:.0%}." if d.confidence else d.reason
     steel = _check_steel(full)  # D107: on every usable close-up, a crack line found or not
@@ -574,9 +578,9 @@ def run_measured(photo: Image.Image, model, device: str = "cpu", scene_model=Non
         patches = wide_patches(np.asarray(work), d.mask)
         if patches:
             spall = (spall or []) + patches
-    spall_only, cut = False, None
+    spall_only, cut = False, (other if other is not None and other.any() else None)  # D125: nor SAM's extension
     if spall:  # D111: a spall is not a crack: the crack is traced and measured only outside it
-        cut = _spall_mask(spall, w, h)
+        cut = _spall_mask(spall, w, h) | (cut if cut is not None else False)
         kept = d.mask & ~cut
         spall_only = not kept.any()
         d = replace(d, mask=kept, statement=NO_CRACK if spall_only else d.statement)
