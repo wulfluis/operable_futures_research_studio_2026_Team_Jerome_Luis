@@ -4,6 +4,9 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 PAGE = str(Path(__file__).resolve().parents[1] / "src" / "app" / "second_look.py")
+# The wall loads the crack model; its weights live on GitHub Releases, not in git (D39): on GitHub these are skipped
+NEEDS_MODEL = pytest.mark.skipif(not (Path(__file__).resolve().parents[1] / "models" / "unet_crack.pt").exists(),
+                                 reason="the crack model's weights are not on this computer (D39)")
 
 
 @pytest.fixture
@@ -32,6 +35,7 @@ def test_wall_refuses_a_wrong_key(page):
     assert at.error and "presenter" in at.error[0].value
 
 
+@NEEDS_MODEL
 def test_wall_shows_version_model_and_call_to_action(page):
     page.query_params["wall"] = "right-key"
     at = page.run()
@@ -64,6 +68,7 @@ def _entries(spec):
             for i, (s, lv) in enumerate(spec, 1)]
 
 
+@NEEDS_MODEL
 def test_wall_sorts_by_risk_and_shows_photos_only_when_a_tab_is_clicked(page, monkeypatch):
     """D78: tabs by risk, highest first; no Crack found / No crack found / Retake tabs."""
     from app.core import Wall
@@ -103,6 +108,7 @@ def _photos(at) -> int:
     return sum(m.value.count('class="wall-photo"') for m in at.markdown)
 
 
+@NEEDS_MODEL
 def test_a_card_opens_its_result_over_the_wall_on_the_same_page(page, monkeypatch):
     """D77: a click on a card keeps the wall (blurred behind) and opens the result in a window beside the crack;
     the close button brings the wall back. No new page."""
