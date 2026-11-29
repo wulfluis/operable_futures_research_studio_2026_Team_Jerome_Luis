@@ -108,6 +108,10 @@ def save_entry_corrections(entry, corr: dict, wall) -> dict:
         CORRECTIONS_DIR.mkdir(parents=True, exist_ok=True)
         (CORRECTIONS_DIR / f"{int(e['at'] * 1000)}_{entry.number}_engineer.json").write_text(
             json.dumps({"wall_number": entry.number, **e}), encoding="utf-8")
+        if stats.get("test") and entry.zoom is not None:  # D133: a resident's consent does not cover training (rule 9)
+            from segmentation import learn
+            learn.save(entry.zoom, e, (entry.marks or {}).get("cracks") or [], CORRECTIONS_DIR)
+            e["learn"] = True
     except OSError:
         pass
     return e

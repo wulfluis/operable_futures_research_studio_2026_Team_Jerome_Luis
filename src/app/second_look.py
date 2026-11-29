@@ -27,6 +27,7 @@ from app.viewer3d import HEIGHT as VIEW_HEIGHT, viewer_html
 from app import crack_view  # the crack to explore: zoom, drag, loupe (D83)
 from app import result_blocks as blocks  # the result in reading order (D115 to D122)
 from app.inbox import INBOX, start as start_inbox
+from segmentation.learn import current_model, recall
 from app.core import (EXPORT_DIR, NOT_A_SAFETY_CHECK, RISK_TABS, WAITING, WAITING_SHORT, risk_group, ConsentMissing, PhotoRejected, Wall,
                       analyse, analyse_element, make_qr, wall_key_ok)
 from element.predict import load as load_element_model
@@ -259,7 +260,7 @@ def shared():
     of this run; the last two are None when their file is missing."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
     export = Path(os.environ.get("SECOND_LOOK_EXPORT_DIR") or EXPORT_DIR)  # read now: tests point it elsewhere
-    out = (load_checkpoint(MODEL, device), device, threading.Lock(), Wall(export_dir=export),
+    out = (load_checkpoint(current_model(), device), device, threading.Lock(), Wall(export_dir=export),
            load_element_model(device=device), load_scene_model(device=device), load_spalling_model(device=device))
     model, _, gpu, wall, element_model, scene_model, spalling_model = out
     start_inbox(wall, model, device, gpu, element_model, scene_model, spalling_model,
@@ -933,6 +934,7 @@ def result_overlay(number: int) -> None:
             entry_viewer(entry, 680)
             with st.container(key="sl-window"):
                 st.button("✕", key="sl-close", on_click=close_result, help="Back to the wall")
+                learning_line()
                 st.markdown(_head_html(entry) + _window_html(entry), unsafe_allow_html=True)
                 model_3d(number, entry.stats)
 
@@ -946,13 +948,31 @@ def entry_viewer(entry, height: int) -> None:
                     '</div>', unsafe_allow_html=True)
         return
     # the engineer's viewer: corrections (add, remove) come back and are kept with the result (D119)
-    corr = blocks.viewer(crack_view.viewer_html(entry.zoom, entry.marks, entry.large, engineer=True),
+    mine = [c for c in entry.stats.get("corrections") or [] if c.get("by") == "engineer"]
+    corr = blocks.viewer(crack_view.viewer_html(entry.zoom, entry.marks, entry.large, engineer=True,
+                                                corrected=mine[-1] if mine else recall(
+                                                    entry.zoom, (entry.marks or {}).get("cracks") or [])),
                          f"wall_viewer_{entry.number}", height)
     seen = st.session_state.setdefault("wall_corr_seen", {})
     if corr and seen.get(entry.number) != json.dumps(corr, sort_keys=True):
         seen[entry.number] = json.dumps(corr, sort_keys=True)
         e = blocks.save_entry_corrections(entry, corr, shared()[3])
-        st.success(f"Saved: {len(e['removed'])} crack(s) removed, {len(e['added'])} drawn. Kept for retraining.")
+        from app import learning
+        model, device, gpu = shared()[:3]
+        started = e.get("learn") and learning.request(model, device, gpu)
+        st.toast(f"Saved: {len(e['removed'])} crack(s) removed, {len(e['added'])} drawn. "
+                 + ("The app is learning from it now." if started else
+                    "Kept; learning is switched off." if e.get("learn") else
+                    "Kept without the photo: the sender did not agree to training."))
+
+
+@st.fragment(run_every=5)
+def learning_line() -> None:
+    """D133: what the last retraining did, for the engineer."""
+    from segmentation import learn
+    s = learn.read_status()
+    if s.get("state") and s["state"] != "idle":
+        st.caption("Learning from corrections: " + str(s.get("text") or ""))
 
 
 def _window_html(entry) -> str:
@@ -993,6 +1013,7 @@ def _when_where_html(d: dict) -> str:
 
 def _resident_html(d: dict) -> str:
     """D119, D120: what the resident answered, the knock's numbers and their corrections, for the engineer."""
+    who = lambda c: "Engineer's" if c.get("by") == "engineer" else "Resident's"  # noqa: E731
     from app.questions import words
     rows = [f'<p class="d-line">{q} <b>{a}</b></p>' for q, a in words(d.get("answers") or {})]
     if d.get("tap"):
@@ -1000,7 +1021,7 @@ def _resident_html(d: dict) -> str:
         rows.append(f'<p class="d-line">Knock: {t["knocks"]} knock(s), pitch {t["pitch_hz"]} Hz, rings '
                     f'{t["ring_ms"]:.0f} ms. Hollow or solid not read yet.</p>')
     for c in d.get("corrections") or []:
-        rows.append(f'<p class="d-line d-red">Resident\'s correction: {len(c["removed"])} crack(s) marked as wrong, '
+        rows.append(f'<p class="d-line d-red">{who(c)} correction: {len(c["removed"])} crack(s) marked as wrong, '
                     f'{len(c["added"])} drawn ({", ".join(a["kind"] for a in c["added"]) or "none"}). Check them.</p>')
     return _box("What the resident told us", "".join(rows)) if rows else ""
 
@@ -1046,7 +1067,8 @@ def wall_page() -> None:
                 '</div>', unsafe_allow_html=True)
     wall_map()
     wall_grid()
-    st.markdown(f'<div class="gh-footer">{MODEL_LINE}.</div>', unsafe_allow_html=True)
+    learned = ", retrained on the engineer's corrections" if current_model() != MODEL else ""
+    st.markdown(f'<div class="gh-footer">{MODEL_LINE}{learned}.</div>', unsafe_allow_html=True)
 
 
 # one colour per category, the same on the tabs, the legend and the map (never green: it reads as "safe")

@@ -450,3 +450,30 @@ For the one-time meeting with the engineer, ten real cases, each chosen for one 
 
 ## D130 (2026-11-28): Category 3 sorted by waiting time, the wall at full width
 From Luis's review of 28 Nov: the Category 3 tab lists its cases as wide rows by how long each has waited, new within 3 days, look at urgently from 3 to 7 days, an urgent case after 7 days, so the engineer confirms the oldest first (rule 4). It orders the work only; the level still comes from the written risk matrix (rule 5). The 3 and 7 days are illustrative until calibrated. The wall and the result page now use the full width of the screen. Its test reads the page as UTF-8 (the page has ≈ and symbols in it).
+
+## D131 (2026-11-28): one inbox, one wall
+When the app reloaded itself (its cache rebuilt), it made a new, empty wall and started a second inbox thread; the cases went to the old wall, which no page shows, so the wall looked empty. Now there is one inbox thread per folder: a reload hands it the new wall, and the next cases appear there (`src/app/inbox.py`, `tests/test_inbox_one_thread.py`).
+
+## D132 (2026-11-29): the viewer's controls outside the photo
+On the wall, the chips, buttons, legend and width graph covered parts of the crack photo and made it hard to read. They now sit in bars around the photo (above, right, below), so the photo is never hidden (`src/app/crack_view.py`, spec `spec/features/crack_view.md`).
+
+## D133 (2026-11-29): Done saves the engineer's correction and the app learns from it
+The engineer's "Done" keeps the photo with what was drawn or removed and starts a retraining of the crack model in the background (`src/segmentation/learn.py`, `src/app/learning.py`, `spec/features/learn_from_corrections.md`). The new model is used only if it passes a written gate against v5 on the validation set; v5 is never overwritten. This replaces D18's batches by one small run per correction, with the same check before use; D18's check on engineer-rated photos is still missing (we have none yet), so the gate is not evidence for real use. Only TEST photos are trained on: residents consent to the wall, not to training (rule 9). Levels and the risk matrix do not change (rule 5). Limits: no model never misses; SAM 3.1's spalling is not trained; a corrected photo is no longer a test photo.
+
+## D134 (2026-11-29): the width chart follows every crack
+The chart under the photo followed the main crack only (or the longest branch of the clicked one). It now holds every crack and every branch side by side on one scale, with a numbered button per crack; dragging along it moves the loupe on that crack (`src/app/crack_view.py`, `spec/features/crack_view.md`).
+
+## D135 (2026-11-29): population B is marked as real photos
+Population B's labels started with "MEETING", so the app did not take its photos as real ones (D113) and guessed widths of 14 to 41 mm from photo 2 for cases without a card; levels followed from them. The labels now start with REAL or FIELD, with a test. The wall results of population B before this are not to be used.
+
+## D136 (2026-11-29): a thin, measured wall crack that is not diagonal is Category 2
+Jerome: a very small wall crack should not be "Expert needed". A written, narrow rule (`spec/features/risk_matrix.md`, `src/triage/matrix.py`): a single wall crack under 35 degrees from vertical, measured with a card, under 1 mm with its error, read with confidence, without spalling, is Category 2 (advice, a new photo in a month; growth raises it), never Category 1. It narrows rule 2's doubt by a written rule instead of lowering a doubtful answer. Illustrative: the angle (FEMA 306 reads shear from 20 degrees) and the 1 mm are for the engineer.
+
+## D137 (2026-11-29): many weak bars are exposed steel
+A joint full of bent, dusty bars was "Expert needed". SAM 3.1 answers weakly there, but many times: at least 25 weak bar answers in enlarged tiles of the close-up, outside grilles, railings, pipes and the like, now count as exposed steel, Category 3 (D112). Evidence and limits: `spec/features/exposed_steel.md`. It corrects D107's "no false alarm": on 157 close-ups the older rule took a pipe, a steel prop and a door frame for bars.
+
+## D138 (2026-11-29): the viewer's labels do not overlap
+"Narrowest" covered the number of "Widest" when both points were close. Each label now takes the first free side of its ring (`src/app/crack_view.py`).
+
+## D139 (2026-11-29): the tilted photo leaves population B
+The second field photo is tilted beyond the retake limit, so it gives no width. Measured anyway, its width disagrees with the straight photo of the same crack, so the limit (20 degrees, illustrative) is kept and the case is left out of population B, now nine cases. It stays in the default population.

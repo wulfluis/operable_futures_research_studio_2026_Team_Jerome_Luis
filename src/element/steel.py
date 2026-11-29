@@ -24,6 +24,51 @@ CAUSE_MIN_SCORE = 0.5  # illustrative, untested on real photos
 CAUSE_MIN_SHARE = 0.002  # of the photo
 
 
+# D137: bars under dust or in rubble score low one by one, but many at once: counted in enlarged tiles of the close-up,
+# outside what is no bar of the structure. Chosen by eye on 157 real close-ups (bars missed before: 40 to 53 answers;
+# the most without visible bars: 19).
+MANY_MIN_SCORE = 0.3
+MANY_MIN = 25
+TILES = (2, 3)  # tiles per side, 25 % overlap
+NOT_BARS = ["window", "window grille", "railing", "gate", "pipe", "chair", "cable", "door"]
+NOT_BARS_MIN_SCORE, NOT_BARS_MAX_SHARE, NOT_BARS_OVERLAP = 0.5, 0.6, 0.3
+
+
+def many(photo: Image.Image, predictor) -> dict | None:
+    """D137: {seen, score, prompt, mask} when at least MANY_MIN weak bar answers come back from the tiles, else None."""
+    from element.parts import sam_segmenter
+    im = photo.convert("RGB")
+    W, H = im.size
+    k = min(1.0, SIDE / max(W, H))
+    small = np.asarray(im.resize((max(1, round(W * k)), max(1, round(H * k))), Image.BILINEAR))
+    h, w = small.shape[:2]
+    other, union, scores = np.zeros((h, w), bool), np.zeros((h, w), bool), []
+    for _, m, s in sam_segmenter(predictor, NOT_BARS)(small):
+        if s >= NOT_BARS_MIN_SCORE and m.shape == (h, w) and m.mean() <= NOT_BARS_MAX_SHARE:
+            other |= m
+    bars = sam_segmenter(predictor, PROMPTS)
+    for n in TILES:
+        tw, th = W / (n - 0.25 * (n - 1)), H / (n - 0.25 * (n - 1))
+        for row in range(n):
+            for col in range(n):
+                x0, y0 = int(col * tw * 0.75), int(row * th * 0.75)
+                t = im.crop((x0, y0, int(x0 + tw), int(y0 + th)))
+                z = 1008 / max(t.size)
+                t = t.resize((max(1, round(t.width * z)), max(1, round(t.height * z))), Image.BICUBIC)
+                X0, Y0, X1, Y1 = int(x0 * k), int(y0 * k), min(w, int((x0 + tw) * k)), min(h, int((y0 + th) * k))
+                for _, m, s in bars(np.asarray(t)):
+                    if s < MANY_MIN_SCORE or m.sum() < 30:
+                        continue
+                    mm = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).resize((max(1, X1 - X0), max(1, Y1 - Y0)))) > 127
+                    if not mm.any() or (mm & other[Y0:Y1, X0:X1]).sum() > NOT_BARS_OVERLAP * mm.sum():
+                        continue
+                    union[Y0:Y1, X0:X1] |= mm
+                    scores.append(float(s))
+    if len(scores) < MANY_MIN:
+        return None
+    return {"seen": True, "score": round(max(scores), 2), "prompt": "many bars", "mask": union}
+
+
 def decide(sam_out: list) -> dict:
     """From SAM's answers [(prompt, mask, score)]: {seen, score, prompt, mask}. Only the three bar prompts count."""
     best = None
@@ -84,6 +129,8 @@ def find(photo: Image.Image, keep_mask: bool = False) -> dict | None:
     small = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.BILINEAR) if k < 1 else im
     sam_out = sam_segmenter(p, PROMPTS + [w for ws in CAUSES.values() for w in ws])(np.asarray(small))
     out = decide(sam_out)
+    if not out["seen"] and not keep_mask:  # D137: the close-up only, and only when nothing clear was seen
+        out = many(im, p) or out
     if out["seen"]:
         out["defects"] = _outlines(out["mask"], "steel", LABEL, small.size)
     if not keep_mask:

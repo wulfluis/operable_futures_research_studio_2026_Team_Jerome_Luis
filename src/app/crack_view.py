@@ -465,9 +465,13 @@ button.chip:disabled { opacity:.4; cursor:default; }
 #legend .sub { display:none; font-size:10.5px; color:var(--muted); margin-top:3px; } #legend:hover .sub { display:block; }
 #editbar { position:absolute; left:50%; bottom:86px; transform:translateX(-50%); display:none; gap:6px; flex-wrap:wrap; justify-content:center; pointer-events:auto; max-width:calc(100% - 24px); }
 #bot { left:12px; right:12px; bottom:12px; align-items:flex-end; justify-content:space-between; flex-wrap:nowrap; }
-#spark { flex:1 1 auto; min-width:0; max-width:560px; height:64px; padding:8px 12px 6px; border-radius:14px; background:var(--glass); border:1px solid var(--line);
+#spark { flex:1 1 auto; min-width:0; min-height:64px; touch-action:none; padding:8px 12px 6px; border-radius:14px; background:var(--glass); border:1px solid var(--line);
          cursor:crosshair; position:relative; }
 #spark svg { width:100%; height:38px; display:block; overflow:visible; }
+#spark .lanes { position:relative; height:20px; margin-top:4px; }
+#spark .lane { position:absolute; top:0; height:20px; min-width:18px; padding:0; border:0; border-radius:6px; background:transparent; font:700 11px/20px ui-monospace,"SF Mono",Menlo,monospace; cursor:pointer; }
+#spark .lane:hover, #spark .lane.on { background:rgba(255,255,255,.1); }
+#spall { border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--fg); font:600 10px/1 inherit; padding:3px 8px; cursor:pointer; }
 #spark .cap { display:flex; justify-content:space-between; font:600 10px/1.2 ui-monospace,"SF Mono",Menlo,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 #scale { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:0 0 auto; }
 #bar { height:6px; border:2px solid #fff; border-top:none; box-shadow:0 1px 3px rgba(0,0,0,.8); }
@@ -475,17 +479,33 @@ button.chip:disabled { opacity:.4; cursor:default; }
         border:1px solid var(--line); pointer-events:none; transition:opacity .6s; color:var(--muted); white-space:nowrap; }
 .max { color:#ff4d6a; } .min { color:var(--acc); }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
-@media (max-width:560px) { #spark { height:56px; } #spark svg { height:30px; } .chip { padding:5px 9px; } .chip .val { font-size:12.5px; } .opt { display:none; } .btn { width:30px; height:30px; }
+@media (max-width:560px) { #spark svg { height:30px; } .chip { padding:5px 9px; } .chip .val { font-size:12.5px; } .opt { display:none; } .btn { width:30px; height:30px; }
   #panel { left:12px; right:50px; width:auto; } #legend { bottom:78px; min-width:0; } }
+/* D132: every control outside the photo, so nothing hides it: chips on top, tools on the right, legend and width below */
+#v { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr) auto; }
+#top { grid-column:1 / 3; grid-row:1; display:flex; flex-direction:column; gap:8px; padding:12px 12px 8px; border-bottom:1px solid var(--line); }
+#mid { grid-column:1; grid-row:2; position:relative; min-height:0; overflow:hidden; }
+#tr { grid-column:2; grid-row:2; position:static; padding:12px 10px; border-left:1px solid var(--line); }
+#foot { grid-column:1 / 3; grid-row:3; display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; padding:8px 12px 12px; border-top:1px solid var(--line); }
+#alert, #tl, #legend, #editbar, #bot { position:static !important; transform:none !important; max-width:none; }
+#tl { top:auto !important; }
+#legend { flex:0 0 auto; }
+#editbar { flex-basis:100%; justify-content:flex-start; }
+#bot { flex:1 1 360px; min-width:0; }
+#panel { right:12px; top:12px; max-height:calc(100% - 24px); }
+@media (max-width:560px) { #panel { left:12px; right:12px; } #tr { padding:8px 6px; } }
 </style></head><body>
 <div id="v" tabindex="0" aria-label="The crack photo: drag to move, scroll or pinch to zoom, click a crack to see only it">
+  <div id="top"><div id="alert"></div><div class="hud" id="tl"></div></div>
+  <div id="mid">
   <div id="stage">
     <div id="layer"><img id="photo" alt="Crack photo"><img id="mask" alt=""><img id="heat" alt=""><svg id="lines"></svg></div>
     <div id="dtags"></div><div id="btags" class="off"></div><div id="marks"></div><div id="hov"></div>
     <div id="lens"><div class="glass"></div><svg></svg><div class="read"></div><div class="x" title="Close (Esc)">✕</div></div>
   </div>
-  <div id="alert"></div>
-  <div class="hud" id="tl"></div>
+  <div id="panel"></div>
+<div id="hint">Scroll or pinch to zoom · drag to move · click a crack</div>
+  </div>
   <div class="hud" id="tr">
     <button class="chip btn" id="zin" title="Zoom in (+)">+</button>
     <button class="chip btn" id="zout" title="Zoom out (−)">−</button>
@@ -493,11 +513,9 @@ button.chip:disabled { opacity:.4; cursor:default; }
     <button class="chip btn" id="tlay" title="Layers: what is drawn on the photo">☰</button>
     <button class="chip btn" id="tedit" title="Correct the app: remove a false crack, draw a missed crack or spalling">✎</button>
   </div>
-  <div id="panel"></div>
-  <div id="legend"></div>
-  <div id="editbar"></div>
+  <div id="foot"><div id="legend"></div><div id="editbar"></div>
   <div class="hud" id="bot"><div id="spark"></div><div id="scale"><div class="chip mono" id="zoomv">1.0×</div><div class="chip" id="scalev"><span><div id="bar"></div></span><span class="val mono" id="scalet"></span></div></div></div>
-  <div id="hint">Scroll or pinch to zoom · drag to move · click a crack</div>
+  </div>
 </div>
 <script>
 (function () {
@@ -528,7 +546,7 @@ const KIN = C.kin || [], HASKIN = KIN.some(function (k) { return k && k.st && k.
 const REF = C.ref || {}, FROMH = !!REF.from_horizontal, AREF = FROMH ? "from horizontal" : "from vertical";
 // D118: layers, all switchable; less on at first
 const L = {lines: HAS, mode: "width", nums: false, kin: false, def: DF.length > 0, heat: false, mask: false, grow: 0};
-const hidden = new Set(), removed = new Set(), added = []; let sel = -1, edit = false, tool = null, drawing = null, sent = false;
+const hidden = new Set(), removed = new Set(), added = []; let sel = -1, edit = false, tool = null, drawing = null, sent = true;
 
 photo.onload = function () { W = photo.naturalWidth; H = photo.naturalHeight; layer.style.width = W + "px"; layer.style.height = H + "px";
   lines.setAttribute("viewBox", "0 0 " + W + " " + H); redraw(); fit(false); };
@@ -536,7 +554,9 @@ const AREA = C.area || null;  // the detected area alone, see-through; the old a
 photo.src = PHOTO; if (AREA) mask.src = AREA; else if (MASK) mask.src = MASK;
 if (C.heat) $("heat").src = C.heat;
 const ENG = C.engineer !== false;  // the engineer's wall: corrections and the unusual-surface layer
-if (!HAS || !ENG) $("tedit").style.display = "none";
+if (!ENG) $("tedit").style.display = "none";  // D133: also without a crack line, the engineer draws the missed one
+((C.corrected || {}).removed || []).forEach(function (i) { removed.add(i); });  // what was corrected before
+((C.corrected || {}).added || []).forEach(function (a) { added.push(a); });
 if (!HAS) $("spark").style.visibility = "hidden";
 
 // ---- which cracks count, and their widths, for the colours and the numbers ----
@@ -624,7 +644,17 @@ function place() { const m = $("marks"); m.innerHTML = ""; if (!HAS || C.steel |
     el.addEventListener("click", function (e) { e.stopPropagation(); flyTo(p, 8); openLens(p.x, p.y, d[0] === "max" ? "widest" : "narrowest", p); });
     const qq = scr(p.x, p.y); el.style.left = qq[0] + "px"; el.style.top = qq[1] + "px"; el.classList.toggle("left", qq[0] > stage.clientWidth - 170);
     m.appendChild(el); });
-  m.classList.toggle("lensopen", !!lensAt); }
+  freeTags(m); m.classList.toggle("lensopen", !!lensAt); }
+// D138: the widest and the narrowest never cover each other: each label takes the first free side of its ring
+function freeTags(m) { const els = Array.from(m.children), sb = stage.getBoundingClientRect(), taken = els.map(function (el) { return el.querySelector(".ring").getBoundingClientRect(); });
+  const hit = function (a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
+  els.forEach(function (el, i) { const tag = el.querySelector(".tag"), left = el.classList.contains("left"), sides = left ? [true, false] : [false, true];
+    const clear = function () { const t = tag.getBoundingClientRect(); return t.left >= sb.left && t.right <= sb.right && t.top >= sb.top && t.bottom <= sb.bottom &&
+      !taken.some(function (q, k) { return k !== i && hit(t, q); }); };
+    let ok = clear();
+    ["", "-44px", "44px", "-78px", "78px"].some(function (top) { return ok || sides.some(function (l) { el.classList.toggle("left", l); tag.style.top = top; ok = clear(); return ok; }); });
+    if (!ok) { el.classList.toggle("left", left); tag.style.top = ""; }
+    taken.push(tag.getBoundingClientRect()); }); }
 
 function placeTags() { const box = $("dtags"); box.classList.toggle("off", !L.def);
   if (box.childElementCount !== DF.length) { box.innerHTML = ""; DF.forEach(function (d) { const el = document.createElement("div"); el.className = "df";
@@ -777,56 +807,79 @@ function editbar() { const e = $("editbar"); if (!edit) { e.style.display = "non
   const b = function (id, t, on, dis) { return '<button class="chip sm' + (on ? " on" : "") + '" id="' + id + '"' + (dis ? " disabled" : "") + '><span class="val">' + t + "</span></button>"; };
   e.innerHTML = b("e-rm", sel >= 0 && removed.has(sel) ? "Bring this crack back" : "Remove this crack", false, sel < 0) + b("e-crack", "Draw a missed crack", tool === "crack") +
     b("e-spall", "Draw spalling", tool === "spalling") + b("e-undo", "Undo", false, !added.length && !removed.size) +
-    b("e-send", sent ? "Sent ✓" : "Send corrections", false, !added.length && !removed.size) + b("e-done", "Done");
+    b("e-done", sent ? "Done" : "Done: save and learn");
   stage.classList.toggle("draw", !!tool);
   $("e-rm").onclick = function () { if (sel < 0) return; if (removed.has(sel)) removed.delete(sel); else removed.add(sel); sent = false; redraw(); };
   $("e-crack").onclick = function () { tool = tool === "crack" ? null : "crack"; closeLens(); redraw(); };
   $("e-spall").onclick = function () { tool = tool === "spalling" ? null : "spalling"; closeLens(); redraw(); };
   $("e-undo").onclick = function () { if (added.length) added.pop(); else if (removed.size) removed.delete(Array.from(removed).pop()); sent = false; redraw(); };
-  $("e-send").onclick = function () { const msg = {type: "sl-corrections", removed: Array.from(removed), added: added};
-    try { window.parent.postMessage(msg, "*"); } catch (err) {} sent = true; redraw(); };
-  $("e-done").onclick = function () { edit = false; tool = null; $("tedit").classList.remove("on"); redraw(); };
-  ["e-rm", "e-crack", "e-spall", "e-undo", "e-send", "e-done"].forEach(function (id) { $(id).addEventListener("pointerdown", function (ev) { ev.stopPropagation(); }); }); }
+  $("e-done").onclick = function () {  // D133: Done saves, and the app learns from it
+    if (!sent) { try { window.parent.postMessage({type: "sl-corrections", removed: Array.from(removed), added: added}, "*"); } catch (err) {} sent = true; }
+    edit = false; tool = null; $("tedit").classList.remove("on"); redraw(); };
+  ["e-rm", "e-crack", "e-spall", "e-undo", "e-done"].forEach(function (id) { $(id).addEventListener("pointerdown", function (ev) { ev.stopPropagation(); }); }); }
 
-function spark() { const el = $("spark"); if (!HAS || C.steel) { el.style.visibility = "hidden"; return; } el.style.visibility = "visible";
-  const ANG = L.mode === "angle";
-  // the line shown: the chosen crack's longest branch, else the main line; in angle mode a branch with its segments
-  let Lr = C.line, segs = null;
-  if (sel >= 0 || ANG) { let best = null;
-    CR.forEach(function (cr, ci) { if ((sel >= 0 && ci !== sel) || removed.has(ci) || hidden.has(ci)) return;
-      cr.paths.forEach(function (P, bi) { if (!best || P.length > best.P.length) best = {P: P, segs: (cr.branches && cr.branches[bi] && cr.branches[bi].segs) || []}; }); });
-    if (best) { Lr = best.P; segs = best.segs; } }
-  const n = Lr.length; if (n < 2) { el.style.visibility = "hidden"; return; }
-  // D118: in angle mode the chart shows each segment's angle along the crack (0 to 90°), else the width
-  const angAt = function (i) { if (!segs) return null; for (let k = 0; k < segs.length; k++) if (i >= segs[k][0] && i <= segs[k][1]) return segs[k][2]; return null; };
-  const ws = ANG ? Lr.map(function (_, i) { return angAt(i); }) : Lr.map(function (p) { return p[2]; });
-  const wm = ANG ? 90 : Math.max.apply(null, ws.filter(function (x) { return x != null; }).concat([1e-6]));
-  let st = 0; const cum = [0]; for (let i = 1; i < n; i++) { st += Math.hypot((Lr[i][0] - Lr[i - 1][0]) * W, (Lr[i][1] - Lr[i - 1][1]) * H); cum.push(st); }
-  const X = function (i) { return 1000 * cum[i] / (st || 1); }, Y = function (w) { return 38 - 34 * (w / wm); };
-  let path = "", area = "", open = false;
-  ws.forEach(function (w, i) { if (w == null) { open = false; return; } path += (open ? "L" : "M") + X(i).toFixed(1) + " " + Y(w).toFixed(1); open = true; });
-  const UN = !ANG && U === "mm" ? (C.unc || 0) : 0, Yc = function (w) { return Math.max(0, Math.min(40, Y(w))); }; let runs = [], cur = [];
-  ws.forEach(function (w, i) { if (w == null) { if (cur.length) runs.push(cur); cur = []; return; } cur.push(i); }); if (cur.length) runs.push(cur);
-  runs.forEach(function (r) { if (r.length < 2 || !UN) return; area += "M" + r.map(function (i) { return X(i).toFixed(1) + " " + Yc(ws[i] + UN).toFixed(1); }).join("L") +
-    "L" + r.slice().reverse().map(function (i) { return X(i).toFixed(1) + " " + Yc(Math.max(0, ws[i] - UN)).toFixed(1); }).join("L") + "Z"; });
+// D134: every crack in the chart, side by side, each with its own number and colour; one scale for all, so they compare
+function lanes() { const out = [], ANG = L.mode === "angle";
+  const plen = function (P) { let t = 0; for (let i = 1; i < P.length; i++) t += Math.hypot((P[i][0] - P[i - 1][0]) * W, (P[i][1] - P[i - 1][1]) * H); return t; };
+  CR.forEach(function (cr, ci) { if (!live(ci)) return;
+    cr.paths.map(function (P, bi) { const br = (cr.branches || [])[bi] || {}; return {ci: ci, P: P, segs: br.segs || [], len: plen(P)}; })
+      .filter(function (l) { return l.P.length >= 2 && l.len > 0; }).sort(function (a, b) { return b.len - a.len; }).forEach(function (l) { out.push(l); }); });
+  if (!CR.length && C.line.length >= 2) out.push({ci: 0, P: C.line, segs: [], len: plen(C.line)});
+  const tot = out.reduce(function (t, l) { return t + l.len; }, 0) || 1, GAP = 14, SUB = 3;   // a short crack still gets room to be pointed at
+  out.forEach(function (l) { l.share = Math.max(l.len / tot, 0.03); });
+  const sh = out.reduce(function (t, l) { return t + l.share; }, 0) || 1;
+  let room = 1000; out.forEach(function (l, i) { if (i) room -= out[i - 1].ci === l.ci ? SUB : GAP; }); room = Math.max(room, 400);
+  let x = 0; out.forEach(function (l, i) { if (i) x += out[i - 1].ci === l.ci ? SUB : GAP; l.x0 = x; l.w = room * l.share / sh; x += l.w; });
+  const end = x || 1; out.forEach(function (l) { l.x0 *= 1000 / end; l.w *= 1000 / end;
+    const cum = [0]; for (let i = 1; i < l.P.length; i++) cum.push(cum[i - 1] + Math.hypot((l.P[i][0] - l.P[i - 1][0]) * W, (l.P[i][1] - l.P[i - 1][1]) * H));
+    l.X = function (i) { return l.x0 + l.w * cum[i] / (l.len || 1); };
+    l.v = l.P.map(function (q, i) { if (!ANG) return q[2]; for (let k = 0; k < l.segs.length; k++) if (i >= l.segs[k][0] && i <= l.segs[k][1]) return l.segs[k][2]; return null; }); });
+  return out; }
+function spark() { const el = $("spark"), ANG = L.mode === "angle";
+  const LN = !HAS || C.steel ? [] : lanes();
+  if (!LN.length) { el.style.visibility = "hidden"; return; } el.style.visibility = "visible";
+  let wm = ANG ? 90 : 1e-6; if (!ANG) LN.forEach(function (l) { l.v.forEach(function (w) { if (w != null && w > wm) wm = w; }); });
+  const Y = function (w) { return 38 - 34 * (w / wm); }, Yc = function (w) { return Math.max(0, Math.min(40, Y(w))); }, UN = !ANG && U === "mm" ? (C.unc || 0) : 0;
+  let path = "", area = "", base = "";
+  LN.forEach(function (l) { let open = false, runs = [], cur = [];
+    l.v.forEach(function (w, i) { if (w == null) { open = false; if (cur.length) runs.push(cur); cur = []; return; } cur.push(i);
+      path += (open ? "L" : "M") + l.X(i).toFixed(1) + " " + Y(w).toFixed(1); open = true; }); if (cur.length) runs.push(cur);
+    runs.forEach(function (q) { if (q.length < 2 || !UN) return; area += "M" + q.map(function (i) { return l.X(i).toFixed(1) + " " + Yc(l.v[i] + UN).toFixed(1); }).join("L") +
+      "L" + q.slice().reverse().map(function (i) { return l.X(i).toFixed(1) + " " + Yc(Math.max(0, l.v[i] - UN)).toFixed(1); }).join("L") + "Z"; });
+    base += '<line x1="' + l.x0.toFixed(1) + '" x2="' + (l.x0 + l.w).toFixed(1) + '" y1="40" y2="40" stroke="' + PAL[l.ci % PAL.length] + '" stroke-width="2.5" vector-effect="non-scaling-stroke"/>'; });
   let gr = ""; for (let i = 0; i <= 4; i++) gr += '<stop offset="' + (i * 25) + '%" stop-color="' + (ANG ? acol(90 * (1 - i / 4)) : grad(WSTOPS, 1 - i / 4)) + '"/>';
   const guides = ANG ? [0, 45, 90].map(function (a) { return '<line x1="0" x2="1000" y1="' + Y(a) + '" y2="' + Y(a) + '" stroke="rgba(255,255,255,.12)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 4"/>'; }).join("") : "";
-  const what = ANG ? "Angle along " + (sel >= 0 ? "crack " + (sel + 1) : "the longest branch") + ", " + AREF + " · 0° to 90°"
-    : "Width along " + (sel >= 0 ? "crack " + (sel + 1) : "the crack") + (U !== "mm" ? " · relative, no scale" : UN ? ' <span title="Grey band: the error of every width, one pixel either way (' + fmt(UN) +
+  const whom = sel >= 0 ? "crack " + (sel + 1) : MULTI ? "every crack" : "the crack";
+  const what = ANG ? "Angle along " + whom + ", " + AREF + " · 0° to 90°"
+    : "Width along " + whom + (U !== "mm" ? " · relative, no scale" : UN ? ' <span title="Grey band: the error of every width, one pixel either way (' + fmt(UN) +
     '). Dust and worn crack edges make it larger: wipe the crack before the photo." style="text-transform:none;letter-spacing:0">· ± ' + num(UN) + " mm</span>" : "");
-  el.innerHTML = '<div class="cap"><span>' + what + '</span><span id="spv"></span></div><svg viewBox="0 0 1000 40" preserveAspectRatio="none">' +
+  // the numbers under the chart: one button per crack, as wide as its part of the chart
+  // (one crack picked: every number stays, evenly spread, to go from crack to crack)
+  const nums = []; CR.forEach(function (_, ci) { if (!hidden.has(ci) && !removed.has(ci)) nums.push(ci); });
+  let tabs = ""; if (MULTI) nums.forEach(function (ci, k) { const a = LN.filter(function (l) { return l.ci === ci; }); if (sel < 0 && !a.length) return;
+    const x0 = sel < 0 ? a[0].x0 : 1000 * k / nums.length, x1 = sel < 0 ? a[a.length - 1].x0 + a[a.length - 1].w : 1000 * (k + 1) / nums.length;
+    tabs += '<button class="lane' + (sel === ci ? " on" : "") + '" data-ci="' + ci + '" style="left:min(' + (x0 / 10).toFixed(2) + "%, calc(100% - 18px));width:" + ((x1 - x0) / 10).toFixed(2) + "%;color:" + PAL[ci % PAL.length] +
+      '" title="' + (sel === ci ? "Show every crack" : "Only crack " + (ci + 1)) + '">' + (ci + 1) + "</button>"; });
+  el.innerHTML = '<div class="cap"><span>' + what + '</span><span><span id="spv"></span>' + (MULTI && sel >= 0 ? ' <button id="spall">All cracks</button>' : "") + '</span></div><svg viewBox="0 0 1000 40" preserveAspectRatio="none">' +
     '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="38">' + gr + '</linearGradient></defs>' + guides +
-    (area ? '<path d="' + area + '" fill="#8b95a3" fill-opacity=".28" stroke="none"/>' : "") +
+    (area ? '<path d="' + area + '" fill="#8b95a3" fill-opacity=".28" stroke="none"/>' : "") + base +
     '<path d="' + path + '" fill="none" stroke="url(#g)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>' +
-    '<line id="spl" x1="0" x2="0" y1="0" y2="40" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/></svg>';
-  const pick = function (e) { const b = el.querySelector("svg").getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width));
-    let i = 0; while (i < n - 1 && X(i) / 1000 < f) i++; return i; };
-  el.onpointermove = function (e) { const i = pick(e), p = Lr[i], sp = scr(p[0], p[1]), h = $("hov");
-    h.style.display = "block"; h.style.left = sp[0] + "px"; h.style.top = sp[1] + "px";
-    const l = $("spl"); l.setAttribute("x1", X(i)); l.setAttribute("x2", X(i)); l.setAttribute("opacity", 1);
-    $("spv").textContent = ANG ? (ws[i] == null ? "–" : Math.round(ws[i]) + "° " + AREF) : U === "mm" ? fmt(p[2]) + (UN && p[2] != null ? " ± " + num(UN) : "") : ""; };
-  el.onpointerleave = function () { $("hov").style.display = "none"; $("spl").setAttribute("opacity", 0); $("spv").textContent = ""; };
-  el.onclick = function (e) { const p = Lr[pick(e)]; flyTo({x: p[0], y: p[1]}, 8); openLens(p[0], p[1], null); }; }
+    '<line id="spl" x1="0" x2="0" y1="0" y2="40" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/></svg>' + (tabs ? '<div class="lanes">' + tabs + "</div>" : "");
+  const svg = el.querySelector("svg");
+  const pick = function (e) { const b = svg.getBoundingClientRect(), x = 1000 * Math.max(0, Math.min(1, (e.clientX - b.left) / b.width));
+    let l = LN[0], bd = 1e9; LN.forEach(function (q) { const d = x < q.x0 ? q.x0 - x : x > q.x0 + q.w ? x - q.x0 - q.w : 0; if (d < bd) { bd = d; l = q; } });
+    let i = 0, best = 1e9; l.P.forEach(function (_, k) { const d = Math.abs(l.X(k) - x); if (d < best) { best = d; i = k; } }); return {l: l, i: i, p: l.P[i]}; };
+  const show = function (q) { const sp = scr(q.p[0], q.p[1]), h = $("hov"), w = q.l.v[q.i], k = $("spl");
+    h.style.display = "block"; h.style.left = sp[0] + "px"; h.style.top = sp[1] + "px"; k.setAttribute("x1", q.l.X(q.i)); k.setAttribute("x2", q.l.X(q.i)); k.setAttribute("opacity", 1);
+    $("spv").textContent = [MULTI ? "crack " + (q.l.ci + 1) : "", ANG ? (w == null ? "–" : Math.round(w) + "° " + AREF) : U === "mm" ? fmt(w) + (UN && w != null ? " ± " + num(UN) : "") : ""].filter(Boolean).join(" · "); };
+  let down = null;   // pressed and moved: the loupe runs along the cracks; a plain click flies to the point
+  svg.onpointerdown = function (e) { down = e.clientX; try { svg.setPointerCapture(e.pointerId); } catch (err) {} };
+  svg.onpointermove = function (e) { const q = pick(e); show(q); if (down !== null && (down === true || Math.abs(e.clientX - down) > 4)) { down = true; openLens(q.p[0], q.p[1], null); } };
+  svg.onpointerup = function (e) { const q = pick(e), drag = down === true; down = null; if (!drag) flyTo({x: q.p[0], y: q.p[1]}, 8); openLens(q.p[0], q.p[1], null); };
+  svg.onpointercancel = function () { down = null; };
+  svg.onpointerleave = function () { $("hov").style.display = "none"; $("spl").setAttribute("opacity", 0); $("spv").textContent = ""; };
+  el.querySelectorAll(".lane").forEach(function (b) { b.onclick = function () { const ci = +b.dataset.ci; sel = sel === ci ? -1 : ci; closeLens(); redraw(); }; });
+  if ($("spall")) $("spall").onclick = function () { sel = -1; closeLens(); redraw(); }; }
 
 function scalebar() { const px = W * s;   // screen px across the photo
   if (!C.mm_per_x) { $("scalev").style.display = "none"; return; } $("scalev").style.display = "";
@@ -880,18 +933,20 @@ $("tedit").onclick = function () { edit = !edit; tool = null; this.classList.tog
 ["zin", "zout", "fit", "tlay", "tedit"].forEach(function (id) { $(id).addEventListener("pointerdown", function (e) { e.stopPropagation(); }); });
 ["tl", "spark", "panel", "alert", "editbar"].forEach(function (id) { $(id).addEventListener("pointerdown", function (e) { e.stopPropagation(); }); });
 window.addEventListener("resize", function () { fit(false); alertBar(); });
+if (window.ResizeObserver) new ResizeObserver(function () { if (W <= 1) return; const z = s / s0; const sw = stage.clientWidth, sh = stage.clientHeight; s0 = Math.min(sw / W, sh / H); if (Math.abs(z - 1) < 0.02) fit(false); else apply(); }).observe(stage);  // D132: the bars around the photo change its room
 setTimeout(function () { $("hint").style.opacity = 0; }, 4500);
 })();
 </script></body></html>"""
 
 
-def viewer_html(photo: bytes, data: dict | None, mask: bytes | None = None, engineer: bool = True) -> str:
+def viewer_html(photo: bytes, data: dict | None, mask: bytes | None = None, engineer: bool = True,
+                corrected: dict | None = None) -> str:
     """The viewer for one crack: the photo (JPEG), the crack's numbers (view_data) and, optionally, the model's red mask.
     engineer=False is the resident's phone (review 26 Nov 2026): no corrections and no unusual-surface layer; those
     are the engineer's, on the wall. Only numbers go into the script; '</' is escaped so no text in the data can end
     it early."""
     b64 = lambda b: "data:image/jpeg;base64," + base64.b64encode(b).decode()  # noqa: E731
-    if data is not None:
-        data = {**data, "engineer": engineer}
+    if data is not None or corrected or not engineer:
+        data = {**(data or {}), "engineer": engineer, "corrected": corrected}
     return (PAGE.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
             .replace("__PHOTO__", b64(photo)).replace("__MASK__", b64(mask) if mask else ""))

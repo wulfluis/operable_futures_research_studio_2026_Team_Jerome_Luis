@@ -67,9 +67,34 @@ STEEL_REASON = ("Exposed steel bars are visible: the concrete cover is gone, whi
                 "like (D112).")
 
 
+THIN_WALL = _DATA["thin_wall_crack"]
+
+
+def _thin_wall_crack(pattern, element, width_mm, unc, confidence, angle, escalators) -> Result | None:
+    """D136: a single crack in a wall, measured with a card, thin and not diagonal: Category 2 (never 1), raised by
+    every warning sign. None when any of it is missing: an engineer decides, as before."""
+    if pattern != "none" or element not in ("load_bearing_wall", "infill_wall") or angle is None:
+        return None
+    if not (_valid(angle) and 0 <= angle < THIN_WALL["max_angle_deg"]):
+        return None
+    if not _valid(confidence) or not CONFIDENCE_THRESHOLD <= confidence <= 1:
+        return None
+    if not _valid(width_mm) or width_mm <= 0 or not _valid(unc) or unc < 0 or width_mm + unc >= THIN_WALL["max_upper_mm"]:
+        return None
+    rank, raised = LEVELS.index(THIN_WALL["level"]), []
+    for e in dict.fromkeys(escalators):
+        rank = len(LEVELS) - 1 if _ESCALATOR_EFFECT[e] == "Category 3" else rank + 1
+        raised.append(ESCALATORS[e])
+    level = LEVELS[min(rank, len(LEVELS) - 1)]
+    return _result(level, f"{THIN_WALL['name']} ({angle:.0f} degrees from vertical), {width_mm:g} mm wide (up to "
+                          f"{width_mm + unc:g} mm), under {THIN_WALL['max_upper_mm']:g} mm: {level}"
+                          + (f"; raised because {', '.join(raised)}." if raised else "."))
+
+
 def assess(pattern: str, element: str, width_mm: float, confidence: float, image_ok: bool, *,
            width_uncertainty_mm: float = 0.0, material: str = "concrete", material_confidence: float = 1.0,
-           escalators: tuple[str, ...] = (), location: str = "unknown", exposed_steel: bool = False) -> Result:
+           escalators: tuple[str, ...] = (), location: str = "unknown", exposed_steel: bool = False,
+           wall_angle_deg: float | None = None) -> Result:
     """Return level, one-sentence reason, engineer-review flag and next step. Any doubt goes to an expert.
     Order: photo usable -> material -> element and pattern -> confidence -> width -> base level -> raises
     (element, then location on the element, then warning signs). An unknown location counts as an end zone."""
@@ -89,7 +114,8 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
     if element not in ELEMENTS:
         return _result("Expert needed", "Structural element not recognised.")
     if pattern not in PATTERNS:
-        return _result("Expert needed", "Crack pattern not recognised.")
+        thin = _thin_wall_crack(pattern, element, width_mm, width_uncertainty_mm, confidence, wall_angle_deg, escalators)
+        return thin or _result("Expert needed", "Crack pattern not recognised.")
     if not _allowed(pattern, element):
         return _result("Expert needed",
                        f"A {PATTERN_NAMES[pattern]} on a {ELEMENTS[element]} does not fit: an engineer decides.")

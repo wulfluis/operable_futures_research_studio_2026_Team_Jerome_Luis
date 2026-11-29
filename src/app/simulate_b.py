@@ -1,10 +1,10 @@
-"""Population B (D129): ten real cases for the meeting with the engineer, each chosen for one question we need answered.
+"""Population B (D129, D139): nine real cases for the meeting with the engineer, each chosen for one question we need answered.
 Sent alone: none of the other populations. The other residents stay in simulate.py.
 
 Usage, from the repository root, with the app running (py src/app/launch.py):
-    py src/app/simulate_b.py              # the ten cases, one every 3 seconds
+    py src/app/simulate_b.py              # the nine cases, one every 3 seconds
     py src/app/simulate_b.py --delay 1
-    py src/app/simulate_b.py --list       # print the ten cases and their questions, send nothing
+    py src/app/simulate_b.py --list       # print the nine cases and their questions, send nothing
 
 The list is data/inbox_cases/population_b.json (local, never committed: it points to local photos, rule 9). Each case is
 either a field pair of the team ({"field": "pair_1"}) or a survey photo with the close-up cut from it
@@ -39,7 +39,8 @@ def load(path: Path = POPULATION_B) -> list[dict]:
 
 
 def cases(spec: list[dict], root: Path = ROOT, field: Path = FIELD):
-    """(photo 1, photo 2, case.json) for each case of population B, in its order; a missing photo is skipped, said so."""
+    """(photo 1, photo 2, case.json) for each case of population B, in its order; a missing photo is skipped, said so.
+    The kind starts with REAL or FIELD: the app then guesses no width from photo 2 (D113, D135)."""
     for i, c in enumerate(spec, 1):
         tag = f"B{i}: {c['question']}"
         if c.get("field"):
@@ -49,7 +50,7 @@ def cases(spec: list[dict], root: Path = ROOT, field: Path = FIELD):
                 continue
             element = hits[0].with_name(f"{c['field']}_element.jpg")
             yield (_open(hits[0]), _open(element) if element.exists() else None,
-                   {"card_placed": True, "kind": f"MEETING {tag} (field photo with a bank card, local only)"})
+                   {"card_placed": True, "kind": f"FIELD: MEETING {tag} (field photo with a bank card, local only)"})
             continue
         photo = root / c["photo"]
         if not photo.exists():
@@ -60,7 +61,7 @@ def cases(spec: list[dict], root: Path = ROOT, field: Path = FIELD):
         whole = full.copy()
         whole.thumbnail((2400, 2400))  # under the app's 10 MB limit; the close-up keeps full resolution
         yield close_up, whole, {"card_placed": False,
-                                "kind": f"MEETING {tag} (REAL: {c.get('element', 'element')} from a 2010 survey photo, "
+                                "kind": f"REAL: MEETING {tag} ({c.get('element', 'element')} from a 2010 survey photo, "
                                         "same crack in both photos, local only)"}
 
 

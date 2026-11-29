@@ -1343,7 +1343,8 @@ def _cut_lines(nets: list, cut: np.ndarray) -> list:
 
 
 def level_for(result: MeasuredResult, element: str | None, position: str, pattern: str | None,
-              rust_stain: bool = False, confidence: float | None = None) -> LevelResult:
+              rust_stain: bool = False, confidence: float | None = None,
+              wall_angle_deg: float | None = None) -> LevelResult:
     """The written risk matrix's level for these inputs (rule 5). No width (no bank card, or too few pixels) gives
     Expert needed in the matrix itself; never a "safe" answer. confidence: the crack model's when not given."""
     c = result.crack.matrix_input() if result.measured else None
@@ -1361,7 +1362,8 @@ def level_for(result: MeasuredResult, element: str | None, position: str, patter
     out = assess(pattern or "none", element or "unknown", c["width_mm"] if c else float("nan"), conf,
                  result.statement != "Retake", width_uncertainty_mm=c["width_uncertainty_mm"] if c else 0.0,
                  escalators=signs, location=POSITIONS[position],
-                 exposed_steel=steel_seen(result))  # D112: steel on either photo is Category 3
+                 exposed_steel=steel_seen(result),  # D112: steel on either photo is Category 3
+                 wall_angle_deg=wall_angle_deg if result.measured else None)  # D136: only measured with a card
     if estimated and out.level == "Category 1":  # rule 3: Category 1 is earned, never from an assumed door height
         from triage.matrix import NEXT_STEPS
         return LevelResult("Expert needed", "The width is estimated from a door in photo 2, not measured: Category 1 "
@@ -1405,7 +1407,9 @@ def auto_triage(result: MeasuredResult, wall: Wall | None = None) -> LevelResult
     pattern = s.pattern if s is not None and s.pattern and s.clear else None
     conf = min(result.confidence if result.confidence is not None else 0.0, result.element.probability)
     position, position_reason = where_on_element(result, element)
-    level = level_for(result, element, position, pattern, confidence=conf)
+    spalled = bool(result.spalling or result.spalling_close or result.spalling_element)
+    level = level_for(result, element, position, pattern, confidence=conf,
+                      wall_angle_deg=s.wall_angle_deg if s is not None and not spalled else None)
     why = [result.element.reason] if element is None else []
     on = result.on_element
     if on is not None and on.found:  # what photo 2 added (D61)

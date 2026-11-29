@@ -24,4 +24,4 @@ def test_population_b_alone_with_questions(tmp_path):
     (c1, e1, m1), (c2, e2, m2) = out
     assert m1["card_placed"] and e1 is not None and "B1: Q1 wall crack" in m1["kind"]
     assert not m2["card_placed"] and c2.size == (100, 100) and e2.size == (400, 300) and "B2: Q3 steel" in m2["kind"]
-    assert all(m["kind"].startswith("MEETING") for _, _, m in out)
+    assert all(m["kind"].startswith(("REAL: MEETING", "FIELD: MEETING")) for _, _, m in out)  # D135: real photos, no guessed width

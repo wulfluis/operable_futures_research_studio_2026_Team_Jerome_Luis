@@ -47,6 +47,9 @@ Lower bound inclusive: `under_0.3` [0, 0.3), `0.3_to_1` [0.3, 1), `1_to_3` [1, 3
 | spalling with exposed bar | Category 2 | Category 3 | Category 3 | Category 3 |
 | beam-column joint crack | Category 2 | Category 3 | Category 3 | Category 3 |
 
+## Thin wall crack (D136, 29 Nov, illustrative, to confirm with an engineer)
+A crack in a wall that fits no pattern (pattern rule 9) is **Category 2** when all of this holds: one crack line that is no network and not too winding, under 35 degrees from vertical, measured with a card, width plus its error under 1 mm, crack and element both read with confidence of at least 0.8, no spalling. Never Category 1. Every warning sign raises it to Category 3, visible steel too. Anything missing: Expert needed, as before. Basis: FEMA 306 [93] calls shear cracks in reinforced-concrete walls insignificant up to 1.6 or 3.2 mm, by failure mode, for earthquake damage that engineers then analyse; our walls are often plastered masonry, so this is an assumption. Against it: FEMA 306's shear band starts at 20 degrees from vertical, ours at 35.
+
 ## Raises (only raise, never lower; capped at Category 3)
 **Element:** column +1 (a column carries everything above it).
 

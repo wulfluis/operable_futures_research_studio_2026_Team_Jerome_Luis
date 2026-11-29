@@ -49,6 +49,7 @@ Every output carries a one-sentence reason. Never output "safe", a clearance or 
 - `src/measure/kinematics.py`: opening and sliding of each crack from its two faces (method of [48], as in [46], D99); `src/measure/growth.py`: growth since an earlier photo, only beyond the error; `src/app/engineer.py`: the "Read like an engineer" panel. `src/segmentation/epfl.py`: the EPFL crack sets behind crack model v5 (D100); `src/segmentation/epfl_unet16.py`: the EPFL group's own model, tried, does a different job, not used in the app (D104).
 - `src/element/steel.py`: possible exposed steel on the close-up, from SAM 3.1 (D107); Category 3 (D112), and possible roots and pipes, shown only (D115).
 - `src/measure/photo2_scale.py`: mm from a door in photo 2 without a card (D116). `src/app/questions.py`: questions and the knock (D120). `src/triage/advice.py`: what to do now (D121). `src/app/sequence.py`, `src/app/result_blocks.py`: the photo in steps and the phone page's result in order (D119, D122). `src/app/place.py`: when and where, for the engineer's map (D124).
+- `src/segmentation/learn.py`, `src/app/learning.py`: the engineer's "Done" saves the correction and retrains the crack model behind a gate (D133).
 - `src/app/logo.py`: the logo (word mark, D38). `data/`: local datasets, never committed.
 
 ## Data rules

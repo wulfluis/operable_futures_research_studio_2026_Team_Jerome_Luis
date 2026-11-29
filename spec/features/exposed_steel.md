@@ -22,3 +22,6 @@ On the 100 real close-ups (field pairs, survey cases, EPFL buildings), reviewed 
 
 ## Tests
 `tests/test_exposed_steel.py`: a high-scoring bar answer is seen, a low one or a speck is not, "steel bar" answers are ignored, no SAM means not known; when steel is seen the width is not used and the type is spalling with exposed bar.
+
+## Many weak bars (D137, 29 Nov)
+Bars under dust or bent in rubble score under 0.5 one by one, but many at once. When the whole close-up shows no clear bar, SAM 3.1 is asked again in 13 enlarged, overlapping tiles (2 x 2 and 3 x 3): at least 25 bar answers of at least 0.3, outside windows, grilles, railings, gates, pipes, chairs, cables and doors, are exposed steel. About 4 s more per photo. Close-up only. By eye on 157 real close-ups (88 reviewed, 69 not used before; the threshold was chosen on all of them): 3 more photos with bars found (40, 45 and 53 answers), no false alarm (most without visible bars: 19). Still missed: single bars under dust or rust (at least 6 of the 88). Not fixed: the first rule (0.5 on the whole photo) also takes a pipe, a steel prop and a door frame for bars (3 of the 157), so Jerome's "steel is Category 3" over-warns there.

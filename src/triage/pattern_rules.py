@@ -26,6 +26,7 @@ class PatternSuggestion:
     clear: bool
     rule: int
     reason: str
+    wall_angle_deg: float | None = None  # rule 9 only: the direction of a single wall crack no pattern fits (D136)
 
     def to_dict(self) -> dict:
         return {"version": VERSION, "pattern": self.pattern,
@@ -91,7 +92,7 @@ def suggest(shape: dict | None, element: str | None, *, at_joint: bool | None = 
         if DIAGONAL_DEG[0] <= a <= DIAGONAL_DEG[1]:
             return PatternSuggestion("diagonal_shear", True, 8, f"Diagonal crack in a wall ({a:.0f} degrees from "
                                                                 "vertical).")
-        return PatternSuggestion(None, False, 9, f"Crack in a wall at {a:.0f} degrees from vertical: no rule yet.")
+        return PatternSuggestion(None, False, 9, f"Crack in a wall at {a:.0f} degrees from vertical: no rule yet.", a)
     phi = abs(a - AXIS_TO_VERTICAL_DEG[element])  # angle between crack and element axis, 0 to 90
     band = _band(phi)
     if band is None:

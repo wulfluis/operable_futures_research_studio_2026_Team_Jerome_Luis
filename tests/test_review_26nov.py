@@ -232,7 +232,7 @@ def test_resident_viewer_has_no_corrections_and_no_unusual_surface_the_engineer_
     data = {"unit": "mm", "line": [], "heat": "data:image/png;base64,AA"}
     res, eng = viewer_html(b"", data, engineer=False), viewer_html(b"", data)
     assert '"engineer": false' in res and '"engineer": true' in eng
-    assert 'if (!HAS || !ENG) $("tedit").style.display = "none"' in res  # the edit button hides for residents
+    assert 'if (!ENG) $("tedit").style.display = "none"' in res  # the edit button hides for residents
     assert "C.heat && ENG" in res  # and the unusual-surface switch
 
 

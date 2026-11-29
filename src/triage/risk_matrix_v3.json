@@ -127,7 +127,14 @@
    "raise": 0
   }
  },
- "locations": {
+ "thin_wall_crack": {
+    "name": "thin crack in a wall, not diagonal",
+    "max_angle_deg": 35,
+    "max_upper_mm": 1.0,
+    "level": "Category 2",
+    "basis": "team, 29 Nov 2026 (D136), to confirm with an engineer; FEMA 306 calls shear cracks in reinforced-concrete walls insignificant up to 1.6 or 3.2 mm, by failure mode [93], but reads shear from 20 degrees from vertical; 35 degrees is where our diagonal band starts; 1 mm: assumption"
+  },
+  "locations": {
   "end_zone": {
    "name": "end zone (near a joint or support, where bars are anchored or lapped)",
    "raise": 1,

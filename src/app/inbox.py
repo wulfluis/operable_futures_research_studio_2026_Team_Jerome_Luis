@@ -52,19 +52,36 @@ def ready_cases(inbox: Path) -> list[Path]:
                   and (p / "case.json").exists())
 
 
+_RUNNING: dict[str, dict] = {}  # one inbox thread per folder in this process (D131)
+
+
 def start(wall, model, device, gpu, element_model, scene_model, spalling_model=None,
           inbox: Path = INBOX, parts_loader=None) -> threading.Thread:
     """A background thread that empties the inbox whenever the folder exists (it does nothing while it does not).
-    parts_loader: a function giving SAM 3.1 (D70) or None, called when a case arrives (it loads once)."""
+    parts_loader: a function giving SAM 3.1 (D70) or None, called when a case arrives (it loads once).
+    D131: one thread per inbox folder. When the app reloads and calls this again with a new wall, the running thread
+    feeds the new wall (the one the page shows) instead of a second thread splitting the cases between two walls."""
+    args = dict(wall=wall, model=model, device=device, gpu=gpu, element_model=element_model,
+                scene_model=scene_model, spalling_model=spalling_model, parts_loader=parts_loader)
+    key = str(Path(inbox).resolve())
+    running = _RUNNING.get(key)
+    if running is not None and running["thread"].is_alive():
+        running["args"] = args  # the next case goes to the new wall
+        return running["thread"]
+    state = {"args": args}
 
     def loop():
         while True:
             for case in (ready_cases(inbox) if inbox.is_dir() else []):
-                info = process_case(case, wall, model, device, gpu, element_model, scene_model, spalling_model,
-                                    parts_loader() if parts_loader is not None else None)
+                a = state["args"]
+                info = process_case(case, a["wall"], a["model"], a["device"], a["gpu"], a["element_model"],
+                                    a["scene_model"], a["spalling_model"],
+                                    a["parts_loader"]() if a["parts_loader"] is not None else None)
                 print("test inbox:", info, flush=True)
             time.sleep(POLL_S)
 
     t = threading.Thread(target=loop, name="second-look-test-inbox", daemon=True)
+    state["thread"] = t
+    _RUNNING[key] = state
     t.start()
     return t

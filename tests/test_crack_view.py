@@ -139,3 +139,22 @@ def test_against_photo_2_the_angle_follows_the_room_vertical():
     assert source.startswith("photo 2")
     d = view_data(r)
     assert abs(d["cracks"][0]["branches"][0]["angle"] - 40.0) < 1.0
+
+
+def test_controls_sit_outside_the_photo():
+    """D132: chips above, tools right, legend and width graph below; only the crack and its marks on the photo."""
+    from app.crack_view import PAGE
+    body = PAGE[PAGE.index('<div id="v"'):PAGE.index("<script")]
+    mid = body[body.index('<div id="mid">'):body.index('<div class="hud" id="tr">')]
+    for el in ('id="tl"', 'id="alert"', 'id="zin"', 'id="tlay"', 'id="legend"', 'id="spark"', 'id="scalev"'):
+        assert el in body and el not in mid
+    assert 'id="stage"' in mid
+
+
+def test_the_width_chart_holds_every_crack():
+    """D134: a part per crack and branch, a button per crack, the loupe runs along; hidden and removed ones left out."""
+    from app.crack_view import PAGE
+    lanes = PAGE[PAGE.index("function lanes()"):PAGE.index("function spark()")]
+    spark = PAGE[PAGE.index("function spark()"):PAGE.index("function scalebar()")]
+    assert "CR.forEach" in lanes and "live(ci)" in lanes and "cr.paths" in lanes
+    assert 'class="lane' in spark and "openLens(q.p[0], q.p[1], null)" in spark and "C.line" not in spark
