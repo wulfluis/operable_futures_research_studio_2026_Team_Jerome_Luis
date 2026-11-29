@@ -196,6 +196,7 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
 .stApp .sl-alert.cause b { color: #fed7aa; }
 .stApp ul.todo { margin: 4px 0 6px; padding-left: 20px; font-size: 15px; line-height: 1.45; }
 .stApp ul.todo li { margin: 0 0 6px; }
+.stApp ul.todo.told, .stApp ul.todo.told li { color: var(--gh-danger) !important; }
 /* everything that is not the answer, folded away */
 .stApp details.more { margin: 8px 0 0; border: 1px solid var(--gh-border); border-radius: 16px; background: var(--gh-subtle); }
 .stApp details.more > summary { cursor: pointer; padding: 12px 16px; font-size: 14px; font-weight: 600; color: var(--gh-fg);
@@ -1016,6 +1017,9 @@ def _window_html(entry) -> str:
         out += f'<div class="sl-alert cause"><b>Possible {", ".join(blocks.CAUSE_WORDS.get(c, c) for c in causes)}' \
                '</b> near the crack (SAM 3.1).</div>'
     out += _box("Element, position, type and level", where_what_html(d)) if where_what_html(d) else ""
+    if d.get("advice"):  # D142: the engineer reads what the app told the resident
+        out += _box("What the app told the resident", '<ul class="todo told">' + "".join(
+            f"<li>{s}</li>" for s in d["advice"]) + f'</ul><p class="d-note">{blocks.ADVICE_NOTE}</p>')
     out += _when_where_html(d)
     out += _resident_html(d)
     if d.get("statement") in ("Crack found", "Expert needed"):  # D99: the crack read as a crack engineer reads it

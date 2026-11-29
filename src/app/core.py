@@ -195,6 +195,7 @@ class MeasuredResult:
                 "scale_estimate": None if self.scale_estimate is None else {
                     k: v for k, v in self.scale_estimate.items() if k != "door"},
                 "answers": self.answers or None,
+                "advice": told(self) or None,  # D142: the same steps as on the resident's phone
                 "tap": self.tap,
                 "corrections": self.corrections or None,
                 "kinematics": None if not self.kinematics else [None if k is None else k.to_dict() for k in self.kinematics],
@@ -460,6 +461,17 @@ def _steel_defects(r: MeasuredResult) -> None:
         if r.anomaly is None:
             r.anomaly = {"score": None, "defects": [], "heat_png": None, "version": None}
         r.anomaly["defects"] = extra + r.anomaly["defects"]
+
+
+def told(r: MeasuredResult) -> list[str]:
+    """What the resident reads under "What to do now" (D121), the same list for the engineer's wall (D142)."""
+    from element.predict import matrix_element
+    from triage.advice import advice
+    if r.statement not in ("Crack found", "Expert needed"):
+        return []
+    t = r.triage or {}
+    el = t.get("element") or (matrix_element(r.element) if r.element is not None else None)
+    return advice(t.get("level"), steel=steel_seen(r), causes=tuple(causes_seen(r)), element=el, answers=r.answers)
 
 
 def causes_seen(r: MeasuredResult) -> list[str]:

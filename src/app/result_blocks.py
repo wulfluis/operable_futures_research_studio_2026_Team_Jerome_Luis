@@ -15,9 +15,9 @@ import streamlit.components.v1 as components_v1
 import streamlit.components.v2 as components_v2
 
 from app import crack_view, questions
-from app.core import auto_triage, causes_seen, steel_seen
+from app.core import auto_triage, causes_seen, steel_seen, told
 from app.sequence import steps
-from triage.advice import NOTE as ADVICE_NOTE, advice
+from triage.advice import NOTE as ADVICE_NOTE
 
 ROOT = Path(__file__).resolve().parents[2]
 CORRECTIONS_DIR = ROOT / "data" / "corrections"  # never committed (data/ is ignored); numbers only, no photo
@@ -179,11 +179,7 @@ def steel_alert(result) -> None:
 
 def todo(result) -> None:
     """D121: what to do now, beside the level."""
-    from element.predict import matrix_element
-    t = result.triage or {}
-    el = t.get("element") or (matrix_element(result.element) if result.element is not None else None)
-    steps_ = advice(t.get("level"), steel=steel_seen(result), causes=tuple(causes_seen(result)), element=el,
-                    answers=result.answers)
+    steps_ = told(result)
     if not steps_:
         return
     st.markdown('<p class="m-head">What to do now</p><ul class="todo">'

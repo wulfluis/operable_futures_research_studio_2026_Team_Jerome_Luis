@@ -320,3 +320,20 @@ def test_category_3_is_sorted_by_waiting_time():
     assert [ns["age_band"](d, "Category 1") for d in (31, 180, 184)] == ["new", "soon", "overdue"]  # 6 months
     assert ns["age_days"]({"received_at": 1000.0}, now=1000.0 + 2 * 86400) == 2.0
     assert ns["age_days"]({}) == 0.0  # not known: counted as new
+
+
+def test_the_wall_holds_the_same_advice_as_the_phone():
+    """D142: one list for the resident's phone and the engineer's wall; none when there is nothing to advise."""
+    from types import SimpleNamespace
+
+    from app.core import told
+    from triage.advice import LEAVE, advice
+    r = SimpleNamespace(statement="Expert needed", triage={"level": "Category 3", "element": "column"}, element=None,
+                        answers={"sagging": "yes"}, exposed_steel={"seen": True, "causes": [{"kind": "roots"}]},
+                        steel_element=None)
+    assert told(r) == advice("Category 3", steel=True, causes=("roots",), element="column", answers={"sagging": "yes"})
+    assert LEAVE in told(r)
+    r.statement = "Retake"
+    assert told(r) == []
+    src = (Path(__file__).resolve().parents[1] / "src" / "app" / "second_look.py").read_text(encoding="utf-8")
+    assert "What the app told the resident" in src

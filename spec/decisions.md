@@ -483,3 +483,6 @@ For the engineer meeting: ten cases that look small, ten medium and ten large to
 
 ## D141 (2026-11-29): rows or cards, in every tab of the wall
 Jerome: in every tab a switch, Rows or Cards, sets how the cases are laid out. Rows (the default) lists them one under the other as Category 3 does (D130), each row with the element, the crack type, the width, the position and the reason. Expert needed keeps the engineer's waiting times; Category 2 and 1 count to their new photo instead. Order only; no level changes (rule 5).
+
+## D142 (2026-11-29): the engineer sees what the app told the resident
+Jerome: the advice under "What to do now" (D121) was on the resident's phone only. A case opened on the wall now lists the same steps in red, so the engineer can judge and correct them. Nothing in the advice or the levels changes.
