@@ -495,3 +495,6 @@ A new team field pair (a pillar, straight photo, card) joins the field photos (l
 
 ## D145 (2026-11-29): README video and pictures redone
 The app pictures in the README were out of date after the changes since D106. All are taken again from a separate local copy of the app with its own empty wall (D106): the team's field pairs (card blurred, D105) and two EPFL buildings [108], nothing else. The video now shows the whole app (phone page, wall, result) and has a new name, `docs/images/app_tour.gif`, so no browser shows the old one from its cache; the wall is shown as rows and as cards (D141) and the advice as the engineer sees it (D142).
+
+## D146 (2026-11-29): population B has thirty-eight cases
+Seven more team field cases with a bank card (local only; the name on the card covered): plaster off, an old patch, long wall cracks, a damp corner. One has no photo of the whole element; two are tilted over the limit, so the app gives no width. Where the app measured a hand or a bracelet as the widest crack, the photo is cropped or another photo of the same spot without the hand is used (a known limit, like the door edge of D144). Cropping moves the image centre that the card's tilt is computed from: where the crop was used, the tilt was compared with the full photo and stayed within 3 degrees.

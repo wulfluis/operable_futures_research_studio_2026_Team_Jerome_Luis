@@ -1,10 +1,10 @@
-"""Population B (D129, D139, D140): thirty-one real cases for the meeting with the engineer, each chosen for one question we need answered.
+"""Population B (D129, D139, D140): thirty-eight real cases for the meeting with the engineer, each chosen for one question we need answered.
 Sent alone: none of the other populations. The other residents stay in simulate.py.
 
 Usage, from the repository root, with the app running (py src/app/launch.py):
-    py src/app/simulate_b.py              # the thirty-one cases, one every 3 seconds
+    py src/app/simulate_b.py              # the thirty-eight cases, one every 3 seconds
     py src/app/simulate_b.py --delay 1
-    py src/app/simulate_b.py --list       # print the thirty-one cases and their questions, send nothing
+    py src/app/simulate_b.py --list       # print the thirty-eight cases and their questions, send nothing
 
 The list is data/inbox_cases/population_b.json (local, never committed: it points to local photos, rule 9). Each case is
 either a field pair of the team ({"field": "pair_1"}) or a survey photo with the close-up cut from it
