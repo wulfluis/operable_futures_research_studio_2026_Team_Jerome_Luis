@@ -337,3 +337,10 @@ def test_the_wall_holds_the_same_advice_as_the_phone():
     assert told(r) == []
     src = (Path(__file__).resolve().parents[1] / "src" / "app" / "second_look.py").read_text(encoding="utf-8")
     assert "What the app told the resident" in src
+
+
+def test_no_crack_watching_advice_when_steel_is_visible():
+    """D143."""
+    from triage.advice import ALWAYS, advice
+    assert not set(ALWAYS) & set(advice("Category 3", steel=True, element="column"))
+    assert set(ALWAYS) <= set(advice("Category 3", element="column")) and set(ALWAYS) <= set(advice("Category 2"))

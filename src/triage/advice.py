@@ -68,6 +68,6 @@ def advice(level: str | None, *, steel: bool = False, causes: tuple[str, ...] = 
         out += BY_SIGN["column"]
     if a.get("sticking") == "yes":
         out += BY_SIGN["sticking"]
-    if level != "Retake":
+    if level != "Retake" and not steel:  # D143: with a bar visible, the crack itself is not what to watch
         out += ALWAYS
     return list(dict.fromkeys(out))

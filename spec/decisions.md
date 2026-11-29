@@ -486,3 +486,6 @@ Jerome: in every tab a switch, Rows or Cards, sets how the cases are laid out. R
 
 ## D142 (2026-11-29): the engineer sees what the app told the resident
 Jerome: the advice under "What to do now" (D121) was on the resident's phone only. A case opened on the wall now lists the same steps in red, so the engineer can judge and correct them. Nothing in the advice or the levels changes.
+
+## D143 (2026-11-29): no crack-watching advice when steel is visible
+Jerome: with a bar visible the resident is not told to leave the crack unpainted or to mark its ends with a pencil: the case goes to the engineer at once (D112) and the advice about the steel and about leaving comes first. Illustrative until reviewed by engineers.
