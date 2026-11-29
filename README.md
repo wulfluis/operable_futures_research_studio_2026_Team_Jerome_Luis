@@ -20,9 +20,9 @@ Residents of old concrete buildings see cracks every day but cannot tell a harml
 
 <p align="center"><b>The model measures, rules decide, an engineer confirms.</b></p>
 
-![The crack viewer on the team's own field photo: a thin crack in a plastered wall with a bank card beside it (the card blurred), traced in two colours with the widest and narrowest points; a click on Max flies to the widest point and opens a loupe with a calliper and the width there in millimetres; up close, cyan arrows across the crack show its opening and small amber marks its sliding; then the colours switch to the width along the crack](docs/images/crack_viewer_field.gif)
+![The app in half a minute, on the team's own field photo (the card blurred): the phone page with its three rules for a good photo; the boxes to tick and Confirm; the answer with its reason and what to do now; the live wall as cards and as rows; a result opened over the wall; the loupe at the widest point; the blue arrows of the crack's opening; what the app told the resident, in red; a building cracked by an earthquake](docs/images/app_tour.gif)
 
-<sub>The crack viewer on the team's own field photo, with a bank card beside the crack (the card blurred). Every number in it is the app's own reading. No resident's photo appears in this repository.</sub>
+<sub>The app in November 2026, on the team's own field photo with a bank card beside the crack (the card blurred) and on EPFL photos of buildings cracked by earthquakes ([Pantoja-Rosero et al. 2022](https://doi.org/10.1016/j.conbuildmat.2022.128264), CC BY 4.0). Every number in it is the app's own reading. No resident's photo appears in this repository.</sub>
 
 ## The problem
 
@@ -32,26 +32,28 @@ Rana Plaza, Dhaka, 2013: cracks were visible the day before the collapse.
 
 ## The app
 
-A resident opens the phone page, ticks "I put a bank card next to the crack", and sends the photo. The answer comes back with the crack to explore: zoom, drag, click the widest or narrowest point for a loupe with the width there, and the crack's numbers in the picture. Then the app asks for a photo of the whole element, finds the crack on it, and gives the level.
+A resident opens the phone page, ticks what applies (a bank card next to the crack, share with the engineers' wall, share the place), presses Confirm and sends the photo. The answer comes back with what to do now, a few short questions, and the crack to explore: zoom, drag, click the widest or narrowest point for a loupe with the width there. Then the app asks for a photo of the whole element, finds the crack on it, and gives the level.
 
-| The phone page | The crack to explore |
+![The phone page in three parts: the start page with the three rules Close, Card, Wall only and the boxes to tick; the answer, Crack found and Category 2 with its reason, and what to do now; the photo of the whole element with the wall in light blue and the crack in red](docs/images/app_phone.jpg)
+
+| The crack to explore | What the app told the resident, as the engineer sees it |
 |---|---|
-| ![The phone page with the team's field photo: Crack found, widest width and length in mm from the bank card, the crack to explore with its opening, sliding and movement, then step 2, the photo of the whole element](docs/images/app_phone.jpg) | ![The crack viewer on the team's field photo: the loupe at the widest point with the calliper and the width in millimetres; chips for max, min, median, length, angle, opening, sliding and movement; the width chart with its grey error band; cyan opening arrows along the crack](docs/images/app_crack_viewer.jpg) |
+| ![The crack viewer on the team's field photo: the loupe at the widest point with the calliper and the width in millimetres; chips for widest, length, scale and number of cracks; the width along every crack with its grey error band](docs/images/app_crack_viewer.jpg) | ![The box What the app told the resident, in red: five pieces of simple advice, marked as general precautions and not an engineer's assessment](docs/images/app_told.jpg) |
 
 What the viewer shows:
 
-- **Every crack, each in its own colour.** Independent cracks get their own colour; a crack the model found in pieces with small gaps stays one crack. The widest point over all of them decides the level.
+- **Every crack.** Independent cracks are told apart and coloured by width, by angle or by crack; a crack the model found in pieces with small gaps stays one crack. The widest point over all of them decides the level.
 - **The width at every point.** In millimetres with the bank card, in pixels without it, never invented.
 - **The crack's shape.** Its angle, how straight it runs, its branches and the closed cells of a network, which the written rules read to suggest its type.
 - **What looks different from sound concrete.** The autoencoder's heatmap, as a separate layer.
-- **How the crack moved, as a crack engineer reads it.** Cyan arrows across the crack show its opening, amber arrows along it its sliding, read from the crack's two faces: they were one surface, so the bumps of one match the hollows of the other. This is the method of Pantoja-Rosero et al. (EPFL, 2022) used in E. Corres Sojo's PhD thesis on cracks in reinforced concrete (EPFL, 2024), written as our own code and checked on the authors' published test cracks.
+- **How the crack moved, as a crack engineer reads it.** Blue arrows across the crack show its opening, amber arrows along it its sliding, read from the crack's two faces: they were one surface, so the bumps of one match the hollows of the other. This is the method of Pantoja-Rosero et al. (EPFL, 2022) used in E. Corres Sojo's PhD thesis on cracks in reinforced concrete (EPFL, 2024), written as our own code and checked on the authors' published test cracks.
 - **How sure each width is.** A grey band of ± 1 pixel on the width chart: on a 50-year-old crack, photo widths matched a crack microscope within one pixel (Corres Sojo, ch. 5.2).
 
 ### How the crack moved
 
 | Up close: opening and sliding | Read like an engineer |
 |---|---|
-| ![Up close on the field crack: cyan double arrows across the crack show how far its two faces moved apart, small amber marks along it how far they slid; chips at the top give the opening, the sliding and the reading](docs/images/crack_movement.jpg) | ![The Read like an engineer panel in the app's result window: how the crack moved, how sure the width is, what this rests on, and the two sources: Corres Sojo's PhD thesis (EPFL 2024) and Pantoja-Rosero et al. 2022](docs/images/engineer_panel.png) |
+| ![Up close on the field crack: blue double arrows across the crack show how far its two faces moved apart; chips at the top give the opening, the sliding and the reading](docs/images/crack_movement.jpg) | ![The Read like an engineer panel in the app's result window: how the crack moved, how sure the width is, and what this rests on](docs/images/engineer_panel.png) |
 
 Each result has a panel, **Read like an engineer**: how the crack moved, how sure the width is, what a crack along a steel bar means for the bar's grip, whether it has grown since an earlier photo, and the sources it rests on. A crack measured twice with a bank card that has grown by more than the two photos' errors raises the level by one step (E. Corres Sojo's rule: only growth beyond the error counts); nothing in the panel ever lowers a level.
 
@@ -59,21 +61,23 @@ Each result has a panel, **Read like an engineer**: how the crack moved, how sur
 
 The second photo shows the whole element. The app carries the crack across, traces every crack inside the element's outline, and SAM 3.1 names the parts. Here on a building cracked by an earthquake, from the EPFL test photos [Pantoja-Rosero et al. 2022](https://doi.org/10.1016/j.conbuildmat.2022.128264) (CC BY 4.0):
 
-![Three pictures of the same cracked wall after an earthquake: the close-up with every crack traced in its own colour; the whole facade with the cracks in red inside the white outline of the wall; the facade read by SAM 3.1, the wall in green, the windows and balconies in their own colours, the same cracks in red](docs/images/example_wall_epfl.jpg)
+![Three pictures of the same cracked wall after an earthquake: the close-up with its cracks traced; the whole facade with the wall in light blue and the cracks in red; the facade read by SAM 3.1, the walls in green, windows and balconies in their own colours, the same cracks in red](docs/images/example_wall_epfl.jpg)
 
-<sub>Of five such photos, only this one passed the close-up check: the other four close-ups, cut from far photos, were sent back as "Retake". That check is still too strict on cut close-ups (`docs/weekly_todo.md`).</sub>
+<sub>Of five such photos, two are used in the app's test cases (D113).</sub>
 
 With a bank card, the crack is measured in millimetres and drawn in 3D on its element in Rhino and Grasshopper, with how it moved (`src/gh3d/`).
 
-Shared results appear on a live wall for the class projector, one tab per answer. A result opens over the wall: the crack on the left, the level and its reason on the right, and the crack in 3D from Rhino and Grasshopper.
+Shared results appear on a live wall for the class projector, one tab per answer, as rows (type, width, place on the element, how long the case waits) or as cards. A result opens over the wall: the crack on the left; on the right the level, its reason, what the app told the resident, and the crack in 3D from Rhino and Grasshopper. An engineer can correct the crack with the pencil.
 
-![The live wall, Expert needed tab: three real results, the team's two field cracks with a bank card (card blurred) and a cracked wall after an earthquake (EPFL photo), each with its element photo in the corner](docs/images/app_wall.jpg)
+| As rows | As cards |
+|---|---|
+| ![The live wall, Expert needed tab, as rows: three real results with type, width, place on the element and the days until the 7-day limit](docs/images/app_wall.jpg) | ![The same tab as cards: each crack traced in red with its element photo in the corner](docs/images/app_wall_cards.jpg) |
 
 | A result opened over the wall: the field crack, in mm | The EPFL wall, in pixels (no card) |
 |---|---|
-| ![The field crack opened over the wall: the crack viewer in mm with opening and sliding on the left; on the right the level Expert needed, the element (load-bearing wall, model 81 %), the position from photo 2, the type not clear, and the reason](docs/images/app_result.jpg) | ![The EPFL wall opened over the wall: five cracks traced in their colours with opening and sliding arrows, in pixels; on the right Expert needed, element not clear, and the reason](docs/images/app_result_epfl.jpg) |
+| ![The field crack opened over the wall: the crack viewer in mm on the left; on the right Category 2, the element (load-bearing wall), the position from photo 2, the type not clear, the reason, and what the app told the resident in red](docs/images/app_result.jpg) | ![The EPFL wall opened over the wall: the cracks coloured by width without a scale, two possible pipes marked; on the right Expert needed, element not clear, surface map cracking, and the reason](docs/images/app_result_epfl.jpg) |
 
-<sub>Real photos only: the team's own field cracks and a building cracked by an earthquake from the EPFL test photos (CC BY 4.0). All three answer "Expert needed", each for its reason: a crack pattern the written rules do not recognise, an element the model is not sure of. The app does not guess.</sub>
+<sub>Real photos only: the team's own field cracks and two buildings cracked by earthquakes from the EPFL test photos (CC BY 4.0). Three of the four answer "Expert needed", each for its reason: an element the model is not sure of, or a crack pattern the written rules do not recognise. The app does not guess.</sub>
 
 ## How it works
 
@@ -156,7 +160,7 @@ Photos are analysed in memory and never saved; the wall forgets them when the ap
 | [`src/anomaly/`](src/anomaly/) | the autoencoder trained on sound concrete, its heatmap and the area rules |
 | [`src/element/`](src/element/) | the element and spalling models, SAM 3.1's parts, what photo 2 adds |
 | [`src/triage/`](src/triage/) | the risk matrix, the pattern rules, the dispatch rule and the evaluation tables |
-| [`src/app/`](src/app/) | the app: phone page, live wall, crack viewer (layers, angles per segment, corrections), questions and knock, the photo in steps, theme, launcher, simulated residents (`simulate.py` all of them, `simulate_b.py` the thirty cases for the engineer, D129, D140) |
+| [`src/app/`](src/app/) | the app: phone page, live wall, crack viewer (layers, angles per segment, corrections), questions and knock, the photo in steps, theme, launcher, simulated residents (`simulate.py` all of them, `simulate_b.py` the thirty-one cases for the engineer, D129, D140) |
 | [`src/gh3d/`](src/gh3d/) | each crack in 3D: the model in plain Python and the Grasshopper script for Rhino 8 |
 | [`src/mcp_osm/`](src/mcp_osm/) | the MCP server for building data from OpenStreetMap |
 | [`tests/`](tests/) | the tests: run `pytest` |

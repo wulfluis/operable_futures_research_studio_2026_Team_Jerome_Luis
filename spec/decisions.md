@@ -489,3 +489,9 @@ Jerome: the advice under "What to do now" (D121) was on the resident's phone onl
 
 ## D143 (2026-11-29): no crack-watching advice when steel is visible
 Jerome: with a bar visible the resident is not told to leave the crack unpainted or to mark its ends with a pencil: the case goes to the engineer at once (D112) and the advice about the steel and about leaving comes first. Illustrative until reviewed by engineers.
+
+## D144 (2026-11-29): a third field pair with a bank card
+A new team field pair (a pillar, straight photo, card) joins the field photos (local only) and population B, now thirty-one cases. The name printed on the card is covered and the photo is cropped so that no door edge is measured as a crack: the app takes the widest line it finds, a door edge included (a known limit). iPhone photos need pillow-heif (requirements.txt).
+
+## D145 (2026-11-29): README video and pictures redone
+The app pictures in the README were out of date after the changes since D106. All are taken again from a separate local copy of the app with its own empty wall (D106): the team's field pairs (card blurred, D105) and two EPFL buildings [108], nothing else. The video now shows the whole app (phone page, wall, result) and has a new name, `docs/images/app_tour.gif`, so no browser shows the old one from its cache; the wall is shown as rows and as cards (D141) and the advice as the engineer sees it (D142).
