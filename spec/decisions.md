@@ -477,3 +477,6 @@ A joint full of bent, dusty bars was "Expert needed". SAM 3.1 answers weakly the
 
 ## D139 (2026-11-29): the tilted photo leaves population B
 The second field photo is tilted beyond the retake limit, so it gives no width. Measured anyway, its width disagrees with the straight photo of the same crack, so the limit (20 degrees, illustrative) is kept and the case is left out of population B, now nine cases. It stays in the default population.
+
+## D140 (2026-11-29): population B has thirty real cases
+For the engineer meeting: ten cases that look small, ten medium and ten large to us (an assumption, kept in the local list, never shown), over walls, columns, beams, joints and the crack types our real photos show. Only real photos. The first nine are the earlier ones; the rest come from about 120 survey photos run through the app and chosen by eye. No level is forced: without a bank card there is no width, so the app gives Expert needed for most of them and Category 3 where it sees bars; Category 1 stays empty. The survey's own rating (light, moderate, severe) is for the whole building and does not match single cracks, so it was not used. Drawn cases of a known width were tried to fill Category 1 and 2 and left out: only real cases are shown to the engineer.
