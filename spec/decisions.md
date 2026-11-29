@@ -480,3 +480,6 @@ The second field photo is tilted beyond the retake limit, so it gives no width. 
 
 ## D140 (2026-11-29): population B has thirty real cases
 For the engineer meeting: ten cases that look small, ten medium and ten large to us (an assumption, kept in the local list, never shown), over walls, columns, beams, joints and the crack types our real photos show. Only real photos. The first nine are the earlier ones; the rest come from about 120 survey photos run through the app and chosen by eye. No level is forced: without a bank card there is no width, so the app gives Expert needed for most of them and Category 3 where it sees bars; Category 1 stays empty. The survey's own rating (light, moderate, severe) is for the whole building and does not match single cracks, so it was not used. Drawn cases of a known width were tried to fill Category 1 and 2 and left out: only real cases are shown to the engineer.
+
+## D141 (2026-11-29): rows or cards, in every tab of the wall
+Jerome: in every tab a switch, Rows or Cards, sets how the cases are laid out. Rows (the default) lists them one under the other as Category 3 does (D130), each row with the element, the crack type, the width, the position and the reason. Expert needed keeps the engineer's waiting times; Category 2 and 1 count to their new photo instead. Order only; no level changes (rule 5).

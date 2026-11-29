@@ -638,9 +638,19 @@ def wall_grid() -> None:
     if not mine:
         st.markdown(f'<div class="gh-blank">No result in "{opened}" yet.</div>', unsafe_allow_html=True)
         return
-    if opened == "Category 3":  # by how long each case has waited (review 28 Nov)
-        category3_board(mine)
-        return
+    with st.container(key="gh-view", horizontal=True, gap="small"):  # D141: the engineer picks how the cases are laid out
+        view = st.session_state.setdefault("wall_view", "Rows")
+        for v, icon in (("Rows", ":material/view_list:"), ("Cards", ":material/grid_view:")):
+            st.button(v, key=f"view_{v}", icon=icon, width="content", type="primary" if view == v else "secondary",
+                      on_click=st.session_state.__setitem__, args=("wall_view", v))
+    if view == "Rows":  # one under the other, by waiting time (D130)
+        category_board(mine, opened)
+    else:
+        cards(mine)
+
+
+def cards(mine: list) -> None:
+    """The cases side by side: photo 1 with photo 2 inset."""
     with st.container(key="gh-cards"):  # each card opens its result over the wall, on the same page (D77)
         for e in mine:
             with st.container(key=f"card-{e.number}"):
@@ -661,6 +671,21 @@ def wall_grid() -> None:
 AGE_BANDS = (("overdue", "Urgent case", "waiting more than 7 days", 7.0, None),
              ("soon", "Look at urgently", "waiting 3 to 7 days", 3.0, 7.0),
              ("new", "New", "came in within the last 3 days", 0.0, 3.0))
+# D141: Category 2 and 1 wait for a new photo, not for an engineer: in 1 month and 6 months (the risk matrix's next
+# steps); the last 7 days before are "soon". Illustrative until calibrated.
+RECHECK = {"Category 2": (30.0, "1 month"), "Category 1": (183.0, "6 months")}
+
+
+def bands_for(level: str) -> tuple:
+    """(key, name, line under it, from day, to day) for a tab: the engineer's wait, or the recheck date."""
+    if level not in RECHECK:
+        return AGE_BANDS
+    days, words = RECHECK[level]
+    return (("overdue", "Recheck due", f"more than {words} since the photo", days, None),
+            ("soon", "Recheck soon", "in the next 7 days", days - 7, days),
+            ("new", "Waiting", f"a new photo {words} after this one", 0.0, days - 7))
+
+
 AGE_COLOURS = {"overdue": "#f85149", "soon": "#e5a50a", "new": "#8fd0ff"}
 
 
@@ -671,8 +696,9 @@ def age_days(stats: dict, now: float | None = None) -> float:
     return 0.0 if not t else max(0.0, ((now or time.time()) - float(t)) / 86400.0)
 
 
-def age_band(days: float) -> str:
-    return "overdue" if days > 7 else "soon" if days >= 3 else "new"
+def age_band(days: float, level: str = "Category 3") -> str:
+    over, soon = bands_for(level)[0][3], bands_for(level)[1][3]
+    return "overdue" if days > over else "soon" if days >= soon else "new"
 
 
 def _age_words(days: float) -> str:
@@ -682,14 +708,16 @@ def _age_words(days: float) -> str:
     return f"{int(days)} day{'s' if int(days) != 1 else ''} open"
 
 
-def _wo_row(e, days: float) -> str:
+def _wo_row(e, days: float, level: str = "Category 3") -> str:
     """One case as a wide row: photo, number and title, labels, when and where, and how long it has waited."""
     d = e.stats
     t, c = d.get("triage") or {}, d.get("crack") or {}
-    band = age_band(days)
+    band, limit = age_band(days, level), bands_for(level)[0][3]
     col = AGE_COLOURS[band]
-    title = " · ".join(x for x in ((t.get("element_name") or "element not known").capitalize(),
-                                   (t.get("pattern_name") or "").capitalize()) if x)
+    title = " · ".join(x for x in ((t.get("element_name") or (d.get("element") or {}).get("name") or "element not known").capitalize(),
+                                   (t.get("pattern_name") or "type not clear").capitalize()) if x)
+    position = (t.get("position_name") or "not known").split(" (")[0]
+    position = "position not known" if position == "not known" else position
     width = (f'{c["width_max_mm"]:.2f} mm' if d.get("measured") and c.get("width_max_mm") is not None else
              f'≈ {d["scale_estimate"]["crack"]["width_max_mm"]:.2f} mm'
              if ((d.get("scale_estimate") or {}).get("crack") or {}).get("width_max_mm") is not None else "width not measured")
@@ -699,40 +727,41 @@ def _wo_row(e, days: float) -> str:
     got = _t.strftime("%d %b %H:%M", _t.localtime(d["received_at"])) if d.get("received_at") else "time not known"
     place = d.get("place") or {}
     where = f'{place["lat"]:.4f}, {place["lon"]:.4f}' if place.get("lat") is not None else "place not shared"
-    fill = min(100, max(4, days / 7 * 100))
+    fill = min(100, max(4, days / limit * 100))
     return (f'<div class="wo-row" style="--band:{col}"><img src="data:image/jpeg;base64,{base64.b64encode(e.thumb).decode()}" '
-            f'alt="Result {e.number}"><div class="wo-main"><div class="wo-id">#{e.number:03d} · Category 3'
-            + (label("TEST", "severe") if d.get("test") else "") + f'</div><div class="wo-title">{title}</div>'
+            f'alt="Result {e.number}"><div class="wo-main"><div class="wo-id">#{e.number:03d} · {level}'
+            + (label("TEST", "severe") if d.get("test") else "") + ("" if t else label(WAITING_SHORT, "done"))
+            + f'</div><div class="wo-title">{title}</div>'
             f'<div class="wo-pills">' + ('<span class="pill red">Exposed steel</span>' if steel else "")
-            + f'<span class="pill">{width}</span><span class="pill">{d.get("reason", "")[:70]}</span></div>'
+            + f'<span class="pill">{width}</span><span class="pill">{position}</span><span class="pill">{t.get("reason") or d.get("reason", "")}</span></div>'
             f'<div class="wo-meta"><span>⏱ received {got}</span>' + (f'<span>📷 taken {when}</span>' if when else "")
             + f'<span>📍 {where}</span></div></div><div class="wo-age"><span class="wo-age-t">{_age_words(days)}</span>'
             f'<div class="wo-bar"><i style="width:{fill:.0f}%"></i></div><span class="wo-age-s">'
-            + (f"{max(1, int(days - 7))} day{'s' if int(days - 7) > 1 else ''} over the 7-day limit" if band == "overdue"
-               else f"{max(0, 7 - days):.0f} days to the 7-day limit")
+            + (f"{max(1, int(days - limit))} day{'s' if int(days - limit) > 1 else ''} over" if band == "overdue"
+               else f"{max(0, limit - days):.0f} days to the " + (f"{limit:.0f}-day limit" if level not in RECHECK else "new photo"))
             + "</span></div></div>")
 
 
-def category3_board(mine: list) -> None:
-    """Category 3 by waiting time: counters on top, then the urgent cases first, each a wide row that opens."""
+def category_board(mine: list, level: str) -> None:
+    """One tab's cases by waiting time: counters on top, then the urgent cases first, each a wide row that opens."""
     import time
-    now = time.time()
+    now, bands = time.time(), bands_for(level)
     ages = {e.number: age_days(e.stats, now) for e in mine}
-    groups = {k: sorted([e for e in mine if age_band(ages[e.number]) == k], key=lambda e: -ages[e.number])
-              for k, *_ in AGE_BANDS}
+    groups = {k: sorted([e for e in mine if age_band(ages[e.number], level) == k], key=lambda e: -ages[e.number])
+              for k, *_ in bands}
     st.markdown('<div class="wo-stats">'
-                f'<div class="wo-stat"><b>{len(mine)}</b><span>All Category 3</span></div>'
+                f'<div class="wo-stat"><b>{len(mine)}</b><span>All {level}</span></div>'
                 + "".join(f'<div class="wo-stat" style="--band:{AGE_COLOURS[k]}"><b>{len(groups[k])}</b><span>{name}'
-                          f'</span><small>{sub}</small></div>' for k, name, sub, *_ in AGE_BANDS)
+                          f'</span><small>{sub}</small></div>' for k, name, sub, *_ in bands)
                 + "</div>", unsafe_allow_html=True)
-    for k, name, sub, *_ in AGE_BANDS:
+    for k, name, sub, *_ in bands:
         if not groups[k]:
             continue
         st.markdown(f'<p class="wo-head" style="--band:{AGE_COLOURS[k]}">{name} <span>({len(groups[k])}) · {sub}'
                     '</span></p>', unsafe_allow_html=True)
         for e in groups[k]:
             with st.container(key=f"card-{e.number}"):
-                st.markdown(_wo_row(e, ages[e.number]), unsafe_allow_html=True)
+                st.markdown(_wo_row(e, ages[e.number], level), unsafe_allow_html=True)
                 if st.button(f"Open result {e.number}", key=f"open-item-{e.number}"):
                     st.session_state["item"] = e.number
                     st.rerun(scope="app")

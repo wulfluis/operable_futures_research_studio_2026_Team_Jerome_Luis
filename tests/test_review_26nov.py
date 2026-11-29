@@ -315,5 +315,8 @@ def test_category_3_is_sorted_by_waiting_time():
     exec(compile(src[src.index("AGE_BANDS ="):src.index("def _wo_row(")], "bands", "exec"), ns)
     assert [ns["age_band"](d) for d in (0.2, 2.9, 3.0, 6.9, 7.0, 7.1, 30)] == \
         ["new", "new", "soon", "soon", "soon", "overdue", "overdue"]
+    assert [ns["age_band"](d, "Expert needed") for d in (1, 5, 8)] == ["new", "soon", "overdue"]
+    assert [ns["age_band"](d, "Category 2") for d in (8, 22, 24, 31)] == ["new", "new", "soon", "overdue"]  # D141: 1 month
+    assert [ns["age_band"](d, "Category 1") for d in (31, 180, 184)] == ["new", "soon", "overdue"]  # 6 months
     assert ns["age_days"]({"received_at": 1000.0}, now=1000.0 + 2 * 86400) == 2.0
     assert ns["age_days"]({}) == 0.0  # not known: counted as new

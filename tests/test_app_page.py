@@ -88,10 +88,16 @@ def test_wall_sorts_by_risk_and_shows_photos_only_when_a_tab_is_clicked(page, mo
     at.button[0].click().run()
     assert _photos(at) == 0 and _rows(at) == 2  # Category 3 opened: wide rows by waiting time (D130)
     at.button[1].click().run()
-    assert _photos(at) == 3  # Expert needed replaces it, with the two still waiting for photo 2
+    assert _rows(at) == 3 and _photos(at) == 0  # Expert needed replaces it, with the two still waiting for photo 2
+    assert sum(m.value.count("Waiting for photo 2") for m in at.markdown) == 2
+    at.button(key="view_Cards").click().run()  # D141: the same three as cards
+    assert _photos(at) == 3 and _rows(at) == 0
+    assert at.session_state["wall_view"] == "Cards"
     assert sum(m.value.count("Waiting for photo 2") for m in at.markdown) == 2
     at.button[1].click().run()
     assert _photos(at) == 0  # a second click closes it
+    at.button[0].click().run()
+    assert _photos(at) == 2 and _rows(at) == 0  # the choice holds in every tab
 
 
 def test_risk_group_never_puts_doubt_in_a_lower_tab():
@@ -104,7 +110,7 @@ def test_risk_group_never_puts_doubt_in_a_lower_tab():
 
 
 def _photos(at) -> int:
-    """Wall photos in the opened collection: links to each result's page (D46)."""
+    """Wall photos in the opened collection, laid out as cards."""
     return sum(m.value.count('class="wall-photo"') for m in at.markdown)
 
 
@@ -130,9 +136,9 @@ def test_a_card_opens_its_result_over_the_wall_on_the_same_page(page, monkeypatc
     assert not at.exception and at.session_state["item"] == 2
     assert any('class="sl-crack"' in m.value and "#2" in m.value for m in at.markdown)  # the clicked crack
     assert any("reason 2" in m.value for m in at.markdown)  # its window
-    assert _photos(at) == 2 and dict(page.query_params).get("item") is None  # the wall stays; same page
+    assert _rows(at) == 2 and dict(page.query_params).get("item") is None  # the wall stays; same page
     at.button(key="sl-close").click().run()
-    assert not any('class="sl-crack"' in m.value for m in at.markdown) and _photos(at) == 2
+    assert not any('class="sl-crack"' in m.value for m in at.markdown) and _rows(at) == 2
 
 
 def test_the_wall_keeps_the_photo_without_the_statement_band():
@@ -161,5 +167,5 @@ def test_phone_page_shows_a_sketch_on_each_tip_and_no_loop_tag(page):
 
 
 def _rows(at) -> int:
-    """Category 3's wide rows, by waiting time (D130)."""
+    """The wide rows, by waiting time (D130, D141)."""
     return sum(m.value.count('class="wo-row"') for m in at.markdown)
