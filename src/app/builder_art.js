@@ -139,3 +139,87 @@ const ROOMS = {
   outside: ['Outside, on the front', LAND + rc(54, 4, 86, 100, K.t) + win(64, 14, 14, 14, 4, 18) + win(64, 44, 14, 14, 4, 18) + rc(88, 78, 18, 26, '#8e6b43') + man(24, 110, 1.2) + arrow('M36 76h14m-6-5l6 5-6 5')],
   rooft: ['On the roof', E.roof.b() + man(80, 90, 1.1)],
 };
+const AGES = {
+  fresh: ['Still new', LAND + rc(50, 26, 60, 78, '#fff') + [36, 60].map((y) => win(60, y, 14, 14, 2, 26)).join('') + rc(72, 82, 16, 22, '#8e6b43') + ln('M126 18l3 9 9 3-9 3-3 9-3-9-9-3 9-3z', C.amb, 2.5, `fill="${C.amb}"`) + ln('M30 34l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', C.amb, 2.5, `fill="${C.amb}"`)],
+  me: ['About as old as me', LAND + rc(60, 20, 70, 84, K.t) + [30, 54].map((y) => win(72, y, 14, 14, 2, 30)).join('') + man(30, 106, 1.7)],
+  parents: ['As old as my parents', LAND + rc(74, 20, 70, 84, K.f) + [30, 54].map((y) => win(86, y, 14, 14, 2, 30)).join('') + man(22, 106, 1.7) + man(50, 106, 1.7)],
+  old: ['Older than my parents', LAND + rc(74, 20, 70, 84, K.d) + [30, 54].map((y) => win(86, y, 14, 14, 2, 30)).join('') + pl('74 20h26l-8 12-10 4-8 12z', '#8b8378') + man(28, 106, 1.6) + ln('M44 78l6 28', C.ink, 4)],
+};
+const NEARS = {
+  river: ['River, sea or lake', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(16, 26, 46, 60, K.t) + pl('0 86H70L84 120H0', K.grass) + wet('M70 86H160V120H84z') + ln('M92 98q8-7 16 0t16 0M110 110q8-7 16 0t16 0', '#fff', 3)],
+  hill: ['Hill above it', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + pl('0 104H70L130 8L160 30V120H0', K.grass) + rc(16, 46, 44, 58, K.t)],
+  cliff: ['Steep edge below it', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + pl('0 64H84L94 120H0', K.soil) + rc(26, 14, 46, 50, K.t) + ln('M0 64H84', K.grass, 5)],
+  road: ['Big road, trucks', LAND + rc(0, 92, 160, 28, '#59636b') + ln('M8 106h18M42 106h18M76 106h18M110 106h18M144 106h12', '#fff', 4) + rc(14, 26, 44, 66, K.t) + rc(80, 70, 40, 22, C.amb) + pl('120 78h14l8 8v6h-22', C.pick) + `<circle cx="92" cy="94" r="6" fill="${C.ink}"/><circle cx="130" cy="94" r="6" fill="${C.ink}"/>`],
+  rail: ['Train or metro', LAND + rc(14, 26, 44, 66, K.t) + rc(70, 64, 86, 32, C.pick, 'rx="8"') + win(80, 70, 14, 12, 4, 19) + ln('M62 102H160', C.ink, 4) + `<circle cx="86" cy="98" r="5" fill="${C.ink}"/><circle cx="140" cy="98" r="5" fill="${C.ink}"/>`],
+  site: ['Building site, digging', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(14, 26, 46, 58, K.t) + pl('0 84H76L86 112H126L138 84H160V120H0', K.soil) + ln('M110 100V10M84 20H146M110 10l-26 10M110 10l36 10M134 20v24', C.amb, 5)],
+  trees: ['Big trees', LAND + rc(14, 26, 50, 78, K.t) + [94, 128].map((x) => ln(`M${x} 104V70`, K.soil2, 8) + `<circle cx="${x}" cy="54" r="24" fill="${K.grass}"/>`).join('') + ln('M92 106q-14 8-30 4', K.soil2, 6)],
+  pipe: ['Broken pipe, water on the ground', LAND + rc(14, 26, 50, 78, K.t) + ln('M160 92H112', C.mut, 12) + wet('M66 104q20-12 46-10 22 2 30 14v12H60z') + ln('M108 90l-10-12M104 94l-14-4M108 98l-8 8', K.wet, 4)],
+  lane: ['Other homes very close', LAND + rc(6, 16, 64, 88, K.t) + rc(82, 10, 72, 94, K.f) + win(14, 28, 14, 14, 2, 28) + win(92, 24, 14, 14, 2, 32) + win(14, 56, 14, 14, 2, 28) + win(92, 54, 14, 14, 2, 32) + man(76, 106, .62)],
+  field: ['Empty land, fields', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(0, 76, 160, 44, K.grass, 'stroke="none"') + rc(58, 34, 44, 46, K.t) + ln('M10 92l12 4M36 106l12 4M112 94l12 4M134 108l12 4', '#5f8a3e', 3)],
+  factory: ['Factory, loud machines', LAND + rc(10, 26, 44, 78, K.t) + rc(74, 62, 82, 42, K.f) + pl('74 62V44L100 62V44L126 62V44L152 62', K.d) + rc(136, 14, 12, 36, K.d) + ln('M60 44q8-8 0-16M66 50q14-14 0-28', C.red, 4)],
+  hold: ['Wall that holds the earth', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + pl('92 40H160V120H92', K.soil) + rc(82, 34, 14, 70, K.f) + rc(0, 104, 92, 16, '#c9c4ba') + rc(14, 40, 48, 64, K.t) + ln('M96 40H160', K.grass, 5) + arrow('M134 74h-28m9-8l-9 8 9 8')],
+  flood: ['Water stays after rain', LAND + rc(50, 22, 56, 82, K.t) + wet('M0 92q40-8 80 0t80 0v28H0z') + ln('M22 14l-5 12M44 8l-5 12M124 10l-5 12M146 18l-5 12', K.wet, 4)],
+  rubbish: ['Rubbish or filled ground', LAND + rc(14, 26, 50, 78, K.t) + pl('72 104q10-30 26-26 14-22 30 0 16 4 24 26', K.soil2) + rc(92, 86, 12, 10, C.pick) + rc(116, 80, 12, 14, C.red) + rc(130, 94, 10, 8, '#fff')],
+};
+const CAMERA = rc(0, 0, 160, 120, '#e6f0ff', 'stroke="none"') + rc(30, 36, 100, 62, '#fff', 'rx="10"') + pl('62 36L70 24H90L98 36', '#fff') + `<circle cx="80" cy="66" r="21" fill="${K.glass}"/><circle cx="80" cy="66" r="10" fill="${C.pick}"/>`;
+// where each thing around is drawn, and its colour on the plan and the model
+const NEAR_TONE = {river: '91,147,184', hill: '127,174,90', cliff: '142,107,67', road: '89,99,107', rail: '10,108,255', site: '240,138,0', trees: '70,130,60', pipe: '60,160,200', lane: '150,150,160', field: '170,200,120', factory: '120,90,150', hold: '170,130,90', rubbish: '110,80,50'};
+const NEAR_SHORT = {river: 'water', hill: 'hill', cliff: 'edge', road: 'big road', rail: 'train', site: 'digging', trees: 'trees', pipe: 'pipe', lane: 'homes', field: 'field', factory: 'factory', hold: 'holding wall', rubbish: 'filled'};
+const GROUNDS = {
+  flat: ['Flat', LAND + rc(50, 34, 60, 70, K.t) + win(60, 46, 14, 14, 2, 26)],
+  slope: ['On a slope', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(44, 10, 64, 90, K.t) + win(54, 22, 14, 14, 2, 28) + pl('0 62L160 106V120H0', K.grass)],
+  cut: ['Cut into a hill', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + pl('70 104V30L110 18L160 8V120H0V104', K.soil) + rc(18, 30, 52, 74, K.t) + win(26, 42, 12, 12, 2, 22) + ln('M70 30L110 18L160 8', K.grass, 5)],
+  top: ['On the edge of a drop', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + pl('0 66H104L118 120H0', K.soil) + rc(44, 10, 52, 56, K.t) + ln('M0 66H104', K.grass, 5)],
+  low: ['In a hollow, lower than the street', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + pl('0 60H34L50 104H110L126 60H160V120H0', K.soil) + rc(56, 34, 48, 70, K.t) + ln('M0 60H34M126 60H160', C.mut, 6)],
+};
+const SOILS = {
+  rock: ['Rock', rc(0, 0, 160, 120, '#9aa1a6', 'stroke="none"') + ln('M0 40l30-10 34 14 40-18 56 12M20 120l14-40 40-10 20 50M104 26l10 44 46 10M74 70l40 0', '#5f676d', 4)],
+  sand: ['Sand', rc(0, 0, 160, 120, '#ecd9a6', 'stroke="none"') + ln('M0 40q20-12 40 0t40 0 40 0 40 0M0 76q20-12 40 0t40 0 40 0 40 0', '#cbb06a', 4) + ln('M20 20h1M60 24h1M108 16h1M140 58h1M34 60h1M90 62h1M60 98h1M120 100h1M16 104h1', '#a78a45', 5)],
+  clay: ['Sticky mud, cracks when dry', rc(0, 0, 160, 120, '#b98b5e', 'stroke="none"') + ln(net(6, 6, 148, 108), '#6f4d2c', 4)],
+  wetland: ['Wet, soft ground', rc(0, 0, 160, 120, '#8a7350', 'stroke="none"') + wet('M0 70q40-14 80 0t80 0v50H0z') + ln('M30 70V34M38 70V44M110 70V30M120 70V42M128 70V36', '#4f7a35', 4)],
+  fill: ['Filled with rubble or rubbish', rc(0, 0, 160, 120, K.soil2, 'stroke="none"') + rc(16, 20, 30, 18, '#c98f6b') + rc(70, 44, 26, 26, K.f) + rc(112, 16, 30, 22, C.pick) + rc(28, 78, 34, 22, K.d) + rc(108, 82, 34, 18, '#c98f6b') + `<circle cx="88" cy="96" r="10" fill="#fff"/>`],
+  paved: ['All covered, I cannot see it', rc(0, 0, 160, 120, '#9aa1a6', 'stroke="none"') + ln('M0 40H160M0 80H160M40 0V40M100 0V40M70 40V80M130 40V80M30 80V120M90 80V120', '#5f676d', 3)],
+};
+const NEXTS = {
+  lower: ['Lower than mine', LAND + rc(80, 16, 60, 88, K.hi) + rc(20, 62, 58, 42, K.t)],
+  same: ['As high as mine', LAND + rc(80, 30, 60, 74, K.hi) + rc(20, 30, 58, 74, K.t)],
+  taller: ['Higher than mine', LAND + rc(80, 56, 60, 48, K.hi) + rc(20, 10, 58, 94, K.t)],
+  mixed: ['Some lower, some higher', LAND + rc(56, 40, 48, 64, K.hi) + rc(6, 66, 48, 38, K.t) + rc(106, 12, 48, 92, K.t)],
+};
+const BLOCKS = {
+  one: ['One building', LAND + rc(48, 24, 64, 80, K.hi)],
+  two: ['Two parts joined', LAND + rc(20, 44, 60, 60, K.hi) + rc(80, 20, 60, 84, K.t)],
+  many: ['Many parts joined', LAND + rc(6, 54, 38, 50, K.t) + rc(44, 26, 36, 78, K.hi) + rc(80, 44, 36, 60, K.t) + rc(116, 34, 38, 70, K.t)],
+  gap: ['Parts with a thin gap between', LAND + rc(22, 24, 54, 80, K.hi) + rc(84, 24, 54, 80, K.t) + ln('M80 18V104', C.red, 3, 'stroke-dasharray="5 6"')],
+  bridge: ['Joined by a bridge', LAND + rc(14, 24, 46, 80, K.hi) + rc(100, 24, 46, 80, K.t) + rc(60, 44, 40, 14, K.f)],
+  yard: ['Several around a yard', rc(0, 0, 160, 120, K.grass, 'stroke="none"') + rc(26, 12, 108, 26, K.t) + rc(26, 82, 108, 26, K.hi) + rc(26, 44, 26, 32, K.t) + rc(108, 44, 26, 32, K.t)],
+};
+const ROOFS = {
+  flat: ['Flat', LAND + rc(38, 42, 84, 62, K.t) + rc(34, 36, 92, 8, K.hi)],
+  pitched: ['Like a tent', LAND + rc(42, 56, 76, 48, K.t) + pl('32 58L80 18L128 58', K.hi)],
+  sheet: ['Metal sheets, tilted', LAND + rc(42, 52, 76, 52, K.t) + pl('34 52L126 34V44L34 62', K.hi) + ln('M50 56V50M66 53V47M82 50V44M98 46V40M114 43V37')],
+  dome: ['Round', LAND + rc(42, 60, 76, 44, K.t) + `<path d="M42 60C42 14 118 14 118 60z" fill="${K.hi}"/>`],
+  bars: ['Bars stick up, more floors to come', LAND + rc(38, 44, 84, 60, K.t) + ln('M44 44V16M50 44V20M78 44V16M84 44V20M110 44V16M116 44V20', K.steel, 4)],
+  cover: ['Wood and earth', LAND + rc(42, 50, 76, 54, K.t) + rc(34, 38, 92, 14, '#b98b5e') + ln('M44 52v6M64 52v6M84 52v6M104 52v6', K.soil2, 5)],
+};
+const PAST = {
+  quake: ['Earthquake', LAND + pl('46 104L56 24H116L106 104', K.t) + ln('M10 60l10-10 10 20 10-20M128 60l10-10 10 20 8-14', C.red, 4)],
+  fire: ['Fire', LAND + rc(44, 26, 72, 78, K.d) + `<path d="M80 100c-26 0-30-22-16-38 4 8 8 8 8 0 0-14 8-22 14-28 0 18 22 24 22 44 0 14-12 22-28 22z" fill="${C.amb}"/>`],
+  flood: ['Flood', LAND + rc(44, 18, 72, 86, K.t) + wet('M0 70q20-10 40 0t40 0 40 0 40 0v50H0z')],
+  blast: ['Explosion, war', LAND + rc(40, 26, 80, 78, K.d) + pl('80 34l8 16 18-8-8 18 18 8-18 8 8 18-18-8-8 16-8-16-18 8 8-18-18-8 18-8-8-18 18 8', C.amb)],
+  hit: ['Hit by a car or truck', LAND + rc(20, 16, 56, 88, K.t) + rc(86, 72, 38, 24, C.amb) + pl('84 96V80h-6l-2 8v8', C.pick) + `<circle cx="94" cy="98" r="6" fill="${C.ink}"/><circle cx="116" cy="98" r="6" fill="${C.ink}"/>` + ln('M74 74l-12-10M72 86H56M74 96l-10 6', C.red, 4)],
+  repair: ['It was repaired', LAND + rc(44, 26, 72, 78, K.t) + pl('64 44h32v28H64', K.d) + ln('M112 44l22-22M104 52l10-8', C.ink, 7) + ln('M70 52l20 14', C.mut, 3)],
+  heavier: ['Its use changed, more weight', LAND + rc(44, 34, 72, 70, K.t) + rc(58, 14, 20, 20, '#c59a63') + rc(82, 14, 20, 20, '#c59a63') + arrow('M128 24v34m-8-9l8 9 8-9')],
+  opened: ['A wall was removed or cut', rc(0, 0, 160, 120, K.room, 'stroke="none"') + rc(8, 8, 144, 12, K.f) + rc(8, 100, 144, 12, K.f) + `<rect x="64" y="20" width="32" height="80" stroke="${C.red}" stroke-width="4" stroke-dasharray="8 7"/>` + ln('M70 40L90 80M90 40L70 80', C.red, 5)],
+};
+const STATES = {
+  leans: ['It leans', LAND + pl('40 104L58 14H118L100 104', K.hi) + ln('M40 104V14', C.red, 3, 'stroke-dasharray="6 6"')],
+  split: ['Gap opened to the next building', LAND + rc(14, 24, 56, 80, K.hi) + pl('74 104L92 24H148V104', K.t) + cr('M72 24V104')],
+  sunk: ['The ground around it went down', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(46, 18, 68, 66, K.hi) + `<path d="M0 78H30Q46 110 80 106T130 78H160V120H0z" fill="${K.soil}"/>` + arrow('M22 86v24m-8-9l8 9 8-9')],
+  half: ['One side went down', LAND + pl('36 92L46 18L124 30L118 110', K.hi) + arrow('M140 62v34m-8-9l8 9 8-9')],
+  basement: ['Water in the basement', rc(0, 0, 160, 120, K.soil, 'stroke="none"') + rc(0, 0, 160, 46, K.sky, 'stroke="none"') + rc(44, 8, 72, 38, K.t) + rc(44, 46, 72, 62, '#e5d5bd') + wet('M44 78q18-8 36 0t36 0v30H44z')],
+  drips: ['Water comes through the roof', LAND + rc(34, 30, 92, 74, K.room) + rc(28, 22, 104, 12, K.hi) + ln('M54 44v8M54 62v8M84 40v8M84 60v8M110 46v8M110 66v8', K.wet, 6)],
+  shakes: ['It shakes when trucks pass', LAND + rc(50, 22, 60, 82, K.hi) + ln('M36 34q-8 10 0 20t0 20M124 34q8 10 0 20t0 20', C.red, 4)],
+  pieces: ['Pieces fall off', LAND + rc(44, 14, 60, 90, K.hi) + pl('104 40l14-4 4 12-12 6', K.d) + pl('116 76l12-2 2 10-12 4', K.d) + ln('M112 58v10M122 92v8', C.red, 3)],
+};
+const FUSES = {home: ['Homes', '#f6c453'], shop: ['Shops', '#5aa9e6'], work: ['Work, school', '#9b8cd9'], crowd: ['Many people', '#e57a9a'], park: ['Cars', '#8d959b'], store: ['Storage', '#b98b5e'], void: ['Empty', '#ffffff']};
