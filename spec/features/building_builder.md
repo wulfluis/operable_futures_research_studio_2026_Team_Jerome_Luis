@@ -1,0 +1,36 @@
+# Feature: the building, drawn tap by tap (third trial)
+
+Status: trial, 30 Nov 2026 (D147 to D149), on its own link (`/?build`), to decide on. The normal phone page is unchanged.
+
+## Purpose
+After the meeting with the engineer: a crack photo alone does not say which building and floor it is on, nor what is around it. The resident taps drawings, types nothing (a typed address is optional), and the place and the building appear, down to the floor. The element and the crack are never asked: the photos show them.
+
+## The chain (`src/app/builder.js`), in five chapters
+1. City: the phone's place, a typed address, or skip; then tap your building on the map (real outlines), or choose one of eight shapes.
+2. Around: the street side; what is around (14: river, hill, steep edge, big road, train, building site, trees, broken pipe, close homes, empty land, factory, holding wall, water after rain, filled ground) and on which side each one is; the sides that touch another building and how high it is; the land (5); the ground (6).
+3. Building: what it is (16, with a mall); one building or parts together (6); its age; the floors above (up to 30) and underground (up to 6); what is on each floor; a floor higher than the others; floors built later; the bottom; how it goes up; the roof (6); what carries it; the stairs; what it has (10); what happened to it (8); how it is now (8).
+4. Floor: the floor with the crack; the kind of room (13); the posts the resident sees, on the plan; the place of the crack on the plan.
+5. Photo: the chain of cards, then the photo. The last card, "Element and crack", is completed from the photos (`builder.crack_card`): the app's own element and the type its written rules read.
+
+Chapters 2 and 3 can be skipped. A transparent 3D model that turns and the plan of the floor stay on top. Every screen has "I don't know" or a way past, Back, and a button that reads it aloud (English only).
+
+## The drawings (`src/app/builder_art.js`)
+Ours, drawn in code, filled, on a light ground; blue is what can be tapped, red is the crack. Two practitioners' pages the team looked at ([115], [116]) cite no studies (the second names ACI 224R once): nothing from them is used in the rules.
+
+## Rules
+- It asks what people see, not what it is called. Wording and drawings are our guess (assumption) until tested with residents and the engineer.
+- Not to scale: no size is asked. Posts are drawn only where the resident tapped them. Balconies, the roof and what stands on it, the upper floors' size, a higher floor, the building next door and the posts of an open ground floor are signs, not measures. A map outline is simplified so that one tap takes a whole side.
+- It adds context and never lowers a level. "A floor was added" counts as that answer already does (D120); the floor, the floors above it and inside or outside are the app's own answers. Everything else (around, ground, use, what happened, how it is now) goes to the engineer only and is not used by the risk matrix. Whether leaning, sinking or digging should raise a level is a question for the engineer.
+- A question passed with "I don't know" is kept as not known, never as no.
+- Each card says where it comes from: the map, the phone, the resident, or not known.
+- The map answers through our MCP server (`src/mcp_osm/`, tools `buildings_near` and `find_place`, called by `src/mcp_osm/client.py`): numbers only, no names or addresses. The typed text goes to OpenStreetMap's search service, is not kept and not returned; the page says so first. A failing map never blocks: the shapes remain.
+- The place is kept for the engineers only when the resident also ticks both share boxes (rule 9).
+
+## Not yet
+The chain on the engineer's wall; what is around read from the map itself (roads, water, slopes); other languages; the free address search allows one search a second, fine for a class only. The whole chain is long (about 30 screens); which ones to cut is to decide with residents and the engineer.
+
+## Try it
+`py -m streamlit run src/app/second_look.py`, then `http://localhost:8501/?build`. On a phone, the phone's place needs an https link (`py src/app/launch.py`, then add `/?build`); without it, the address or the shapes do.
+
+## Tests
+`tests/test_builder.py`, `tests/test_mcp_osm.py`.

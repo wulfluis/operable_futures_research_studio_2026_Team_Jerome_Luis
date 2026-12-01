@@ -498,3 +498,12 @@ The app pictures in the README were out of date after the changes since D106. Al
 
 ## D146 (2026-11-29): population B has thirty-eight cases
 Seven more team field cases with a bank card (local only; the name on the card covered): plaster off, an old patch, long wall cracks, a damp corner. One has no photo of the whole element; two are tilted over the limit, so the app gives no width. Where the app measured a hand or a bracelet as the widest crack, the photo is cropped or another photo of the same spot without the hand is used (a known limit, like the door edge of D144). Cropping moves the image centre that the card's tilt is computed from: where the crop was used, the tilt was compared with the full photo and stayed within 3 degrees.
+
+## D147 (2026-11-30): the building drawn tap by tap, a first trial
+The engineer needs to know the building, the floor and the element. First trial on its own link (`/?build`): the resident taps drawings before the photo and a transparent 3D model and the floor's plan build up; the location comes first, through our own MCP server (two new tools, numbers only). Nothing in it lowers a level; the normal phone page is unchanged until we decide. Spec: `spec/features/building_builder.md`.
+
+## D148 (2026-11-30): the drawn building, second trial: more building, more elements, more cracks, clearer drawings
+After trying D147: the drawings are now filled pictures on a light ground; the building gets a use (16, with a mall), undergrounds (up to 6), a form going up, what carries it, what it has, the sides that touch, the stairs; 16 elements instead of 4; about 200 crack drawings, each on its own element. Still no size asked, no level lowered, and the matrix uses none of the new choices except a wet stain and sagging, which only raise. Spec: `spec/features/building_builder.md`.
+
+## D149 (2026-11-30): the drawn building: surroundings and building down to the floor; element and crack from the photos
+The element and the type of crack can be seen in the pictures, so the resident is asked neither (D148's crack choice is out). The taps are about the place: what is around and on which side, the neighbours, the land and the ground; and about the building: parts, age, use of each floor, a higher floor, roof, what happened, how it is now, the posts seen on the floor. The last card shows what the photos gave. None of the new answers moves a level. Spec: `spec/features/building_builder.md`.
