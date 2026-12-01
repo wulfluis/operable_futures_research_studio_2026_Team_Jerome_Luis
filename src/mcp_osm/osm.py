@@ -278,3 +278,67 @@ def building_at(lat: float, lon: float, radius_m: int = RADIUS_DEFAULT, fetch=No
               else {**summarise(chosen[0], lat, lon, chosen[1], chosen[2], queried), "via": via})
     _cache[key] = (time.monotonic(), result)
     return result
+
+
+# ---------- for the building drawing (spec/features/building_builder.md): outlines and a typed address, numbers only ----------
+
+NOMINATIM_URL = os.environ.get("SECOND_LOOK_NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
+NEAR_MAX = 60  # at most this many outlines leave the server
+POINTS_MAX = 80  # and this many points each
+
+
+def _wait() -> None:
+    wait = MIN_SPACING_S - (time.monotonic() - _last_request[0])
+    if wait > 0:
+        time.sleep(wait)
+    _last_request[0] = time.monotonic()
+
+
+def _thin(xy: list) -> list:
+    step = max(1, math.ceil(len(xy) / POINTS_MAX))
+    return xy[::step]
+
+
+def buildings_near(lat: float, lon: float, radius_m: int = 50, fetch=None, fetch_fallback=None, now=None) -> dict:
+    """The outlines around a place, in metres east and north of it, each with its storeys when mapped. Numbers only.
+    Never raises. "contains" marks the outline the point is in; they are sorted nearest first."""
+    queried = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    bad = check_input(lat, lon, radius_m)
+    if bad:
+        return not_found("bad_input", queried, {"message": bad})
+    key = ("near", round(lat, 5), round(lon, 5), int(radius_m))
+    hit = _cache.get(key)
+    if hit and time.monotonic() - hit[0] < CACHE_TTL_S:
+        return hit[1]
+    fallback = fetch_fallback if fetch_fallback is not None else (fetch_osm_api if fetch is None else None)
+    try:
+        data = (fetch or fetch_overpass)(build_query(lat, lon, int(radius_m)))
+        elements, via = data["elements"], "overpass"
+        if not isinstance(elements, list):
+            raise ValueError("elements is not a list")
+    except Exception:  # noqa: BLE001  any failure: the fallback, else unavailable
+        if fallback is None:
+            return not_found("unavailable", queried)
+        try:
+            elements, via = from_osm_api(fallback(lat, lon, int(radius_m))), "osm_api"
+        except Exception:  # noqa: BLE001
+            return not_found("unavailable", queried)
+    out = []
+    for el in elements:
+        if not isinstance(el, dict) or el.get("type") not in ("way", "relation"):
+            continue
+        xy = outline_xy(el, lat, lon)
+        if xy is None or any(not math.isfinite(v) or abs(v) > 2000 for pt in xy for v in pt):
+            continue
+        tags = el.get("tags") if isinstance(el.get("tags"), dict) else {}
+        inside = point_in_polygon(0.0, 0.0, xy)
+        out.append({"outline": [[round(x, 2), round(y, 2)] for x, y in _thin(xy)], "contains": inside,
+                    "distance_m": 0.0 if inside else round(distance_to_polygon_m(0.0, 0.0, xy), 1),
+                    "storeys": parse_levels(tags.get("building:levels")),
+                    "year_built": parse_year(tags.get("start_date"))[0],
+                    "footprint_m2": round(polygon_area_m2(xy), 1)})
+    out.sort(key=lambda b: b["distance_m"])
+    result = ({"found": True, "buildings": out[:NEAR_MAX], "trust": "context_only", "source": SOURCE, "queried": queried,
+               "via": via} if out else not_found("no_building_within_radius", queried, {"via": via}))
+    _cache[key] = (time.monotonic(), result)
+    return result

@@ -310,3 +310,22 @@ def test_the_fallback_asks_only_for_a_small_box(monkeypatch):
     osm.fetch_osm_api(41.0, 2.0, 200)
     w, s, e, n = map(float, seen["url"].split("bbox=")[1].split(","))
     assert (n - s) * 111_320 <= 2 * osm.FALLBACK_RADIUS_MAX + 1
+
+
+# ---------- outlines and a typed address, for the building drawing (spec/features/building_builder.md) ----------
+
+def test_buildings_near_gives_numbers_only_nearest_first():
+    els = [way((20, -10, 40, 10), {"building": "yes", "name": "Secret"}, 2),
+           way((-10, -10, 10, 10), {"building:levels": "5", "building": "yes", "addr:street": "Secret"}, 1)]
+    r = osm.buildings_near(LAT, LON, 50, fetch=source(*els))
+    assert r["found"] and [b["contains"] for b in r["buildings"]] == [True, False]
+    assert r["buildings"][0]["storeys"] == 5 and abs(r["buildings"][0]["footprint_m2"] - 400) < 5
+    assert "secret" not in json.dumps(r).lower()
+
+
+def test_buildings_near_failing_or_empty():
+    def down(q):
+        raise urllib.error.URLError("down")
+    assert osm.buildings_near(LAT, LON, 50, fetch=down)["reason"] == "unavailable"
+    assert osm.buildings_near(LAT, LON, 50, fetch=source())["reason"] == "no_building_within_radius"
+    assert osm.buildings_near(LAT, 999, 50)["reason"] == "bad_input"
