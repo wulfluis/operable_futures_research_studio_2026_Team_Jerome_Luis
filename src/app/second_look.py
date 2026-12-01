@@ -304,12 +304,43 @@ def _mode_watcher():
     return components_v2.component("sl_mode_watch", js=MODE_JS, isolate_styles=False)
 
 
-def phone_page() -> None:
+@st.cache_resource
+def _builder():
+    from app import builder
+    return builder.component()
+
+
+def build_page() -> None:
+    """First trial (spec/features/building_builder.md): the resident draws the building tap by tap, then the photo."""
+    from app import builder
+    st.markdown(phone_css(), unsafe_allow_html=True)
+    _mode_watcher()(key="sl_mode")
+    st.markdown(f'<div class="gh-header">{logo_title()}</div>', unsafe_allow_html=True)
+    box = st.session_state.setdefault("builder_reply", {})
+    out = _builder()(key="sl_builder", data={"reply": box.get("r"), "crack": box.get("crack")}, on_ask_change=lambda: None,
+                     on_building_change=lambda: None)
+    ask = getattr(out, "ask", None)
+    if isinstance(ask, dict) and ask.get("ticket") != (box.get("r") or {}).get("ticket"):
+        with st.spinner("Looking at the map..."):
+            box["r"] = builder.reply(ask)
+        st.rerun()
+    b = getattr(out, "building", None)
+    st.session_state["building"] = b if isinstance(b, dict) else None
+    st.session_state["building_crack"] = None
+    if st.session_state["building"]:
+        phone_page(header=False)
+    if st.session_state["building_crack"] != box.get("crack"):  # the photo completes the drawing's last card
+        box["crack"] = st.session_state["building_crack"]
+        st.rerun()
+
+
+def phone_page(header: bool = True) -> None:
     """The photo taker (review 26 Nov 2026): instructions, then the photo button, then the options, on a light
     concrete wall (theme.phone_css)."""
-    st.markdown(phone_css(), unsafe_allow_html=True)
-    _mode_watcher()(key="sl_mode")  # light or dark, as chosen in the menu (top right) or by the phone
-    st.markdown(f'<div class="gh-header">{logo_title()}</div>', unsafe_allow_html=True)
+    if header:
+        st.markdown(phone_css(), unsafe_allow_html=True)
+        _mode_watcher()(key="sl_mode")  # light or dark, as chosen in the menu (top right) or by the phone
+        st.markdown(f'<div class="gh-header">{logo_title()}</div>', unsafe_allow_html=True)
     with st.container(key="ph-intro"):
         st.markdown('<p class="lead">Photograph a crack.<br>See it measured.</p>'
                     '<p class="lead-sub">Free, about a minute. An engineer looks at anything serious.</p>'
@@ -365,6 +396,19 @@ def phone_page() -> None:
     upload_key = key
     result = done[upload_key]
     wall = shared()[3]
+    drawn = st.session_state.get("building")
+    if drawn:
+        from app import builder
+        st.session_state["building_crack"] = builder.crack_card(result)
+    if drawn and not getattr(result, "from_drawing", False):  # what the drawing says is not asked again
+        from app.place import valid
+        result.from_drawing = True
+        result.answers.update(builder.answers(drawn))
+        if share_location and not result.place and valid(drawn.get("lat"), drawn.get("lon")):
+            result.place = {"lat": round(float(drawn["lat"]), 6), "lon": round(float(drawn["lon"]), 6),
+                            "source": drawn.get("from") or "phone", "accuracy_m": drawn.get("accuracy_m")}
+        if result.wall_number is not None:
+            wall.update(result.wall_number, result.to_dict())
     if share_location:
         blocks.where(result, upload_key, wall)  # the photo's place, or the phone's, for the engineer's map
     blocks.steel_alert(result)  # D115: exposed steel first
@@ -1182,5 +1226,7 @@ if st.query_params.get("wall") is not None:
         st.error("This page is only shown on the presenter's screen.")
 elif st.query_params.get("qr") is not None:
     qr_page()
+elif st.query_params.get("build") is not None:
+    build_page()  # first trial: the building first, then the photo
 else:
     phone_page()
