@@ -65,3 +65,77 @@ const CRACKS = {
 };
 const crackOf = (part, key) => (CRACKS[part] || []).find((c) => c[1] === key) || null;
 
+// ---------- the building: what it is ----------
+const win = (x, y, w, h, n, gap, f = K.glass) => Array.from({length: n}, (_, i) => rc(x + i * gap, y, w, h, f, 'stroke-width="1.5"')).join('');
+const LAND = rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(0, 104, 160, 16, '#c9c4ba', 'stroke="none"') + ln('M0 104H160', C.mut, 2);
+const CAR = (x, y, f = C.pick) => `<path d="M${x} ${y}v-8l6-2 5-8h16l6 8 5 2v8z" fill="${f}"/><circle cx="${x + 9}" cy="${y}" r="4" fill="${C.ink}"/><circle cx="${x + 29}" cy="${y}" r="4" fill="${C.ink}"/>`;
+const AWN = (x, y, w) => `<path d="M${x} ${y}h${w}v8h-${w}z" fill="${C.red}" fill-opacity=".75"/>`;
+const USES = {
+  house: ['House', LAND + rc(50, 58, 62, 46, K.t) + pl('42 60L81 28L120 60', K.d) + rc(74, 80, 14, 24, '#8e6b43') + rc(56, 70, 12, 12, K.glass) + rc(94, 70, 12, 12, K.glass) + tree(26, 104)],
+  flats: ['Flats', LAND + rc(44, 12, 72, 92, K.t) + [18, 36, 54, 72].map((y) => win(52, y, 12, 11, 4, 15)).join('') + rc(72, 88, 16, 16, '#8e6b43') + ln('M44 33H116M44 51H116M44 69H116M44 86H116', C.mut, 1.5)],
+  mixed: ['Shops below, homes above', LAND + rc(38, 14, 84, 90, K.t) + [20, 40].map((y) => win(48, y, 13, 12, 4, 18)).join('') + rc(44, 72, 34, 32, K.glass) + rc(84, 72, 32, 32, K.glass) + AWN(40, 64, 80)],
+  market: ['Row of shops, market', LAND + rc(6, 54, 148, 50, K.t) + [10, 47, 84, 121].map((x) => rc(x, 72, 29, 32, K.glass) + AWN(x - 1, 62, 31)).join('')],
+  mall: ['Mall, shopping centre', LAND + rc(6, 34, 148, 70, K.t) + rc(50, 22, 60, 82, '#e3edf3') + pl('50 22L80 10L110 22', K.glass) + rc(62, 66, 36, 38, K.glass) + ln('M80 66V104') + win(14, 44, 28, 16, 1, 0) + win(118, 44, 28, 16, 1, 0) + win(14, 74, 28, 30, 1, 0) + win(118, 74, 28, 30, 1, 0) + man(40, 112, .5) + man(116, 114, .5)],
+  office: ['Offices', LAND + rc(48, 6, 64, 98, K.glass) + ln('M64 6V104M80 6V104M96 6V104M48 22H112M48 38H112M48 54H112M48 70H112M48 86H112', C.ink, 1.5)],
+  school: ['School', LAND + rc(10, 46, 140, 58, K.t) + pl('60 46L80 28L100 46', K.d) + ln('M80 28V8') + pl('80 8L98 13L80 18', C.red) + [56, 80].map((y) => win(18, y, 14, 14, 2, 20) + win(108, y, 14, 14, 2, 20)).join('') + rc(70, 76, 20, 28, '#8e6b43')],
+  clinic: ['Hospital, clinic', LAND + rc(24, 28, 112, 76, K.t) + rc(70, 36, 20, 20, '#fff') + ln('M80 39V53M73 46H87', C.red, 5) + [42, 66].map((y) => win(32, y, 12, 12, 2, 18) + win(98, y, 12, 12, 2, 18)).join('') + rc(70, 78, 20, 26, K.glass)],
+  prayer: ['Place of prayer', LAND + rc(44, 54, 72, 50, K.t) + `<path d="M56 54C56 26 104 26 104 54z" fill="${K.d}"/>` + rc(122, 22, 14, 82, K.t) + pl('120 22L129 6L138 22', K.d) + `<path d="M70 104V82q10-14 20 0v22z" fill="#8e6b43"/>`],
+  hall: ['Big hall: cinema, sports, weddings', LAND + `<path d="M8 104V58Q80 6 152 58V104z" fill="${K.t}"/>` + rc(64, 72, 32, 32, '#8e6b43') + ln('M80 72V104') + ln('M8 58Q80 6 152 58', C.ink, 5)],
+  factory: ['Factory, workshop', LAND + rc(12, 56, 136, 48, K.t) + pl('12 56V36L46 56V36L80 56V36L114 56V36L148 56', K.d) + rc(120, 8, 12, 40, K.d) + win(22, 68, 18, 12, 4, 30)],
+  parking: ['Parking', LAND + rc(14, 20, 132, 84, K.t) + [24, 52, 80].map((y) => rc(14, y, 132, 22, '#59636b')).join('') + CAR(30, 44) + CAR(88, 72, C.amb) + CAR(34, 100, '#fff') + CAR(94, 100)],
+  hotel: ['Hotel', LAND + rc(34, 8, 92, 96, K.t) + [14, 30, 46, 62].map((y) => win(42, y, 11, 9, 5, 16)).join('') + ln('M62 82c0-6 8-6 8 0M60 94V80M60 90H100V94M100 90v-6H74', C.ink, 3)],
+  storage: ['Storage', LAND + rc(14, 40, 132, 64, K.t) + pl('8 42L80 20L152 42', K.d) + rc(40, 56, 80, 48, '#8d959b') + ln('M40 66H120M40 76H120M40 86H120M40 96H120', C.ink, 1.5)],
+  building: ['Not finished yet', LAND + [26, 52, 78].map((y) => rc(30, y, 92, 6, K.f)).join('') + [32, 58, 86, 114].map((x) => rc(x, 26, 7, 78, K.f)).join('') + ln('M34 26V10M60 26V8M89 26V10M118 26V8', K.steel, 3)],
+  empty: ['Empty, abandoned', LAND + rc(40, 20, 80, 84, K.f) + [28, 52].map((y) => win(50, y, 16, 14, 4, 18, '#3d444a')).join('') + rc(70, 78, 20, 26, '#3d444a') + cr('M112 22l-6 16 8 20-6 26', 2.4)],
+};
+const BASES = {
+  closed: ['Walls and a door', LAND + rc(30, -4, 100, 50, K.f) + rc(30, 46, 100, 58, K.t) + rc(70, 64, 20, 40, '#8e6b43') + win(40, 62, 18, 16, 1, 0) + win(102, 62, 18, 16, 1, 0)],
+  shop: ['Shops, big glass', LAND + rc(30, -4, 100, 50, K.f) + rc(30, 46, 100, 58, K.t) + AWN(30, 48, 100) + rc(36, 62, 40, 42, K.glass) + rc(84, 62, 40, 42, K.glass)],
+  open: ['Open, only posts', LAND + rc(30, -4, 100, 50, K.f) + rc(30, 40, 100, 8, K.d) + [32, 62, 92, 120].map((x) => rc(x, 48, 8, 56, K.f)).join('') + man(80, 104, 1)],
+  cars: ['Parking between posts', LAND + rc(30, -4, 100, 50, K.f) + rc(30, 40, 100, 8, K.d) + [32, 76, 120].map((x) => rc(x, 48, 8, 56, K.f)).join('') + CAR(40, 100) + CAR(84, 100, C.amb)],
+  stilts: ['On posts in water or mud', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(34, 16, 92, 48, K.t) + [40, 66, 90, 114].map((x) => rc(x, 64, 6, 50, '#8e6b43')).join('') + wet('M0 96H160V120H0z')],
+};
+const UPPERS = {
+  same: ['Same size all the way up', LAND + rc(48, 14, 64, 90, K.t) + ln('M48 36H112M48 58H112M48 80H112')],
+  less: ['Smaller at the top', LAND + rc(36, 58, 88, 46, K.t) + rc(54, 14, 52, 44, K.t) + ln('M36 80H124M54 36H106')],
+  out: ['Sticks out above the street', LAND + rc(54, 78, 60, 26, K.t) + rc(34, 14, 92, 64, K.t) + ln('M34 36H126M34 58H126') + arrow('M50 92H36m7-6l-7 6 7 6')],
+  tower: ['A tower on a wide base', LAND + rc(10, 72, 140, 32, K.t) + rc(56, 4, 46, 68, K.t) + ln('M10 88H150M56 26H102M56 48H102')],
+  steps: ['In steps, like a terrace', LAND + rc(20, 76, 120, 28, K.t) + rc(20, 46, 86, 30, K.t) + rc(20, 16, 50, 30, K.t)],
+};
+const FRAMES = {
+  concrete: ['Concrete posts and beams', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + [14, 50, 86].map((y) => rc(14, y, 132, 9, K.f)).join('') + [16, 74, 132].map((x) => rc(x, 14, 12, 100, K.f)).join('')],
+  infill: ['Concrete posts with blocks between', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(14, 14, 132, 100, '#c98f6b') + ln('M14 34H146M14 46H146M14 72H146M14 84H146M14 98H146M44 23V50M60 34V50M100 23V50M116 34V50M44 59V86M100 59V86M58 72V86M116 72V86M44 95V114M104 95V114', '#8c5c3c', 1.5) + [14, 50, 86].map((y) => rc(14, y, 132, 9, K.f)).join('') + [16, 74, 132].map((x) => rc(x, 14, 12, 100, K.f)).join('')],
+  brick: ['Brick or block walls, no posts', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(14, 12, 132, 102, '#c98f6b') + ln('M14 26H146M14 40H146M14 54H146M14 68H146M14 82H146M14 96H146' + [12, 40, 68, 96].map((y) => `M44 ${y}v14M80 ${y}v14M116 ${y}v14`).join('') + [26, 54, 82].map((y) => `M28 ${y}v14M62 ${y}v14M98 ${y}v14M132 ${y}v14`).join(''), '#8c5c3c', 1.5)],
+  shear: ['Solid concrete walls', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(14, 12, 132, 102, K.f) + rc(34, 34, 26, 26, '#3d444a') + rc(100, 34, 26, 26, '#3d444a') + rc(66, 78, 28, 36, '#3d444a')],
+  stone: ['Stone', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(14, 12, 132, 102, '#c9bfa8') + ln('M14 38l36 4 30-6 36 6 30-4M14 66l30-4 40 6 34-6 28 4M14 92l40 4 34-6 58 4M50 12l-4 30M104 12l4 30M36 40l4 24M84 36l-2 32M124 42l-4 22M60 66l4 28M104 64l-6 28M44 94l-4 20M110 92l6 22', '#7c7260', 2)],
+  steel: ['Steel', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + ln('M24 10V114M80 10V114M136 10V114M24 22H136M24 66H136', '#4a6a86', 8) + ln('M24 66L80 22M80 66l56-44', '#4a6a86', 3)],
+  wood: ['Wood, metal sheets', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(20, 40, 120, 74, '#c59a63') + ln('M38 40V114M56 40V114M74 40V114M92 40V114M110 40V114M128 40V114', '#8a6535', 2) + pl('10 42L26 18H150L134 42', '#9aa7b0')],
+  mud: ['Earth, mud', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + `<path d="M18 114V30q60-14 124 0v84z" fill="#c59a6a"/>` + rc(66, 66, 28, 48, '#5e4327')],
+};
+const HAS = {
+  lift: ['Lift', rc(0, 0, 160, 120, K.room, 'stroke="none"') + rc(48, 12, 64, 102, K.d) + rc(56, 24, 22, 90, K.t) + rc(82, 24, 22, 90, K.t) + arrow('M124 50V28m-7 8l7-8 7 8M124 70v22m-7-8l7 8 7-8')],
+  void: ['Big open hall through the floors', rc(0, 0, 160, 120, K.room, 'stroke="none"') + pl('8 10H60V22H8M100 10H152V22H100M8 48H48V60H8M112 48H152V60H112M8 88H48V100H8M112 88H152V100H112', K.f) + ln('M60 10H100', K.glass, 6) + man(80, 116, .9) + arrow('M80 78V30m-8 9l8-9 8 9')],
+  balconies: ['Balconies', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(34, 4, 60, 116, K.t) + [28, 64, 100].map((y) => rc(94, y, 44, 7, K.f) + ln(`M100 ${y}v-14M118 ${y}v-14M136 ${y}v-14M96 ${y - 14}H138`, C.mut, 2)).join('')],
+  tank: ['Water tank on the roof', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(20, 76, 120, 44, K.t) + rc(58, 34, 44, 34, K.wet) + ln('M62 68V76M98 68V76M58 46H102')],
+  mast: ['Antenna, big sign on the roof', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(20, 82, 120, 38, K.t) + ln('M50 82L62 10L74 82M54 62H70M57 42H67') + rc(92, 40, 40, 24, C.amb) + ln('M98 64V82M126 64V82')],
+  garden: ['Garden or earth on the roof', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(20, 76, 120, 44, K.t) + rc(28, 62, 104, 14, K.soil) + tree(46, 62) + tree(80, 62) + tree(114, 62)],
+  shed: ['Light roof or room on top', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(20, 78, 120, 42, K.t) + rc(50, 46, 60, 32, '#c59a63') + pl('42 48L52 34H120L110 48', '#9aa7b0')],
+  machine: ['Heavy machines', rc(0, 0, 160, 120, K.room, 'stroke="none"') + rc(8, 100, 144, 14, K.f) + rc(34, 50, 92, 50, '#7f8a92') + `<circle cx="62" cy="74" r="14" fill="${K.t}"/>` + `<circle cx="62" cy="74" r="4" fill="${C.ink}"/>` + rc(90, 60, 24, 10, C.amb) + ln('M14 40q6-8 12 0M134 40q6-8 12 0')],
+  pool: ['Pool', rc(0, 0, 160, 120, K.room, 'stroke="none"') + pl('30 40H130L152 106H8', K.wet) + ln('M52 64q8-8 16 0t16 0M70 86q8-8 16 0t16 0', '#fff', 3)],
+  outstair: ['Stairs outside', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + rc(96, 8, 56, 104, K.t) + `<path d="M8 112V98H26V84H44V70H62V56H80V42H96V112z" fill="${K.f}"/>`],
+};
+const ROOMS = {
+  living: ['Living room, bedroom', ROOM + roomBack(K.t) + rc(36, 66, 88, 22, C.pick) + rc(30, 56, 14, 34, C.pick) + rc(116, 56, 14, 34, C.pick)],
+  kitchen: ['Kitchen', ROOM + roomBack(K.t) + rc(26, 70, 108, 32, K.d) + rc(84, 58, 30, 12, '#59636b') + ln('M46 70v-10q8-8 12 0')],
+  bath: ['Bathroom', ROOM + roomBack('#e3edf3') + `<path d="M30 72H112q0 28-20 28H50q-20 0-20-28z" fill="#fff"/>` + ln('M40 72V38h16v8') + ln('M50 52v4M56 52v4M62 52v4', K.wet, 3)],
+  stair: ['Stairs', E.stairs.b()],
+  corridor: ['Corridor', rc(0, 0, 160, 120, K.room, 'stroke="none"') + pl('0 0L56 34V88L0 120', K.d) + pl('160 0L104 34V88L160 120', K.d) + rc(56, 34, 48, 54, K.t) + pl('0 120L56 88H104L160 120', K.wood) + rc(72, 52, 16, 36, '#8e6b43') + pl('14 34L34 42V98L14 108', '#8e6b43') + pl('146 34L126 42V98L146 108', '#8e6b43')],
+  shopr: ['Shop', ROOM + roomBack(K.t) + [36, 56].map((y) => ln(`M22 ${y}H138`, C.ink, 4) + [28, 48, 68, 88, 108].map((x) => rc(x, y - 12, 12, 12, x % 40 ? C.amb : C.pick)).join('')).join('') + rc(96, 76, 44, 28, '#8e6b43')],
+  hallr: ['Big hall', rc(0, 0, 160, 120, K.room, 'stroke="none"') + pl('0 0H160L130 24H30', K.t) + rc(30, 24, 100, 66, '#e9e6df') + pl('0 120L30 90H130L160 120', K.wood) + [22, 58, 94, 130].map((x) => rc(x, 10, 8, 98, K.f)).join('') + man(80, 112, .55)],
+  garage: ['Parking', ROOM + pl('0 0H160V16H0', K.f) + pl('0 104H160V120H0', '#59636b') + [12, 74, 136].map((x) => rc(x, 16, 12, 88, K.f)).join('') + CAR(28, 102) + CAR(90, 102, C.amb)],
+  store: ['Storage, cellar', ROOM + roomBack(K.d) + rc(34, 66, 34, 36, '#c59a63') + rc(72, 76, 28, 26, '#c59a63') + rc(44, 44, 22, 22, '#c59a63')],
+  work: ['Workshop, office, class', ROOM + roomBack(K.t) + rc(40, 26, 80, 30, '#3d6b52') + ln('M34 84H126M42 84V104M118 84V104', C.ink, 4)],
+  balc: ['Balcony', E.balcony.b() + man(110, 62, .9)],
+  outside: ['Outside, on the front', LAND + rc(54, 4, 86, 100, K.t) + win(64, 14, 14, 14, 4, 18) + win(64, 44, 14, 14, 4, 18) + rc(88, 78, 18, 26, '#8e6b43') + man(24, 110, 1.2) + arrow('M36 76h14m-6-5l6 5-6 5')],
+  rooft: ['On the roof', E.roof.b() + man(80, 90, 1.1)],
+};
