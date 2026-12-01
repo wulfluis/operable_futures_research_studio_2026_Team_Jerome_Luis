@@ -342,3 +342,30 @@ def buildings_near(lat: float, lon: float, radius_m: int = 50, fetch=None, fetch
                "via": via} if out else not_found("no_building_within_radius", queried, {"via": via}))
     _cache[key] = (time.monotonic(), result)
     return result
+
+
+def fetch_nominatim(text: str, timeout: float = 12) -> list:
+    """One search of a typed address on OpenStreetMap's own search service; the text is not kept."""
+    _wait()
+    url = NOMINATIM_URL + "?" + urllib.parse.urlencode({"q": text, "format": "json", "limit": 1})
+    req = urllib.request.Request(url, headers={"User-Agent": "building-outline-prototype/0.1"})
+    with urllib.request.urlopen(req, timeout=timeout, context=_tls()) as r:  # noqa: S310 (a fixed https endpoint)
+        return json.loads(r.read().decode("utf-8"))
+
+
+def find_place(text: str, fetch=None, now=None) -> dict:
+    """A typed address -> its latitude and longitude, nothing else. Never raises; the text is neither kept nor returned."""
+    queried = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not isinstance(text, str) or not 3 <= len(text.strip()) <= 200:
+        return not_found("bad_input", queried, {"message": "text must have 3 to 200 characters"})
+    try:
+        hits = (fetch or fetch_nominatim)(text.strip())
+        lat, lon = float(hits[0]["lat"]), float(hits[0]["lon"])
+    except IndexError:
+        return not_found("no_such_place", queried)
+    except Exception:  # noqa: BLE001
+        return not_found("unavailable", queried)
+    if check_input(lat, lon, 1):
+        return not_found("no_such_place", queried)
+    return {"found": True, "lat": round(lat, 6), "lon": round(lon, 6), "trust": "context_only", "source": SOURCE,
+            "queried": queried}

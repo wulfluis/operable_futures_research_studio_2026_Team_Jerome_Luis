@@ -29,5 +29,17 @@ def building_at(lat: float, lon: float, radius_m: int = osm.RADIUS_DEFAULT) -> d
     return osm.building_at(lat, lon, radius_m)
 
 
+@server.tool()
+def buildings_near(lat: float, lon: float, radius_m: int = 50) -> dict:
+    """The building outlines around a place, in metres from it, with storeys and year when mapped. Numbers only."""
+    return osm.buildings_near(lat, lon, radius_m)
+
+
+@server.tool()
+def find_place(text: str) -> dict:
+    """The latitude and longitude of a typed address. The text is not kept and not returned."""
+    return osm.find_place(text)
+
+
 if __name__ == "__main__":
     server.run("stdio")

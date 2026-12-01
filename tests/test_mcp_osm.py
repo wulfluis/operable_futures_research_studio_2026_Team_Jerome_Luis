@@ -208,7 +208,7 @@ def test_the_server_lists_the_tool_and_answers_through_mcp(monkeypatch):
         res = await server.call_tool("building_at", {"lat": LAT, "lon": LON, "radius_m": 30})
         return tools, res
     tools, res = asyncio.run(ask())
-    assert [t.name for t in tools] == ["building_at"]
+    assert [t.name for t in tools] == ["building_at", "buildings_near", "find_place"]
     assert set(tools[0].input_schema["properties"]) == {"lat", "lon", "radius_m"}
     assert not res.is_error
     answer = json.loads(res.content[0].text)
@@ -329,3 +329,11 @@ def test_buildings_near_failing_or_empty():
     assert osm.buildings_near(LAT, LON, 50, fetch=down)["reason"] == "unavailable"
     assert osm.buildings_near(LAT, LON, 50, fetch=source())["reason"] == "no_building_within_radius"
     assert osm.buildings_near(LAT, 999, 50)["reason"] == "bad_input"
+
+
+def test_find_place_returns_only_the_point():
+    r = osm.find_place("a street", fetch=lambda t: [{"lat": "1.5", "lon": "2.5", "display_name": "Secret"}])
+    assert r["found"] and (r["lat"], r["lon"]) == (1.5, 2.5) and "secret" not in json.dumps(r).lower()
+    assert osm.find_place("a street", fetch=lambda t: [])["reason"] == "no_such_place"
+    assert osm.find_place("x")["reason"] == "bad_input"
+    assert osm.find_place("a street", fetch=lambda t: 1 / 0)["reason"] == "unavailable"
