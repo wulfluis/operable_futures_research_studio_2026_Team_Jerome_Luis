@@ -2,11 +2,22 @@
 // Every crack type = the element's own drawing + the crack in red, so nothing is named by a technical word.
 const C = {pick: '#0a6cff', red: '#e0112b', amb: '#f08a00', ink: '#23282d', mut: '#6b747d'};
 const K = {f: '#d5d9db', t: '#eef0f1', d: '#aeb5ba', sky: '#dbeaf4', soil: '#b08a5e', soil2: '#8e6b43', wood: '#d8c4a4', glass: '#9fd0ea', grass: '#7fae5a', hi: '#ffb13d', hid: '#e08a10', room: '#f4f2ee', rust: '#b5561d', wet: '#5b93b8', steel: '#7b4a22'};
+// the same drawings in the app's dark look: each light colour and what it becomes (theme.py, PHONE_DARK_TOKENS)
+const DARK = {'#23282d': '#e6ebf1', '#6b747d': '#8f99a6', '#0a6cff': '#22d3ee', '#e0112b': '#ff4d6a', '#f08a00': '#ffb224', '#fffffe': '#0b0d11',
+  '#dbeaf4': '#161d26', '#f4f2ee': '#1b2027', '#d5d9db': '#4b5663', '#eef0f1': '#5d6977', '#aeb5ba': '#36404b', '#c9c4ba': '#272d36', '#59636b': '#333c46', '#eaf1f6': '#161d26',
+  '#b08a5e': '#5e4930', '#8e6b43': '#8a6a45', '#d8c4a4': '#4a4032', '#9fd0ea': '#2b7f9c', '#7fae5a': '#4b7438', '#ffb13d': '#ffb224', '#e08a10': '#c98718', '#5b93b8': '#3aa0d0', '#7b4a22': '#d59a63',
+  '#c98f6b': '#94583c', '#8c5c3c': '#5a3522', '#8d959b': '#707b88', '#3d444a': '#10141a', '#e6f0ff': '#15252c', '#e3edf3': '#465362', '#e9f2f6': '#465362', '#e7e4de': '#282e37', '#e9e6df': '#282e37',
+  '#f4f5f6': '#465260', '#e5d5bd': '#54462f', '#b7a183': '#7d6a4e', '#8b8378': '#241f1c', '#c59a63': '#96733f', '#c59a6a': '#96734a', '#8a6535': '#5c4322', '#b98b5e': '#84603c', '#c9bfa8': '#857b64', '#7c7260': '#4a4335',
+  '#9aa1a6': '#59646f', '#5f676d': '#343d47', '#ecd9a6': '#a08c58', '#cbb06a': '#75632f', '#a78a45': '#5d4b1f', '#6f4d2c': '#3c2814', '#8a7350': '#4f422d', '#9aa7b0': '#66717d', '#c3c9cd': '#333c46',
+  '#f0f1f2': '#1d232b', '#b6bec4': '#39424d', '#7f8a92': '#46505b', '#eadfce': '#33291f', '#fff6e3': '#262c35', '#dcead0': '#2c4125', '#9aa4ad': '#566170', '#b35f00': '#ffb224',
+  'rgba(35,40,45,': 'rgba(228,234,241,', 'rgba(255,255,255,.35)': 'rgba(255,255,255,.05)', 'rgba(10,108,255,': 'rgba(34,211,238,', 'rgba(130,150,165,': 'rgba(120,190,215,'};
+const isDark = () => document.documentElement.dataset.slMode !== 'light';  // dark is the app's default (theme.py, MODE_JS)
+const tint = (s) => (isDark() ? s.replace(/#[0-9a-fA-F]{6}\b|rgba\(35,40,45,|rgba\(255,255,255,\.35\)|rgba\(10,108,255,|rgba\(130,150,165,/g, (c) => DARK[c] || c) : s);
 const pic0 = (inner, label) => `<svg viewBox="0 0 160 120" fill="none" stroke="${C.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${inner}</svg>`;
 const rc = (x, y, w, h, f, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
 const pl = (pts, f, o = '') => `<path d="M${pts}z" fill="${f}" ${o}/>`;
 const ln = (d, c = C.ink, w = 2, o = '') => `<path d="${d}" stroke="${c}" stroke-width="${w}" ${o}/>`;
-const cr = (d, w = 3.6) => `<path d="${d}" stroke="#fff" stroke-width="${w + 4}" opacity=".75"/><path d="${d}" stroke="${C.red}" stroke-width="${w}"/>`;
+const cr = (d, w = 3.6) => `<path d="${d}" stroke="#fffffe" stroke-width="${w + 4}" opacity=".75"/><path d="${d}" stroke="${C.red}" stroke-width="${w}"/>`;
 const rust = (d, w = 11) => `<path d="${d}" stroke="${K.rust}" stroke-width="${w}" opacity=".5"/>`;
 const hole = (d) => `<path d="${d}" fill="#8b8378" stroke="${C.red}" stroke-width="3"/>`;
 const bars = (d) => `<path d="${d}" stroke="${K.steel}" stroke-width="5"/>`;
@@ -161,7 +172,7 @@ const NEARS = {
   flood: ['Water stays after rain', LAND + rc(50, 22, 56, 82, K.t) + wet('M0 92q40-8 80 0t80 0v28H0z') + ln('M22 14l-5 12M44 8l-5 12M124 10l-5 12M146 18l-5 12', K.wet, 4)],
   rubbish: ['Rubbish or filled ground', LAND + rc(14, 26, 50, 78, K.t) + pl('72 104q10-30 26-26 14-22 30 0 16 4 24 26', K.soil2) + rc(92, 86, 12, 10, C.pick) + rc(116, 80, 12, 14, C.red) + rc(130, 94, 10, 8, '#fff')],
 };
-const CAMERA = rc(0, 0, 160, 120, '#e6f0ff', 'stroke="none"') + rc(30, 36, 100, 62, '#fff', 'rx="10"') + pl('62 36L70 24H90L98 36', '#fff') + `<circle cx="80" cy="66" r="21" fill="${K.glass}"/><circle cx="80" cy="66" r="10" fill="${C.pick}"/>`;
+const CAMERA = rc(0, 0, 160, 120, '#eaf1f6', 'stroke="none"') + rc(30, 36, 100, 62, '#fff', 'rx="10"') + pl('62 36L70 24H90L98 36', '#fff') + `<circle cx="80" cy="66" r="21" fill="${K.glass}"/><circle cx="80" cy="66" r="10" fill="${C.pick}"/>`;
 // where each thing around is drawn, and its colour on the plan and the model
 const NEAR_TONE = {river: '91,147,184', hill: '127,174,90', cliff: '142,107,67', road: '89,99,107', rail: '10,108,255', site: '240,138,0', trees: '70,130,60', pipe: '60,160,200', lane: '150,150,160', field: '170,200,120', factory: '120,90,150', hold: '170,130,90', rubbish: '110,80,50'};
 const NEAR_SHORT = {river: 'water', hill: 'hill', cliff: 'edge', road: 'big road', rail: 'train', site: 'digging', trees: 'trees', pipe: 'pipe', lane: 'homes', field: 'field', factory: 'factory', hold: 'holding wall', rubbish: 'filled'};
@@ -222,4 +233,4 @@ const STATES = {
   shakes: ['It shakes when trucks pass', LAND + rc(50, 22, 60, 82, K.hi) + ln('M36 34q-8 10 0 20t0 20M124 34q8 10 0 20t0 20', C.red, 4)],
   pieces: ['Pieces fall off', LAND + rc(44, 14, 60, 90, K.hi) + pl('104 40l14-4 4 12-12 6', K.d) + pl('116 76l12-2 2 10-12 4', K.d) + ln('M112 58v10M122 92v8', C.red, 3)],
 };
-const FUSES = {home: ['Homes', '#f6c453'], shop: ['Shops', '#5aa9e6'], work: ['Work, school', '#9b8cd9'], crowd: ['Many people', '#e57a9a'], park: ['Cars', '#8d959b'], store: ['Storage', '#b98b5e'], void: ['Empty', '#ffffff']};
+const FUSES = {home: ['Homes', '#f6c453'], shop: ['Shops', '#5aa9e6'], work: ['Work, school', '#9b8cd9'], crowd: ['Many people', '#e57a9a'], park: ['Cars', '#a3adb8'], store: ['Storage', '#cf9d66'], void: ['Empty', '#ffffff']};

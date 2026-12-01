@@ -305,7 +305,8 @@ def _mode_watcher():
 
 
 @st.cache_resource
-def _builder():
+def _builder(stamp: tuple):
+    """The drawing's component; `stamp` (its files' times) makes a change of the drawing show without a restart."""
     from app import builder
     return builder.component()
 
@@ -317,7 +318,7 @@ def build_page() -> None:
     _mode_watcher()(key="sl_mode")
     st.markdown(f'<div class="gh-header">{logo_title()}</div>', unsafe_allow_html=True)
     box = st.session_state.setdefault("builder_reply", {})
-    out = _builder()(key="sl_builder", data={"reply": box.get("r"), "crack": box.get("crack")}, on_ask_change=lambda: None,
+    out = _builder(tuple((builder.HERE / f).stat().st_mtime for f in ("builder_art.js", "builder.js")))(key="sl_builder", data={"reply": box.get("r"), "crack": box.get("crack")}, on_ask_change=lambda: None,
                      on_building_change=lambda: None)
     ask = getattr(out, "ask", None)
     if isinstance(ask, dict) and ask.get("ticket") != (box.get("r") or {}).get("ticket"):

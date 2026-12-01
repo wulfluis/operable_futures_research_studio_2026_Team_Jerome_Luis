@@ -507,3 +507,6 @@ After trying D147: the drawings are now filled pictures on a light ground; the b
 
 ## D149 (2026-11-30): the drawn building: surroundings and building down to the floor; element and crack from the photos
 The element and the type of crack can be seen in the pictures, so the resident is asked neither (D148's crack choice is out). The taps are about the place: what is around and on which side, the neighbours, the land and the ground; and about the building: parts, age, use of each floor, a higher floor, roof, what happened, how it is now, the posts seen on the floor. The last card shows what the photos gave. None of the new answers moves a level. Spec: `spec/features/building_builder.md`.
+
+## D150 (2026-12-01): the drawn building in the app's dark look
+The building drawing was white beside the app's dark cards. It now uses the app's font, cards and light blue, and its drawings turn dark with the page (light when the page is light). Spec: `spec/features/building_builder.md`.

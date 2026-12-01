@@ -15,7 +15,7 @@ After the meeting with the engineer: a crack photo alone does not say which buil
 Chapters 2 and 3 can be skipped. A transparent 3D model that turns and the plan of the floor stay on top. Every screen has "I don't know" or a way past, Back, and a button that reads it aloud (English only).
 
 ## The drawings (`src/app/builder_art.js`)
-Ours, drawn in code, filled, on a light ground; blue is what can be tapped, red is the crack. Two practitioners' pages the team looked at ([115], [116]) cite no studies (the second names ACI 224R once): nothing from them is used in the rules.
+Ours, drawn in code, filled, in the app's own look: its font, its cards and its colours, dark by default and light when the page is light (one table, `DARK`, turns each drawing dark). Light blue is what can be tapped, red is the crack. Two practitioners' pages the team looked at ([115], [116]) cite no studies (the second names ACI 224R once): nothing from them is used in the rules.
 
 ## Rules
 - It asks what people see, not what it is called. Wording and drawings are our guess (assumption) until tested with residents and the engineer.
