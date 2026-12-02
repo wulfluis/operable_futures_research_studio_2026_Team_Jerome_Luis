@@ -16,13 +16,13 @@ IAAC MaAI · Research Studio "Operable Futures" · 2026/27 · Stage 4, Operation
 <a href="src/mcp_osm/"><img alt="Building data over MCP from OpenStreetMap" src="https://img.shields.io/badge/MCP-OpenStreetMap-0a0c0f?style=flat-square&logo=openstreetmap&logoColor=white"></a>
 </p>
 
-Residents of old concrete buildings see cracks every day but cannot tell a harmless one from a warning sign, and engineers are too few to look at them all. Second Look sorts them. A resident photographs the crack with a bank card beside it and the whole beam, column or wall. The app traces every crack, measures its width in millimetres at every point, reads its pattern, and written rules give one of five answers, each with its reason. An engineer confirms every serious case. It never says a building is safe: it decides who looks next, and how soon.
+Residents of old concrete buildings see cracks every day but cannot tell a harmless one from a warning sign, and engineers are too few to look at them all. Second Look sorts them. A resident first shows where the building is and draws it by tapping pictures: the real outline from the map, what is around it, its floors and the floor of the crack. Then they photograph the crack with a bank card beside it, and the whole beam, column or wall. The app traces every crack, measures its width in millimetres at every point and reads its pattern; written rules give one of five answers with its reason. An engineer sees each case with its building, its place on a world map and its priority, and confirms every serious one.
 
 <p align="center"><b>The model measures, rules decide, an engineer confirms.</b></p>
 
-![The app in half a minute, on the team's own field photo (the card blurred): the phone page with its three rules for a good photo; the boxes to tick and Confirm; the answer with its reason and what to do now; the live wall as cards and as rows; a result opened over the wall; the loupe at the widest point; the blue arrows of the crack's opening; what the app told the resident, in red; a building cracked by an earthquake](docs/images/app_tour.gif)
+![The app in one minute, on the team's own photos only (the bank cards blurred): the user app finds the building on the real map, then the street, what is around and on which side, the neighbours, the land, the floors and what is on each, the floor of the crack and the posts; the chain of the building; the photo with the card and the answer in mm; the engineer's wall for real cases with the world map and its countries, Category 3 by priority, a case opened with its building in 3D, its cut through the floors, its signs, its knock, and the loupe at the widest point](docs/images/app_tour_dec.gif)
 
-<sub>The app in November 2026, on the team's own field photo with a bank card beside the crack (the card blurred) and on EPFL photos of buildings cracked by earthquakes ([Pantoja-Rosero et al. 2022](https://doi.org/10.1016/j.conbuildmat.2022.128264), CC BY 4.0). Every number in it is the app's own reading. No resident's photo appears in this repository.</sub>
+<sub>The app on 2 December 2026, on the team's own photos with a bank card beside the crack (the cards blurred). The user app is shown at the IAAC building in Barcelona, where the team works. On the wall the photos are shown at real buildings chosen by the team on six continents, a demo to prepare for real cases, with the city only, never a home's coordinates: the places, the building's answers and the knock sounds are the team's, marked DEMO in the app; the widths and the levels are the app's own reading of the photos. No resident's photo appears in this repository.</sub>
 
 ## The problem
 
@@ -31,6 +31,14 @@ Tripoli, February 2026: two blocks collapsed on 8 February (14 to 15 dead, per A
 Rana Plaza, Dhaka, 2013: cracks were visible the day before the collapse.
 
 ## The app
+
+### The building and its surroundings, tap by tap
+
+Before the photo, the resident shows the building, typing nothing. The phone's place (or a typed address) finds the real building outlines around it through our own MCP server on OpenStreetMap; the resident taps theirs. Then, on drawings: the street side, what is around and on which side (water, a hill, a steep edge, a big road, a train, digging, trees, a broken pipe, close homes, a factory, a holding wall, water after rain, filled ground), the sides that touch a neighbour and how high it is, the land and the ground; what the building is, its parts and its age, its floors above and underground, what is on each floor, a floor higher than the others, floors built later, the bottom, how it goes up, the roof, what carries it, the stairs, what it has, what happened to it and how it is now; and on the floor of the crack: the room, the posts the resident sees and the crack's place. A transparent 3D model that turns and the plan of the floor build up with each tap. The element and the crack are never asked: the photos show them. Every screen has "I don't know"; nothing here moves a level (`spec/features/building_builder.md`).
+
+![The user app in five steps: tap your building on the real map; tap the sides that touch another building; what is on each floor, in colours; tap each post you see on the plan; this is your building, the chain from city to floor](docs/images/app_building.jpg)
+
+### The photo
 
 A resident opens the phone page, ticks what applies (a bank card next to the crack, share with the engineers' wall, share the place), presses Confirm and sends the photo. The answer comes back with what to do now, a few short questions, and the crack to explore: zoom, drag, click the widest or narrowest point for a loupe with the width there. Then the app asks for a photo of the whole element, finds the crack on it, and gives the level.
 
@@ -67,7 +75,19 @@ The second photo shows the whole element. The app carries the crack across, trac
 
 With a bank card, the crack is measured in millimetres and drawn in 3D on its element in Rhino and Grasshopper, with how it moved (`src/gh3d/`).
 
-Shared results appear on a live wall for the class projector, one tab per answer, as rows (type, width, place on the element, how long the case waits) or as cards. A result opens over the wall: the crack on the left; on the right the level, its reason, what the app told the resident, and the crack in 3D from Rhino and Grasshopper. An engineer can correct the crack with the pencil.
+### The engineer's wall
+
+Shared results appear on a live wall, on a world map with the countries listed under it, and in one tab per answer. Inside each tab the cases are sorted by priority, from the most to the least urgent, and each counter is a filter: in Category 3, *Immediate attention* (exposed steel bars, a danger sign, a very wide crack on a column or beam, or a case waiting more than 7 days), *High priority* and *Standard priority*; in Expert needed, *Review first* (it may be Category 3) and *Standard review*; in Category 2, *Escalation watch* (it may move to Category 3) and *Routine follow-up*. The priority comes from written rules (`src/triage/priority.py`), illustrative until calibrated, and never changes the level.
+
+![The engineer's wall for real cases: the world map with six places, the countries under it by continent, and Category 3 sorted by priority: Immediate attention, High priority, Standard priority](docs/images/app_wall_world.jpg)
+
+A case opens with its building first: five lines from city to crack, the 3D to turn, the crack's floor from above with north, a cut through the floors with what is on each, what is around, the signs told as pictures, and what is still not known, to ask. A knock on the wall can be heard, with a first guess, hollow or solid, by a written rule (illustrative until calibrated, shown only).
+
+![A case on the engineer's wall: the building at a demo place, five lines from city to crack, the 3D, the floor plan with north, the cut through the floors with homes and cars, what is around, and the signs filled by the team as pictures](docs/images/app_engineer_building.jpg)
+
+<sub>To prepare for real cases, the team's own photos measured in mm are shown at real buildings on six continents (Haiti, Brazil, Kenya, India, Italy, Fiji), with the building's answers filled by the team: everything not from the photos or the map is marked DEMO (D152).</sub>
+
+Shared results appear on the live wall, one tab per answer, as rows (type, width, place on the element, how long the case waits) or as cards. A result opens over the wall: the crack on the left; on the right the level, its reason, what the app told the resident, and the crack in 3D from Rhino and Grasshopper. An engineer can correct the crack with the pencil.
 
 | As rows | As cards |
 |---|---|
@@ -83,26 +103,28 @@ Shared results appear on a live wall for the class projector, one tab per answer
 
 ```mermaid
 flowchart LR
-    A["Resident<br/>photo of the crack,<br/>bank card beside it"] --> B["Photo check<br/>close-up? sharp?<br/>else Retake"]
+    Z["Resident<br/>where the building is,<br/>drawn tap by tap"] --> A
+    A["Photo of the crack,<br/>bank card beside it,<br/>and the whole element"] --> B["Photo check<br/>close-up? sharp?<br/>else Retake"]
     B --> C["Vision<br/>crack model finds the crack,<br/>SAM 3.1 extends it,<br/>autoencoder heatmap"]
     C --> D["Measurement<br/>width in mm at every point,<br/>length, angle, shape"]
     D --> E["Written rules<br/>risk matrix:<br/>pattern × width,<br/>raises only"]
     E --> F["Answer<br/>Retake · Expert needed ·<br/>Category 1 · 2 · 3,<br/>with its reason"]
-    F --> G["Engineer<br/>confirms every<br/>Category 3 and<br/>every referral"]
+    F --> G["Engineer<br/>sees the building and the map,<br/>by priority, confirms every<br/>Category 3 and referral"]
     G -. "corrections retrain the models" .-> C
     classDef person fill:#ffffff,stroke:#111111,color:#111111
     classDef rule fill:#d9d9d9,stroke:#555555,color:#111111
     classDef model fill:#111111,stroke:#111111,color:#ffffff
-    class A,G person
+    class Z,A,G person
     class B,D,E,F rule
     class C model
 ```
 
 <sub>White: people. Grey: written rules and plain measurement. Black: learned models.</sub>
 
+- **The building first.** The resident taps drawings: the outline and the neighbours come from OpenStreetMap through our MCP server; the rest is what the resident sees. It is context for the engineer and never lowers a level.
 - **Two photos.** Photo 1 is the crack close up with a bank card (85.60 × 53.98 mm) as the scale; photo 2 is the whole element. The card links them, so the app knows where the crack sits on the element.
 - **Models only see.** The crack model finds the crack and decides whether there is one; SAM 3.1 extends it along faint branches; other models say whether the photo is a close-up and which element it shows. Any model that is unsure sends the case to "Expert needed".
-- **Rules decide.** The risk matrix crosses the crack pattern with the width; the element, the place on it and warning signs can only raise the level. Every value is illustrative until our engineering partners calibrate it (`src/triage/risk_matrix_v3.json`).
+- **Rules decide.** The risk matrix crosses the crack pattern with the width; the element, the place on it and warning signs can only raise the level. The priority inside a level is written rules too. Every value is illustrative until our engineering partners calibrate it (`src/triage/risk_matrix_v3.json`, `src/triage/priority.py`).
 - **Five answers only.** Retake, Expert needed, Category 1 (monitor), Category 2 (low-cost advice and a recheck), Category 3 (an engineer must confirm). There is no "safe".
 
 ## Where AI is used
@@ -121,15 +143,18 @@ Learned models only see. Every level comes from written rules in `src/triage/`, 
 | Width in mm | Plain measurement from the bank card, no AI | A printed gauge with known widths | Gauge and script ready; no photos taken yet |
 | How the crack moved | Plain measurement: the two faces matched, no AI (method of [Pantoja-Rosero et al. 2022](https://doi.org/10.1016/j.conbuildmat.2022.128054)) | The known movements of the authors' 56 published test cracks | Sliding within 0.85 px; opening 1.4 px too large (their masks include border pixels); "mostly opening" or not right on 50 of 53. Shown only |
 | The level | Written risk matrix, no AI | An engineer's visual check | Not run yet: it needs engineer-labelled photos of our own |
+| Priority inside a level | Written rules, no AI | The order an engineer would choose | Not run yet; every value illustrative until calibrated |
+| Hollow or solid from a knock | A written rule on the knock's pitch and ringing, no AI | An engineer's knock test | Not run yet: 0 knocks labelled by engineers; shown only |
+| The building's outline and neighbours | OpenStreetMap through our MCP server, no AI | What the resident taps | The outline as mapped; floors only where mapped. Untrusted input: it never lowers a level |
 
 These are scores on public photos, not on our own. Success means beating an engineer's visual check on held-out, engineer-labelled photos while missing almost no Category 3 cases; we stop or redesign if the tool misses Category 3 cases that engineers would flag. Details: `docs/experiments/`.
 
-## Where we are (22 Nov 2026)
+## Where we are (2 Dec 2026)
 
-- **Working:** photo check, crack model with SAM 3.1 tracing, bank-card measurement, every crack in its own colour, element and scene models, the two linked photos with every crack traced on the whole element, the risk matrix, the crack viewer with each crack's opening and sliding, the autoencoder heatmap, growth since an earlier photo, the live wall and each crack in 3D in Rhino and Grasshopper.
-- **New today:** crack model v5, trained also on the EPFL photos of cracked buildings after earthquakes: 3 real cracks missed instead of 9. A crack that has grown beyond the measurement's error raises the level.
-- **Not yet:** spalling, rust and damp as areas (they need close-up photos of real defects to test on); a material model; every threshold is still to be calibrated with our engineering partners.
-- **Next:** photos of real spalling, rust and damp with the card, width-check photos, engineer-labelled photos for the baseline comparison, the app online.
+- **Working:** photo check, crack model with SAM 3.1 tracing, bank-card measurement, every crack in its own colour, element and scene models, the two linked photos, the risk matrix, the crack viewer with each crack's opening and sliding, the autoencoder heatmap, growth since an earlier photo, the live wall, each crack in 3D in Rhino and Grasshopper.
+- **New since 22 Nov:** the meeting with our structural engineer (30 Nov) and, from it, the building drawn tap by tap before the photo, with its surroundings, down to the floor of the crack; the same building on the engineer's wall; a world map with its countries; the priority inside each level; the knock heard with a first hollow-or-solid guess; population C, our own photos at demo places on six continents, and a wall link for real cases only.
+- **Not yet:** spalling, rust and damp as areas; a material model; the building's surroundings read from the map itself; other languages; every threshold and every priority is still to be calibrated with our engineering partners.
+- **Next:** real cases with the building drawn by residents, engineer-labelled photos for the baseline comparison, the app online.
 - The full history: `docs/status_history.md` and `spec/decisions.md`. This week: `docs/weekly_todo.md`. The plan to the final presentation on 17 Dec: `spec/constitution/roadmap.md`.
 
 ## Run it
@@ -144,7 +169,7 @@ The app:
 1. Python 3.10 or newer. With an NVIDIA GPU, install torch first with the CUDA build named in `requirements.txt`; without one the app runs on the CPU, slower (a few seconds per photo).
 2. `pip install -r requirements.txt`
 3. Download the model file [unet_crack.pt](https://github.com/iaac-maai/operable_futures_research_studio_2026_Team_Jerome_Luis/releases/download/model-v5/unet_crack.pt) (v5, about 98 MB, release `model-v5`; v4 stays in release `model-v4`) and put it in `models/`. Also download [element_convnext_tiny_phinet6_v2.pt](https://github.com/iaac-maai/operable_futures_research_studio_2026_Team_Jerome_Luis/releases/download/models-element-scene-v1/element_convnext_tiny_phinet6_v2.pt) and [scene_convnext_tiny_phinet1.pt](https://github.com/iaac-maai/operable_futures_research_studio_2026_Team_Jerome_Luis/releases/download/models-element-scene-v1/scene_convnext_tiny_phinet1.pt) (release `models-element-scene-v1`, about 106 MB each, PHI-Net licence: non-commercial) into `models/`; without them the app runs without the element and scene checks (`models/README.md`).
-4. On this laptop only: `py -m streamlit run src/app/second_look.py`, then open `http://localhost:8501` (phone page) and `http://localhost:8501/?wall` (live wall). Trial: `http://localhost:8501/?build` draws the building and what is around it, tap by tap, before the photo (`spec/features/building_builder.md`); nothing of it is on the wall yet.
+4. On this laptop only: `py -m streamlit run src/app/second_look.py`, then open `http://localhost:8501/?build` (the user app: the building, then the photo), `http://localhost:8501` (the photo only) and `http://localhost:8501/?wall` (the engineer's wall). The wall with `&set=real` shows only real cases (residents' own photos and the team's), with `&set=demo` only the team's six demo cases (population C, `src/app/simulate_c.py`).
 5. With a public link for phones (class demo): `py src/app/launch.py`. It opens the team's fixed link https://cranium-bladder-tapioca.ngrok-free.dev through ngrok (install it, then `ngrok config add-authtoken <your token>` once; never commit the token), so the QR is always the same (`docs/presentation/midterm/assets/qr_fixed.png`). Only one laptop can serve that link at a time. Without ngrok it falls back to a random Cloudflare link (`winget install --id Cloudflare.cloudflared`). It prints the phone link, the wall link for a teammate and the QR page (`http://localhost:8501/?qr`). The link only answers while the app runs; the free ngrok plan shows a one-time "You are about to visit" page first.
 6. To measure a crack: lay a bank card (or any card that size) flat on the wall next to the crack, all four corners visible, number covered; hold the phone parallel to the wall. The phone page then shows the width, length and camera tilt; each photo on the live wall opens its own page with the numbers. After a code update, stop the launcher (Ctrl+C) and start it again: a running app keeps the old code in memory.
 
@@ -159,10 +184,10 @@ Photos are analysed in memory and never saved; the wall forgets them when the ap
 | [`src/measure/`](src/measure/) | bank-card detection, camera tilt, every crack's width and length in mm |
 | [`src/anomaly/`](src/anomaly/) | the autoencoder trained on sound concrete, its heatmap and the area rules |
 | [`src/element/`](src/element/) | the element and spalling models, SAM 3.1's parts, what photo 2 adds |
-| [`src/triage/`](src/triage/) | the risk matrix, the pattern rules, the dispatch rule and the evaluation tables |
-| [`src/app/`](src/app/) | the app: phone page, live wall, crack viewer (layers, angles per segment, corrections), questions and knock, the photo in steps, theme, launcher, simulated residents (`simulate.py` all of them, `simulate_b.py` the thirty-eight cases for the engineer, D129, D140) |
+| [`src/triage/`](src/triage/) | the risk matrix, the pattern rules, the priority inside a level (`priority.py`), the dispatch rule and the evaluation tables |
+| [`src/app/`](src/app/) | the app: the building drawn tap by tap (`builder.py`, `builder.js`, `builder_art.js`) and the same building for the engineer (`building_view.py`, `builder_case.js`), phone page, live wall, crack viewer (layers, angles per segment, corrections), questions and knock, the photo in steps, theme, launcher, simulated residents (`simulate.py` all of them, `simulate_b.py` the thirty-eight cases for the engineer, D129, D140, `simulate_c.py` our own card photos at demo places, D152) |
 | [`src/gh3d/`](src/gh3d/) | each crack in 3D: the model in plain Python and the Grasshopper script for Rhino 8 |
-| [`src/mcp_osm/`](src/mcp_osm/) | the MCP server for building data from OpenStreetMap |
+| [`src/mcp_osm/`](src/mcp_osm/) | the MCP server for building data from OpenStreetMap: one building, the outlines around a place, a typed address |
 | [`tests/`](tests/) | the tests: run `pytest` |
 | [`spec/`](spec/) | the constitution (mission, roadmap, tech stack), one spec per feature, the decisions log |
 | [`docs/`](docs/) | data map, sources, experiments, literature notes, weekly to-do, the images of this README |
@@ -177,7 +202,7 @@ The concept is cracks in buildings in slum-like, informal neighbourhoods. See `d
 - Building and masonry crack images: METU, Darbhanga, Strathclyde (crack / no crack, no scale).
 - Generic crack pixels for pre-training: CrackSeg9k, crack-seg. Bridge and pavement sets are off-concept.
 - From the EPFL group of E. Corres Sojo, our reference crack engineer: photos of plastered and masonry buildings cracked by earthquakes, with crack masks (TOPO-Loss, CC BY 4.0), lab walls with crack masks (DIC, CC BY 4.0), and test cracks with known movements (crack kinematics, CC BY 4.0). Crack model v5 learned from the first two.
-- Our own: the team's field photos with a bank card (in the README, one with the card blurred, with the team member's consent).
+- Our own: the team's field photos with a bank card (in the README and its video with the cards blurred, with the team members' consent). On the wall, six of them are shown at real buildings from OpenStreetMap chosen by the team (population C, D152); the places and the building's answers are a demo, not data.
 - Still to collect: our own phone photos with a bank card next to the crack, rated by our engineering partners (Engineers Without Borders and a third-party structural engineer).
 
 **Can we train with it?** Partly. There is enough public data to train the step that finds cracks (segmentation and detection). There is not enough to train or prove the step that rates danger: no public dataset has our seven crack patterns, a scale for width in mm, or an engineer's rating per crack. Those come only from our own photos and the engineering partners (`docs/data_map.md`, section 0b).
@@ -190,7 +215,7 @@ Raw data is not committed; `data/` stays empty in the repository.
 |---|---|
 | Tools | Claude Code (agent) |
 | Why | to move fast on models, measurement and an app that were new to us, and for first drafts of the specs and texts |
-| Where | the training and evaluation scripts, the measurement code, the risk matrix code from our written rules, the app and the crack viewer, the autoencoder, SAM 3.1's extension, the Grasshopper script, the figures and the images of this README, and first drafts of the specs and the decisions log |
+| Where | the training and evaluation scripts, the measurement code, the risk matrix and priority code from our written rules, the app, the building drawings and the crack viewer, the autoencoder, SAM 3.1's extension, the Grasshopper script, the figures and the images of this README, and first drafts of the specs and the decisions log |
 | How | every feature starts as a spec in `spec/`, then code, then tests (637 pass); every model is scored on photos it never saw and against the plain way; thresholds are chosen on validation photos and reported on test photos; the levels come only from written rules; the team reads every decision in `spec/decisions.md` |
 
 Lessons learned:
