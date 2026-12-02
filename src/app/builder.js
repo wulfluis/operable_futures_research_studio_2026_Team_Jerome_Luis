@@ -285,12 +285,16 @@ function drawPlan(cv, S, opt = {}) {
   S.near.forEach((key) => {
     const j = S.nearAt[key]; if (typeof j !== 'number' || !poly[j]) return; const o = outOf(poly, j), d = (big ? 26 : 13) / k, c = P([o.m[0] + o.n[0] * d, o.m[1] + o.n[1] * d]);
     if (j !== S.street && !S.touch.includes(j)) side(j, `rgb(${NEAR_TONE[key]})`);
-    if (big) { g.font = '700 15px ' + FONT; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#fffffe'; const x = Math.max(46, Math.min(w - 46, c[0])); g.strokeText(NEAR_SHORT[key], x, c[1] + 5); g.fillStyle = '#23282d'; g.fillText(NEAR_SHORT[key], x, c[1] + 5); }
+    if (big && !opt.quiet) { g.font = '700 15px ' + FONT; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#fffffe'; const x = Math.max(46, Math.min(w - 46, c[0])); g.strokeText(NEAR_SHORT[key], x, c[1] + 5); g.fillStyle = '#23282d'; g.fillText(NEAR_SHORT[key], x, c[1] + 5); }
   });
   if (typeof S.level === 'number' && lv === S.level) S.posts.forEach((p) => { const c = P([p.x, p.y]), z = big ? 8 : 4; g.fillStyle = '#23282d'; g.fillRect(c[0] - z, c[1] - z, 2 * z, 2 * z); });
   if (S.stairs) {
     const c = P([S.stairs.x, S.stairs.y]), s = big ? 17 : 9; g.fillStyle = '#fff'; g.strokeStyle = C.pick; g.lineWidth = big ? 3 : 2; g.fillRect(c[0] - s, c[1] - s, 2 * s, 2 * s); g.strokeRect(c[0] - s, c[1] - s, 2 * s, 2 * s);
     for (let i = 1; i < 4; i++) { const x = c[0] - s + i * s / 2; g.beginPath(); g.moveTo(x, c[1] - s); g.lineTo(x, c[1] + s); g.stroke(); }
+  }
+  if (opt.north && S.formFrom === 'map') {  // the map's north
+    const r = rot([0, 1], a), x = w - 28, y = 34; g.strokeStyle = '#23282d'; g.fillStyle = '#23282d'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - r[0] * 13, y + r[1] * 13); g.lineTo(x + r[0] * 13, y - r[1] * 13); g.stroke();
+    g.beginPath(); g.arc(x + r[0] * 13, y - r[1] * 13, 4, 0, 7); g.fill(); g.font = '700 13px ' + FONT; g.textAlign = 'center'; g.fillText('N', x + r[0] * 24, y - r[1] * 24 + 4);
   }
   if (S.spot && !opt.noSpot) { const c = P([S.spot.x, S.spot.y]); g.fillStyle = C.red; g.beginPath(); g.arc(c[0], c[1], big ? 13 : 8, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); }
   return M;
@@ -314,8 +318,8 @@ function facade(S, mode) {
   const add = (y, key) => `<g data-f="${key}" style="cursor:pointer"><rect x="${X}" y="${y + 2}" width="${BW}" height="${rowH - 5}" rx="6" fill="#fff" stroke="${C.pick}" stroke-width="3" stroke-dasharray="8 6"/><circle cx="${X + BW / 2}" cy="${y + rowH / 2}" r="11" fill="${C.pick}"/><path d="M${X + BW / 2 - 6} ${y + rowH / 2}h12M${X + BW / 2} ${y + rowH / 2 - 6}v12" stroke="#fff" stroke-width="3.5"/></g>`;
   if (plus) o += add(pad, '+');
   for (let i = n - 1; i >= -u; i--) {
-    const y = gy - (i + 1) * rowH, on = mode === 'level' ? S.level === i : mode === 'added' ? S.added.includes(i) : mode === 'tall' && S.tall.includes(i), dead = mode === 'added' && i < 1, fu = FUSES[S.floorUse[i]];
-    const fill = on ? (mode === 'level' ? C.red : C.amb) : mode === 'uses' && fu ? fu[1] : i < 0 ? '#e5d5bd' : '#f4f5f6', ink = on ? '#fff' : C.ink, sc = on ? '#fff' : C.ink;
+    const y = gy - (i + 1) * rowH, cs = mode === 'case', on = mode === 'level' ? S.level === i : mode === 'added' ? S.added.includes(i) : mode === 'tall' && S.tall.includes(i), dead = mode === 'added' && i < 1, fu = FUSES[S.floorUse[i]];
+    const fill = on ? (mode === 'level' ? C.red : C.amb) : (mode === 'uses' || cs) && fu ? fu[1] : i < 0 ? '#e5d5bd' : '#f4f5f6', ink = on ? '#fff' : C.ink, sc = on ? '#fff' : C.ink;
     let in_ = '';
     if (i < 0) in_ = [0, 1, 2].map((j) => `<rect x="${X + 22 + j * 64}" y="${y}" width="9" height="${rowH}" fill="${on ? '#fff' : '#b7a183'}" stroke="none"/>`).join('');
     else if (i === 0) in_ = `<rect x="${X + 84}" y="${y + rowH * .25}" width="22" height="${rowH * .75}" fill="#8e6b43" stroke="${sc}" stroke-width="1.5"/>` + [22, 140].map((x) => `<rect x="${X + x}" y="${y + rowH * .25}" width="28" height="${rowH * .45}" fill="${K.glass}" stroke="${sc}" stroke-width="1.5"/>`).join('');
@@ -324,6 +328,11 @@ function facade(S, mode) {
     if (on) o += `<path d="M${X + BW + 14} ${y + rowH / 2}h26m-26 0l9-8m-9 8l9 8" stroke="${mode === 'level' ? C.red : C.amb}" stroke-width="5" fill="none"/>`;
   }
   if (plus) o += add(gy + u * rowH + 2, '-');
+  if (mode === 'case') for (let i = n - 1; i >= -u; i--) {
+    const y = gy - (i + 1) * rowH, t = [S.added.includes(i) ? 'later' : '', S.tall.includes(i) ? 'higher' : ''].filter(Boolean).join(', ');
+    if (S.level === i) o += `<rect x="${X}" y="${y}" width="${BW}" height="${rowH}" fill="${C.red}" fill-opacity=".4" stroke="${C.red}" stroke-width="5"/>`;
+    if (t || S.level === i) o += `<text x="${X + BW + 8}" y="${y + rowH / 2 + 5}" font-size="15" font-weight="700" stroke="none" fill="${S.level === i ? C.red : C.amb}">${S.level === i ? 'crack' : t}</text>`;
+  }
   if (plus || mode === 'uses') o += man(280, gy, 1) + tree(304, gy);
   return `<svg class="draw" viewBox="0 0 ${W} ${Hh}" style="max-height:560px" fill="none" stroke="${C.ink}" stroke-width="2">${o}</svg>`;
 }
@@ -333,6 +342,7 @@ const word = (set, k) => (set[k] ? set[k][0] : 'not known');
 const boot = new WeakMap();
 
 export default function (component) {
+  if (component.data && component.data.view) return showCase(component);  // the engineer's page (builder_case.js)
   const {parentElement: root, data, setTriggerValue, setStateValue} = component;
   let B = boot.get(root);
   if (!B) { B = make(root); boot.set(root, B); }
@@ -575,7 +585,7 @@ function make(root) {
     const keys = 'lat lon from outline hole street ground soil use blocks age under base upper roof frame stairs level room spot nexts'.split(' '), o = {version: 4};
     keys.forEach((k) => { o[k] = S[k] ?? null; });
     ['has', 'past', 'state', 'near', 'touch', 'tall', 'posts'].forEach((k) => { o[k] = S[k + 'Said'] ? S[k] : null; });
-    return Object.assign(o, {accuracy_m: S.acc ?? null, outline_from: S.formFrom, floors: S.floorsSaid ? S.floors : null, floors_map: S.mapFloors, floor_use: S.floorUse, near_at: S.nearAt, added: S.added, added_said: S.addedSaid, to_scale: false, said_by: 'resident'});
+    return Object.assign(o, {accuracy_m: S.acc ?? null, outline_from: S.formFrom, floors: S.floorsSaid ? S.floors : null, floors_map: S.mapFloors, year_map: S.mapYear ?? null, around: S.around, floor_use: S.floorUse, near_at: S.nearAt, added: S.added, added_said: S.addedSaid, to_scale: false, said_by: 'resident'});
   }
   function show(moved) {
     const ch = chapterOf(S.step);
