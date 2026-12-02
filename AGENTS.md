@@ -37,7 +37,7 @@ Every output carries a one-sentence reason. Never output "safe", a clearance or 
 ## Map
 - `spec/constitution/`: mission, roadmap, tech stack. `spec/features/`: one spec per feature. `spec/decisions.md`: decisions log.
 - `docs/`: segmentation tree, data map (ranked by fit to the concept), sources, experiments, literature notes (reference thesis: `docs/literature/corres_sojo_2024.md`), weekly to-do.
-- `src/triage/matrix.py`: risk matrix and decision rules. `src/triage/evaluate.py`: confusion tables and metrics.
+- `src/triage/matrix.py`: risk matrix and decision rules. `src/triage/priority.py`: priority inside a level, on the wall (D153). `src/triage/evaluate.py`: confusion tables and metrics.
 - `src/quality/gate.py`: photo quality gate. `src/pilot/prepare.py`: strips photo metadata. `src/experiments/`: tests on real data. `src/viz/figures.py`: figures.
 - `src/segmentation/`: crack model (prepare, train, predict, decide, evaluate). `src/measure/`: bank-card detection, camera tilt, crack width and length in mm. `src/triage/dispatch.py` and `src/triage/pattern_rules.py`: visit rule and pattern suggestion. `src/app/`: the class demo app (phone page, live wall). `src/mcp_osm/`: the MCP server for building data (OpenStreetMap). Model weights live on GitHub Releases, never in git (D39).
 - `src/quality/scene.py`: scene check, close-up or not (D54).
@@ -50,7 +50,7 @@ Every output carries a one-sentence reason. Never output "safe", a clearance or 
 - `src/element/steel.py`: possible exposed steel on the close-up, from SAM 3.1 (D107); Category 3 (D112), and possible roots and pipes, shown only (D115).
 - `src/measure/photo2_scale.py`: mm from a door in photo 2 without a card (D116). `src/app/questions.py`: questions and the knock (D120). `src/triage/advice.py`: what to do now (D121). `src/app/sequence.py`, `src/app/result_blocks.py`: the photo in steps and the phone page's result in order (D119, D122). `src/app/place.py`: when and where, for the engineer's map (D124).
 - `src/segmentation/learn.py`, `src/app/learning.py`: the engineer's "Done" saves the correction and retrains the crack model behind a gate (D133).
-- `src/app/builder.py`, `builder.js`, `builder_art.js`: the building drawn tap by tap before the photo, a trial at `/?build` (D147 to D149).
+- `src/app/builder.py`, `builder.js`, `builder_art.js`: the building drawn tap by tap before the photo, a trial at `/?build` (D147 to D150). `building_view.py`, `builder_case.js`: the same building for the engineer, on the wall (D151). `src/app/simulate_c.py`: population C, card photos at demo places, and the wall's `&set=real` (D152).
 - `src/app/logo.py`: the logo (word mark, D38). `data/`: local datasets, never committed.
 
 ## Data rules

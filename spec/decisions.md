@@ -510,3 +510,15 @@ The element and the type of crack can be seen in the pictures, so the resident i
 
 ## D150 (2026-12-01): the drawn building in the app's dark look
 The building drawing was white beside the app's dark cards. It now uses the app's font, cards and light blue, and its drawings turn dark with the page (light when the page is light). Spec: `spec/features/building_builder.md`.
+
+## D151 (2026-12-01): the engineer sees the drawn building first
+A case shared with a drawn building opens on the wall with the building: five steps in words, the 3D, the crack's floor, a cut through the floors, what is around, the signs told as pictures, and what is still not known. One line of it stands on the wall's rows and cards. The place and the neighbours' outlines only when shared; what the phone sends is checked; no level moves. Spec: `spec/features/building_builder.md`.
+
+## D152 (2026-12-02): population C, real card photos at demo places, and the real-cases wall
+To prepare for real cases, the team's own photos measured in mm with a bank card (six: one per inhabited continent) are each shown at a real building chosen by the team from OpenStreetMap (Haiti, Brazil, Kenya, India, Italy, Fiji). The map gives the outline, the neighbours and, where mapped, the floors; everything else a resident would tap is filled by the team, and each case has a made-up knock sound. All of it is marked DEMO on the wall and none of it changes a level: the level is the photos' own. The wall link with `&set=real` shows only real cases (these and residents' own photos), the map takes in the whole world, and the countries are listed under it. A first written guess, hollow or solid, from a knock's pitch and ringing, for the engineer only, illustrative until calibrated. Sent alone by `src/app/simulate_c.py`; the list `data/inbox_cases/population_c.json` and the start script stay local.
+
+## D153 (2026-12-02): priority inside a level
+On the wall, each tab's counters are now priorities from the most to the least urgent, each one a filter: Category 3 Immediate attention, High priority, Standard priority; Expert needed Review first, Standard review; Category 2 Escalation watch (it may move to Category 3), Routine follow-up; Category 1 Recheck due, Routine monitoring. Written rules in `src/triage/priority.py`, illustrative until calibrated; the waiting time counts in them; a priority never changes the level. Spec: `spec/features/priority.md`.
+
+## D154 (2026-12-02): README and its video on our own cases only
+The README describes the building drawn before the photo, the engineer's view of it, the world map, the priority and population C. Its video, `docs/images/app_tour_dec.gif` (a new name, so no browser shows the old one), is made only from the team's own photos with the bank cards blurred, in a separate copy of the app with its own wall; the old video and its EPFL case are removed from the README. The user app in it is shown at the IAAC building in Barcelona, and a demo case on the wall gives its city, never the coordinates of the real building it is shown at, so no crack is read as that home's.
