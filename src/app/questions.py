@@ -121,6 +121,28 @@ def knock(data: bytes) -> dict | None:
             "note": "Hollow or solid is not read yet: the app needs knocks labelled by engineers to learn it."}
 
 
+# D152: a first guess, by written rule, for the engineer only: a loose plaster or render layer rings low and long, a
+# dense wall gives a short, high knock. Illustrative until calibrated against knocks labelled by engineers; shown only,
+# never used by a level.
+HOLLOW_PITCH_HZ = 1500.0  # illustrative until calibrated
+HOLLOW_RING_MS = 25.0  # illustrative until calibrated
+SOLID_PITCH_HZ = 2000.0  # illustrative until calibrated
+SOLID_RING_MS = 12.0  # illustrative until calibrated
+
+
+def knock_guess(t: dict | None) -> dict | None:
+    """{"guess": "hollow" | "solid" | "not clear", "words", "why"} from a knock's numbers, or None without a knock."""
+    if not t or t.get("pitch_hz") is None or t.get("ring_ms") is None:
+        return None
+    p, r = float(t["pitch_hz"]), float(t["ring_ms"])
+    why = f"pitch {p:.0f} Hz, rings {r:.0f} ms"
+    if p < HOLLOW_PITCH_HZ and r > HOLLOW_RING_MS:
+        return {"guess": "hollow", "words": "Sounds hollow: the plaster or render may be loose from the wall", "why": why}
+    if p > SOLID_PITCH_HZ and r < SOLID_RING_MS:
+        return {"guess": "solid", "words": "Sounds solid: dense material right behind the surface", "why": why}
+    return {"guess": "not clear", "words": "Not clear from this knock", "why": why}
+
+
 # ---- how sure the app is today: measured numbers only (README, spec/decisions.md) ---------------------------------
 
 TODAY = [
@@ -129,5 +151,5 @@ TODAY = [
     ("Recognising the element", "answers 67 % of 579 test photos, right on 86 % of those (README)"),
     ("Width with a bank card", "about 0.06 mm too wide on 14,198 hand-measured lab cracks (D108)"),
     ("Crack type and level", "not yet checked against engineers: 0 engineer-rated cases so far"),
-    ("Hollow or solid from a knock", "not learned yet: 0 labelled knocks"),
+    ("Hollow or solid from a knock", "a written guess for the engineer only, not learned yet: 0 labelled knocks"),
 ]

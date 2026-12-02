@@ -87,9 +87,11 @@ def _element_photo(index: int) -> Image.Image:
     return Image.fromarray(np.asarray(x[index])).resize((672, 672), Image.BICUBIC)
 
 
-def _write(case_dir: Path, crack: Image.Image, element: Image.Image | None, meta: dict) -> None:
+def _write(case_dir: Path, crack: Image.Image, element: Image.Image | None, meta: dict, extra: dict | None = None) -> None:
     tmp = case_dir.with_name(case_dir.name + ".part")
     tmp.mkdir(parents=True)
+    for name, data in (extra or {}).items():  # D152: a demo knock, knock.wav
+        (tmp / name).write_bytes(data)
     crack.convert("RGB").save(tmp / "crack.jpg", quality=92)
     if element is not None:
         element.convert("RGB").save(tmp / "element.jpg", quality=92)

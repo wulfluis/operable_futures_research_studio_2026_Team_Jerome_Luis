@@ -3,6 +3,9 @@
 Runs inside the app only when the folder exists. Each case folder holds crack.jpg, optionally element.jpg, and
 case.json ({"card_placed": bool, "kind": str}); it goes through the same pipeline as a phone upload, is shared on the
 wall, marked TEST, and then moves to done/.
+
+D152: a case.json with "demo" ({"place": {...}, "building": {...}}) is a team photo shown at a place chosen by the team:
+not TEST, marked DEMO on the wall, its place and its filled building beside it. Neither changes its level.
 """
 
 from __future__ import annotations
@@ -26,9 +29,12 @@ def process_case(case: Path, wall, model, device, gpu, element_model, scene_mode
     info = {"case": case.name}
     try:
         meta = json.loads((case / "case.json").read_text(encoding="utf-8")) if (case / "case.json").exists() else {}
+        demo = meta.get("demo") if isinstance(meta.get("demo"), dict) else None
         r = analyse((case / "crack.jpg").read_bytes(), True, True, wall, model, device, gpu, scene_model,
-                    bool(meta.get("card_placed")), test=True)
+                    bool(meta.get("card_placed")), test=demo is None)
         r.real_photos = str(meta.get("kind", "")).lower().startswith(("real", "field"))  # D113
+        if demo is not None:
+            show_demo(r, demo, wall, (case / "knock.wav").read_bytes() if (case / "knock.wav").exists() else None)
         info.update(number=r.wall_number, statement=r.statement, measured=r.measured)
         if (case / "element.jpg").exists() and r.statement in ("Crack found", "Expert needed"):
             try:
@@ -44,6 +50,27 @@ def process_case(case: Path, wall, model, device, gpu, element_model, scene_mode
     done.mkdir(exist_ok=True)
     shutil.move(str(case), str(done / f"{case.name}_{int(time.time())}"))
     return info
+
+
+def show_demo(r, demo: dict, wall, knock_wav: bytes | None = None) -> None:
+    """D152: the demo place on the result (source "demo", for the map) and the filled building beside it on the wall;
+    with a demo knock made by the team, its numbers on the result and the sound beside it (a resident's own recording is
+    never kept)."""
+    from app import building_view
+    from app.place import valid
+    p = demo.get("place") if isinstance(demo.get("place"), dict) else {}
+    if r.wall_number is None or not valid(p.get("lat"), p.get("lon")):
+        return
+    r.place = {"lat": round(float(p["lat"]), 6), "lon": round(float(p["lon"]), 6), "source": "demo", "accuracy_m": None}
+    if knock_wav:
+        from app.questions import knock
+        r.tap = knock(knock_wav)
+    wall.update(r.wall_number, r.to_dict())
+    entry = wall.get(r.wall_number)
+    if entry is not None:
+        entry.demo = {k: str(p[k])[:60] for k in ("country", "continent", "city", "area") if p.get(k)}
+        entry.building = building_view.for_engineers(demo.get("building"), True)
+        entry.knock_wav = knock_wav if r.tap else None
 
 
 def ready_cases(inbox: Path) -> list[Path]:

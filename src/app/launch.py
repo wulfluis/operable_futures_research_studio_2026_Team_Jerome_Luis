@@ -141,6 +141,7 @@ def main() -> None:
     wall = f"http://localhost:{PORT}/?wall"  # opens only on this laptop; the key is a fallback (spec)
     print(f"\nStudents scan the QR or open:  {url}\nLive wall (this laptop only):  {wall}\n"
           f"Live wall for a teammate (send privately, never on screen):  {url}/?wall={key}\n"
+          f"Real cases only (D152):  {wall}&set=real  ·  for a teammate: {url}/?wall={key}&set=real\n"
           f"QR on its own (show it when students should scan):  http://localhost:{PORT}/?qr\nQR code saved:  {QR}\n"
           "Stop with Ctrl+C.\n", flush=True)
     webbrowser.open(wall)
