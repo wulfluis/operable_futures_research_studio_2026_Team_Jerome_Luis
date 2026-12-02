@@ -107,6 +107,11 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
 .stApp .wo-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .stApp .wo-pills .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--gh-border-strong); color: var(--gh-fg);
     max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stApp .wo-pills .pill.prio { border-color: var(--band); color: var(--band); font-weight: 600; }
+.stApp .st-key-wo-picks { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px !important; margin: 4px 0 18px; }
+.stApp .st-key-wo-picks .wo-stat { height: 100%; cursor: pointer; transition: transform .2s ease, border-color .2s ease; }
+.stApp .st-key-wo-picks [class*="st-key-card-pick-"]:hover .wo-stat { transform: translateY(-2px); border-color: var(--band); }
+.stApp .wo-stat.on { border-color: var(--band, var(--gh-accent)); box-shadow: 0 0 0 1px var(--band, var(--gh-accent)) inset; }
 .stApp .wo-pills .pill.red { border-color: #f85149; color: #f85149; font-weight: 600; }
 .stApp .wo-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--gh-muted); }
 .stApp .wo-age { text-align: right; }
@@ -173,6 +178,10 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
 .stApp .wall-photo .meta { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px 12px;
                            border-top: 1px solid var(--gh-border); font-size: 12px; color: var(--gh-muted); }
 .stApp .wall-photo .num { font-family: """ + MONO + """; font-size: 13px; font-weight: 600; color: var(--gh-fg); margin-right: 4px; }
+.stApp .map-countries { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 10px 0 4px; font-size: 15px; }
+.stApp .map-countries b { color: var(--gh-fg); margin-right: 4px; }
+.stApp .map-countries span { border: 1px solid var(--gh-border-strong); border-radius: 999px; padding: 5px 12px; color: var(--gh-fg); }
+.stApp .map-countries small { color: var(--gh-muted); margin-left: 4px; }
 .stApp .gh-blank { padding: 56px 32px; text-align: center; color: var(--gh-muted); font-size: 15px;
                    border: 1px dashed var(--gh-border-strong); border-radius: 18px; background: var(--gh-subtle); }
 .stApp .gh-footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--gh-border); font-family: """ + MONO + """;
@@ -311,6 +320,58 @@ def _builder(stamp: tuple):
     return builder.component()
 
 
+@st.cache_resource
+def _case(stamp: tuple):
+    from app import building_view
+    return building_view.component()
+
+
+def building_case(entry) -> None:
+    """The building the resident drew, first in a case's window (D151); nothing when none was drawn."""
+    b = getattr(entry, "building", None)
+    if not b:
+        return
+    from app import building_view
+    _case(building_view.stamp())(key=f"sl_case_{entry.number}",
+                                 data={"view": True, "b": b, "crack": building_view.crack_words(entry.stats),
+                                       "demo": _demo_words(entry) or None})
+
+
+def knock_sound(entry) -> None:
+    """D152: a demo case's knock, to hear, with the written guess; a resident's own recording is never kept."""
+    wav = getattr(entry, "knock_wav", None)
+    if not wav:
+        return
+    from app.questions import knock_guess
+    g = knock_guess(entry.stats.get("tap"))
+    st.markdown('<p class="gh-h">The knock · demo sound made by the team</p>'
+                + (f'<p class="d-line"><b>{g["words"]}</b> · {g["why"]}</p>' if g else ""), unsafe_allow_html=True)
+    st.audio(wav, format="audio/wav")
+    st.markdown('<p class="d-note">Guess by written rule, illustrative until calibrated; shown only, it does not change '
+                'the level.</p>', unsafe_allow_html=True)
+
+
+def _building_line(entry) -> str:
+    from app import building_view
+    return building_view.line(getattr(entry, "building", None))
+
+
+def wall_entries() -> list:
+    """The wall's results; with &set=real in the link only the real ones: residents' own photos and the team's demo
+    cases, no simulated residents (D152)."""
+    es = shared()[3].entries()
+    if st.query_params.get("set") == "real":
+        es = [e for e in es if getattr(e, "demo", None) or not e.stats.get("test")]
+    elif st.query_params.get("set") == "demo":  # population C alone: the six labelled cases
+        es = [e for e in es if getattr(e, "demo", None)]
+    return es
+
+
+def _demo_words(entry) -> str:
+    d = getattr(entry, "demo", None) or {}
+    return ", ".join(x for x in (d.get("city"), d.get("country")) if x)
+
+
 def build_page() -> None:
     """First trial (spec/features/building_builder.md): the resident draws the building tap by tap, then the photo."""
     from app import builder
@@ -399,8 +460,11 @@ def phone_page(header: bool = True) -> None:
     wall = shared()[3]
     drawn = st.session_state.get("building")
     if drawn:
-        from app import builder
+        from app import builder, building_view
         st.session_state["building_crack"] = builder.crack_card(result)
+        entry = wall.get(result.wall_number) if result.wall_number is not None else None
+        if entry is not None:  # D151: beside the result's numbers on the wall, in memory only, as the photos
+            entry.building = building_view.for_engineers(drawn, share_location)
     if drawn and not getattr(result, "from_drawing", False):  # what the drawing says is not asked again
         from app.place import valid
         result.from_drawing = True
@@ -661,9 +725,9 @@ TAB_WORDS = {"Category 3": "An engineer must confirm, sent now",
 def wall_grid() -> None:
     """One tab per risk level with its count, highest risk first (D78); no photo is shown until a tab opens that collection. Each card opens
     its result over the wall, without leaving the page (D77)."""
-    wall = shared()[3]
-    groups = {e.number: risk_group(e.stats) for e in wall.entries()}  # by risk, not by what the model saw (D78)
-    entries = [e for e in wall.entries() if groups[e.number] is not None]
+    shown = wall_entries()  # D152: &set=real keeps the real cases only
+    groups = {e.number: risk_group(e.stats) for e in shown}  # by risk, not by what the model saw (D78)
+    entries = [e for e in shown if groups[e.number] is not None]
     counts = {s: sum(groups[e.number] == s for e in entries) for s in RISK_TABS}
     if "opened" not in st.session_state:  # coming back from a result's page: reopen its collection
         back = st.query_params.get("open")
@@ -705,7 +769,9 @@ def cards(mine: list) -> None:
                     f'<img src="data:image/jpeg;base64,{base64.b64encode(e.thumb).decode()}" alt="Result {e.number}">'
                     + (f'<img class="inset" src="data:image/jpeg;base64,{base64.b64encode(e.photo2).decode()}" '
                        f'alt="Photo 2 of result {e.number}">' if e.photo2 else "")
-                    + f'</div><div class="meta"><span class="num">#{e.number}</span>{_photo_badge(e.stats)}</div></div>',
+                    + f'</div><div class="meta"><span class="num">#{e.number}</span>{_photo_badge(e.stats)}'
+                    + (label("DEMO PLACE", "done") + f"<span>{_demo_words(e)}</span>" if _demo_words(e) else "")
+                    + (f'<span>🏢 {_building_line(e)}</span>' if _building_line(e) else "") + '</div></div>',
                     unsafe_allow_html=True)
                 if st.button(f"Open result {e.number}", key=f"open-item-{e.number}"):
                     st.session_state["item"] = e.number
@@ -754,7 +820,7 @@ def _age_words(days: float) -> str:
     return f"{int(days)} day{'s' if int(days) != 1 else ''} open"
 
 
-def _wo_row(e, days: float, level: str = "Category 3") -> str:
+def _wo_row(e, days: float, level: str = "Category 3", why: str = "") -> str:
     """One case as a wide row: photo, number and title, labels, when and where, and how long it has waited."""
     d = e.stats
     t, c = d.get("triage") or {}, d.get("crack") or {}
@@ -773,14 +839,19 @@ def _wo_row(e, days: float, level: str = "Category 3") -> str:
     got = _t.strftime("%d %b %H:%M", _t.localtime(d["received_at"])) if d.get("received_at") else "time not known"
     place = d.get("place") or {}
     where = f'{place["lat"]:.4f}, {place["lon"]:.4f}' if place.get("lat") is not None else "place not shared"
+    if _demo_words(e):  # D152: a place chosen by the team, never where the photo was taken
+        where = f"{_demo_words(e)} (demo place)"
     fill = min(100, max(4, days / limit * 100))
     return (f'<div class="wo-row" style="--band:{col}"><img src="data:image/jpeg;base64,{base64.b64encode(e.thumb).decode()}" '
             f'alt="Result {e.number}"><div class="wo-main"><div class="wo-id">#{e.number:03d} · {level}'
-            + (label("TEST", "severe") if d.get("test") else "") + ("" if t else label(WAITING_SHORT, "done"))
+            + (label("TEST", "severe") if d.get("test") else "") + (label("DEMO PLACE", "done") if _demo_words(e) else "")
+            + ("" if t else label(WAITING_SHORT, "done"))
             + f'</div><div class="wo-title">{title}</div>'
-            f'<div class="wo-pills">' + ('<span class="pill red">Exposed steel</span>' if steel else "")
+            f'<div class="wo-pills">' + (f'<span class="pill prio">Priority: {why}</span>' if why else "")
+            + ('<span class="pill red">Exposed steel</span>' if steel else "")
             + f'<span class="pill">{width}</span><span class="pill">{position}</span><span class="pill">{t.get("reason") or d.get("reason", "")}</span></div>'
-            f'<div class="wo-meta"><span>⏱ received {got}</span>' + (f'<span>📷 taken {when}</span>' if when else "")
+            + (f'<div class="wo-meta"><span>🏢 {_building_line(e)}</span></div>' if _building_line(e) else "")
+            + f'<div class="wo-meta"><span>⏱ received {got}</span>' + (f'<span>📷 taken {when}</span>' if when else "")
             + f'<span>📍 {where}</span></div></div><div class="wo-age"><span class="wo-age-t">{_age_words(days)}</span>'
             f'<div class="wo-bar"><i style="width:{fill:.0f}%"></i></div><span class="wo-age-s">'
             + (f"{max(1, int(days - limit))} day{'s' if int(days - limit) > 1 else ''} over" if band == "overdue"
@@ -788,29 +859,44 @@ def _wo_row(e, days: float, level: str = "Category 3") -> str:
             + "</span></div></div>")
 
 
+PRIORITY_COLOURS = ("#f85149", "#e5a50a", "#8fd0ff")  # the most urgent first, as the age bands
+
+
 def category_board(mine: list, level: str) -> None:
-    """One tab's cases by waiting time: counters on top, then the urgent cases first, each a wide row that opens."""
+    """One tab's cases by priority (D153): counters on top, from the most to the least urgent, each one a filter; then
+    the cases, the most urgent first and the longest waiting first inside each. Priority by written rules
+    (src/triage/priority.py); it never changes the level."""
     import time
-    now, bands = time.time(), bands_for(level)
+    from triage.priority import priority, tiers
+    now, ts = time.time(), tiers(level)
     ages = {e.number: age_days(e.stats, now) for e in mine}
-    groups = {k: sorted([e for e in mine if age_band(ages[e.number], level) == k], key=lambda e: -ages[e.number])
-              for k, *_ in bands}
-    st.markdown('<div class="wo-stats">'
-                f'<div class="wo-stat"><b>{len(mine)}</b><span>All {level}</span></div>'
-                + "".join(f'<div class="wo-stat" style="--band:{AGE_COLOURS[k]}"><b>{len(groups[k])}</b><span>{name}'
-                          f'</span><small>{sub}</small></div>' for k, name, sub, *_ in bands)
-                + "</div>", unsafe_allow_html=True)
-    for k, name, sub, *_ in bands:
-        if not groups[k]:
+    why = {e.number: priority(level, e.stats, ages[e.number]) for e in mine}
+    groups = {k: sorted([e for e in mine if why[e.number][0] == k], key=lambda e: -ages[e.number]) for k, *_ in ts}
+    colour = {k: PRIORITY_COLOURS[min(i, 2)] if len(ts) > 2 or i == 0 else PRIORITY_COLOURS[2] for i, (k, *_) in enumerate(ts)}
+    pick_key = f"prio_{level}"
+    picked = st.session_state.get(pick_key)
+    with st.container(key="wo-picks", horizontal=True, gap="small"):
+        for k, name, sub in (("all", f"All {level}", "every case of this tab"), *ts):
+            n = len(mine) if k == "all" else len(groups[k])
+            on = picked == k or (picked is None and k == "all")
+            with st.container(key=f"card-pick-{k}"):
+                st.markdown(f'<div class="wo-stat{" on" if on else ""}" style="--band:{colour.get(k, "var(--gh-accent)")}">'
+                            f'<b>{n}</b><span>{name}</span><small>{sub}</small></div>', unsafe_allow_html=True)
+                st.button(f"Show {name}", key=f"open-item-pick-{level}-{k}", on_click=st.session_state.__setitem__,
+                          args=(pick_key, None if k == "all" else k))
+    for k, name, sub in ts:
+        if not groups[k] or picked not in (None, k):
             continue
-        st.markdown(f'<p class="wo-head" style="--band:{AGE_COLOURS[k]}">{name} <span>({len(groups[k])}) · {sub}'
+        st.markdown(f'<p class="wo-head" style="--band:{colour[k]}">{name} <span>({len(groups[k])}) · {sub}'
                     '</span></p>', unsafe_allow_html=True)
         for e in groups[k]:
             with st.container(key=f"card-{e.number}"):
-                st.markdown(_wo_row(e, ages[e.number], level), unsafe_allow_html=True)
+                st.markdown(_wo_row(e, ages[e.number], level, why[e.number][1]), unsafe_allow_html=True)
                 if st.button(f"Open result {e.number}", key=f"open-item-{e.number}"):
                     st.session_state["item"] = e.number
                     st.rerun(scope="app")
+    if picked is not None and not groups.get(picked):
+        st.markdown('<div class="gh-blank">No case at this priority.</div>', unsafe_allow_html=True)
 
 
 def _photo_badge(stats: dict) -> str:
@@ -987,12 +1073,17 @@ def result_page(number: int) -> None:
     left, right = st.columns([1.4, 1], gap="large")
     with left:
         entry_viewer(entry, 640)
-    right.markdown(_window_html(entry), unsafe_allow_html=True)
+    with right:
+        building_case(entry)
+        knock_sound(entry)
+        st.markdown(_window_html(entry), unsafe_allow_html=True)
     model_3d(number, entry.stats)
 
 
 def close_result() -> None:
     st.session_state["item"] = None
+    # the map keeps the dot that opened it selected: a new map key clears it, else the case opens again at once
+    st.session_state["map_gen"] = st.session_state.get("map_gen", 0) + 1
 
 
 def result_overlay(number: int) -> None:
@@ -1010,7 +1101,10 @@ def result_overlay(number: int) -> None:
             with st.container(key="sl-window"):
                 st.button("✕", key="sl-close", on_click=close_result, help="Back to the wall")
                 learning_line()
-                st.markdown(_head_html(entry) + _window_html(entry), unsafe_allow_html=True)
+                st.markdown(_head_html(entry), unsafe_allow_html=True)
+                building_case(entry)
+                knock_sound(entry)
+                st.markdown(_window_html(entry), unsafe_allow_html=True)
                 model_3d(number, entry.stats)
 
 
@@ -1078,8 +1172,10 @@ def _when_where_html(d: dict) -> str:
     """When the photo was taken (its own record) and where, if the sender shared it (review 26 Nov 2026)."""
     p = d.get("place") or {}
     rows = [f'<p class="d-line">Taken: <b>{d.get("taken_at") or "not in the photo"}</b></p>']
-    if p.get("lat") is not None:
-        src = "the photo's record" if p.get("source") == "photo" else "the sender's phone" + (
+    if p.get("source") == "demo":  # D152: a place chosen by the team; the city only, never a home's coordinates
+        rows.append('<p class="d-line">Place: <b>a demo place chosen by the team</b>, not where the photo was taken</p>')
+    elif p.get("lat") is not None:
+        src = "the photo's record" if p.get("source") == "photo" else "the team: a demo place, not where the photo was taken" if p.get("source") == "demo" else "the sender's phone" + (
             f", ± {p['accuracy_m']} m" if p.get("accuracy_m") else "")
         rows.append(f'<p class="d-line">Place: <b>{p["lat"]:.5f}, {p["lon"]:.5f}</b> (from {src}) · '
                     f'<a href="https://www.openstreetmap.org/?mlat={p["lat"]}&mlon={p["lon"]}#map=19/{p["lat"]}/{p["lon"]}" '
@@ -1092,12 +1188,14 @@ def _when_where_html(d: dict) -> str:
 def _resident_html(d: dict) -> str:
     """D119, D120: what the resident answered, the knock's numbers and their corrections, for the engineer."""
     who = lambda c: "Engineer's" if c.get("by") == "engineer" else "Resident's"  # noqa: E731
-    from app.questions import words
+    from app.questions import knock_guess, words
     rows = [f'<p class="d-line">{q} <b>{a}</b></p>' for q, a in words(d.get("answers") or {})]
     if d.get("tap"):
         t = d["tap"]
+        g = knock_guess(t)  # D152: a written guess for the engineer, illustrative until calibrated
         rows.append(f'<p class="d-line">Knock: {t["knocks"]} knock(s), pitch {t["pitch_hz"]} Hz, rings '
-                    f'{t["ring_ms"]:.0f} ms. Hollow or solid not read yet.</p>')
+                    f'{t["ring_ms"]:.0f} ms.</p>' + (f'<p class="d-line">Guess: <b>{g["words"]}</b> ({g["why"]}). '
+                    'Written rule, illustrative until calibrated; not used by the level.</p>' if g else ""))
     for c in d.get("corrections") or []:
         rows.append(f'<p class="d-line d-red">{who(c)} correction: {len(c["removed"])} crack(s) marked as wrong, '
                     f'{len(c["added"])} drawn ({", ".join(a["kind"] for a in c["added"]) or "none"}). Check them.</p>')
@@ -1160,13 +1258,18 @@ def wall_map() -> None:
     place; a click on a point opens that result. Locations stay on this laptop's wall."""
     import pydeck as pdk
     from app.place import valid
-    pts = []
-    for e in shared()[3].entries():
+    pts, countries = [], {}
+    for e in wall_entries():
         p, g = e.stats.get("place") or {}, risk_group(e.stats)
         if g and valid(p.get("lat"), p.get("lon")):
+            demo = getattr(e, "demo", None) or {}
             pts.append({"number": e.number, "lat": p["lat"], "lon": p["lon"], "level": g,
                         "when": e.stats.get("taken_at") or "time not in the photo",
-                        "source": "photo" if p.get("source") == "photo" else "phone", "colour": MAP_COLOURS[g]})
+                        "source": {"photo": "the photo's record", "demo": "the team: a demo place"}.get(
+                            p.get("source"), "the sender's phone"), "colour": MAP_COLOURS[g],
+                        "where": _demo_words(e) or f'{p["lat"]:.4f}, {p["lon"]:.4f}'})
+            if demo.get("country"):
+                countries.setdefault((demo.get("continent") or "", demo["country"]), []).append(e.number)
     st.markdown(f'<p class="gh-h">Map · {len(pts)} shared place{"s" if len(pts) != 1 else ""}</p>'
                 '<div class="map-legend">' + "".join(
                     f'<span><i style="background:{c}"></i>{k} <b>{sum(p["level"] == k for p in pts)}</b></span>'
@@ -1175,16 +1278,23 @@ def wall_map() -> None:
         st.markdown('<div class="gh-blank">No shared places yet. A result appears here when the sender ticks "Share '
                     'where the photo was taken".</div>', unsafe_allow_html=True)
         return
-    lat = sum(p["lat"] for p in pts) / len(pts)
-    lon = sum(p["lon"] for p in pts) / len(pts)
+    lat = (max(p["lat"] for p in pts) + min(p["lat"] for p in pts)) / 2
+    lon = (max(p["lon"] for p in pts) + min(p["lon"] for p in pts)) / 2
     spread = max(max(abs(p["lat"] - lat) for p in pts), max(abs(p["lon"] - lon) for p in pts))
-    zoom = 15 if spread < 0.002 else 13 if spread < 0.02 else 10 if spread < 0.3 else 6
+    zoom = (15 if spread < 0.002 else 13 if spread < 0.02 else 10 if spread < 0.3 else 6 if spread < 4 else 3
+            if spread < 25 else 0.6)  # D152: the whole world when the places are on several continents
     layer = pdk.Layer("ScatterplotLayer", data=pts, id="results", get_position="[lon, lat]", get_fill_color="colour",
                       get_radius=16, radius_min_pixels=8, radius_max_pixels=20, stroked=True,
                       get_line_color=[255, 255, 255], line_width_min_pixels=2, pickable=True)
     deck = pdk.Deck(layers=[layer], initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, zoom=zoom),
-                    map_style="light" if st.context.theme.type == "light" else "dark", tooltip={"html": "<b>#{number}</b> · {level}<br>{when}<br>place from the {source}"})
-    ev = st.pydeck_chart(deck, on_select="rerun", selection_mode="single-object", key="wall-map", height=460)
+                    map_style="light" if st.context.theme.type == "light" else "dark", tooltip={"html": "<b>#{number}</b> · {level}<br>{where}<br>{when}<br>place from {source}"})
+    ev = st.pydeck_chart(deck, on_select="rerun", selection_mode="single-object", key=f"wall-map-{st.session_state.get('map_gen', 0)}", height=460)
+    if countries:  # D152: under the map, the countries of the places shown, by continent
+        st.markdown('<div class="map-countries"><b>Countries</b>' + "".join(
+            f'<span>{country} <small>{continent} · #{", #".join(map(str, sorted(n)))}</small></span>'
+            for (continent, country), n in sorted(countries.items())) + "</div>"
+            + ('<p class="d-note">Demo places: chosen by the team to prepare for real cases; the photos were not '
+               'taken there.</p>'), unsafe_allow_html=True)
     picked = ((getattr(ev, "selection", None) or {}).get("objects") or {}).get("results") or []
     if picked and st.session_state.get("item") != picked[0]["number"]:
         st.session_state["item"] = picked[0]["number"]
