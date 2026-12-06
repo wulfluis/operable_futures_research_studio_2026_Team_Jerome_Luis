@@ -165,11 +165,18 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(34, 211, 238, 0.15); }
 .stApp [class*="st-key-card-"]:hover .wall-photo .pic::after { opacity: 1; transform: scale(1); }
 /* a result opened over the wall: the wall blurred and light, the crack sharp, a window beside it (D77) */
-.stApp .st-key-sl-overlay { position: fixed !important; inset: 0; z-index: 999990; display: flex !important;
+.stApp .st-key-sl-overlay { position: fixed !important; inset: var(--sl-head, 0px) 0 0 0; z-index: 999990; display: flex !important;
     align-items: center; justify-content: center; padding: 4vh 3vw; background: rgba(5, 7, 10, 0.6);
     backdrop-filter: blur(14px) brightness(0.8); -webkit-backdrop-filter: blur(14px) brightness(0.8);
-    animation: sl-fade .25s ease; }
+    animation: sl-fade .35s ease both; }
 @keyframes sl-fade { from { opacity: 0; } to { opacity: 1; } }
+/* D195: the case slides in under the name, which stays: the crack rises in, the analysis comes from the right */
+.stApp .st-key-sl-stage > [data-testid="stElementContainer"] { animation: sl-rise .55s cubic-bezier(.2, .8, .2, 1) both; }
+.stApp .st-key-sl-window { animation: sl-side .6s cubic-bezier(.2, .8, .2, 1) .08s both; }
+@keyframes sl-rise { from { opacity: 0; transform: translateY(28px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes sl-side { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .stApp .st-key-sl-overlay, .stApp .st-key-sl-window,
+  .stApp .st-key-sl-stage > [data-testid="stElementContainer"] { animation: none; } }
 .stApp .st-key-sl-backdrop { position: absolute !important; inset: 0; margin: 0 !important; }
 .stApp .st-key-sl-backdrop .stButton, .stApp .st-key-sl-backdrop button { width: 100% !important;
     height: 100% !important; opacity: 0; cursor: zoom-out; }
@@ -186,21 +193,21 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
 .stApp .st-key-sl-window { flex: 1 1 42%; min-width: 0; max-height: 80vh; overflow-y: auto; overscroll-behavior: contain;
     background: rgba(16, 19, 24, 0.96); border: 1px solid var(--gh-border-strong); border-radius: 22px; padding: 8px 28px 28px;
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
-.stApp .st-key-sl-close { position: sticky; top: 0; z-index: 3; align-self: flex-end; margin-bottom: -40px; }
+.stApp .st-key-sl-close { position: sticky; top: 0; z-index: 6; align-self: flex-end; margin-bottom: -40px; }
 .stApp .st-key-sl-close button { min-height: 32px; padding: 0 10px; }
 .stApp .st-key-sl-window .d-title { margin-top: 0; padding-right: 48px; }
 /* D171: the case fills the laptop's screen, on black: the crack large on the left (zoom and drag it there), the
    analysis on the right, each scrolling on its own */
 @media (min-width: 801px) {
-  .stApp .st-key-sl-overlay { padding: 0; background: #000; backdrop-filter: none; -webkit-backdrop-filter: none;
+  .stApp .st-key-sl-overlay { padding: 0; background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none;
       align-items: stretch; justify-content: stretch; }
-  .stApp .st-key-sl-stage { width: 100%; height: 100vh; gap: 0 !important; align-items: stretch !important; }
-  .stApp .st-key-sl-stage > [data-testid="stElementContainer"] { flex: 0 0 62%; height: 100vh; overflow: hidden; }
+  .stApp .st-key-sl-stage { width: 100%; height: calc(100vh - var(--sl-head, 0px)); gap: 0 !important; align-items: stretch !important; }
+  .stApp .st-key-sl-stage > [data-testid="stElementContainer"] { flex: 0 0 62%; height: calc(100vh - var(--sl-head, 0px)); overflow: hidden; }
   .stApp .st-key-sl-stage > [data-testid="stElementContainer"] > div,
-  .stApp .st-key-sl-stage > [data-testid="stElementContainer"] iframe { height: 100vh !important; border-radius: 0 !important; }
-  .stApp .st-key-sl-stage .sl-crack { height: 100vh; border-radius: 0; border: 0; box-shadow: none; display: flex; flex-direction: column; background: #000; }
+  .stApp .st-key-sl-stage > [data-testid="stElementContainer"] iframe { height: calc(100vh - var(--sl-head, 0px)) !important; border-radius: 0 !important; }
+  .stApp .st-key-sl-stage .sl-crack { height: calc(100vh - var(--sl-head, 0px)); border-radius: 0; border: 0; box-shadow: none; display: flex; flex-direction: column; background: #fff; }  /* D196: the crack on white */
   .stApp .st-key-sl-stage .sl-crack img { flex: 1; max-height: none; min-height: 0; }
-  .stApp .st-key-sl-window { flex: 1 1 38%; height: 100vh; max-height: 100vh; border-radius: 0; border: 0;
+  .stApp .st-key-sl-window { flex: 1 1 38%; height: calc(100vh - var(--sl-head, 0px)); max-height: calc(100vh - var(--sl-head, 0px)); border-radius: 0; border: 0;
       border-left: 1px solid rgba(255, 255, 255, 0.12); background: #000; padding: 18px 34px 48px; box-shadow: none; }
 }
 @media (max-width: 800px) {
@@ -288,6 +295,17 @@ DETAIL_STYLE = """<style>
 .stApp .d-words .d-val { font-size: 16px; }  /* words (element, type, level), not numbers */
 .stApp .d-note { font-size: 12px; color: var(--gh-muted); margin: 6px 0; }
 .stApp .d-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+/* D195: in the Heatmaps tab each picture the panel's full width, one under the other, whole (never cropped) */
+.stApp .sl-heat .d-views { grid-template-columns: 1fr; gap: 18px; }
+.stApp .st-key-sl-window [role="tablist"] { flex-wrap: wrap; row-gap: 4px; }  /* every tab name in view */
+/* D195: the case's title, level and tab names stay at the top of the panel while its content scrolls under them */
+.stApp .st-key-sl-window [data-testid="stLayoutWrapper"]:has(> .st-key-sl-casehead) { position: sticky; top: calc(-1 * var(--sl-pad, 0px));
+    padding-top: var(--sl-pad, 0px);
+    z-index: 4; background: var(--sl-win-bg, #000); }
+.stApp .st-key-sl-window [role="tablist"] { position: sticky; top: calc(var(--sl-ch, 0px) - var(--sl-pad, 0px)); z-index: 4;
+    background: var(--sl-win-bg, #000); }
+.stApp .st-key-sl-window .stTabs, .stApp .st-key-sl-window [data-baseweb="tabs"] { overflow: visible !important; }
+.stApp .sl-heat .d-views img { width: 100%; height: auto; max-height: none; object-fit: contain; display: block; }
 .stApp .gh-h { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.14em;
                text-transform: uppercase; color: var(--gh-accent); margin: 32px 0 10px; padding-bottom: 8px;
                border-bottom: 1px solid var(--gh-border); }
@@ -385,8 +403,13 @@ def case_tabs(entry, number: int) -> None:
     """D161: one case in four tabs instead of one long column: the building (when drawn), the crack, the engineer's
     own reading, the 3D model. The order is Enrique's: context first, then the crack, then his judgement."""
     mine = "Your reading ✓" if _rated(entry) else "Your reading"
-    names = (["Building"] if getattr(entry, "building", None) else []) + ["Crack", mine, "3D"]
+    heat = _views_html(entry) + _steps_html(entry)  # D195: shown large, in their own tab, never folded away
+    names = ((["Building"] if getattr(entry, "building", None) else []) + ["Crack"] + (["Heatmaps"] if heat else [])
+             + [mine, "3D"])
     tabs = dict(zip(names, st.tabs(names)))
+    if "Heatmaps" in tabs:
+        with tabs["Heatmaps"]:
+            st.markdown(f'<div class="sl-heat">{heat}</div>', unsafe_allow_html=True)
     if "Building" in tabs:
         with tabs["Building"]:
             building_case(entry)
@@ -1267,6 +1290,8 @@ def result_page(number: int) -> None:
     _mode_watcher()(key="sl_mode")
     st.markdown(f"<style>{REVEAL_CSS}</style>", unsafe_allow_html=True)
     _reveal()(key="sl_reveal")
+    st.markdown(WALL_HEAD_STYLE, unsafe_allow_html=True)  # D195: the same name at the top as on the wall
+    wall_head()
     st.markdown(f'<a class="d-back" href="{_wall_href(**({"open": risk_group(entry.stats)} if entry and risk_group(entry.stats) else {}))}" '
                 'target="_self">&larr; Back to the wall</a>', unsafe_allow_html=True)
     if entry is None:
@@ -1302,7 +1327,8 @@ def result_overlay(number: int) -> None:
             with st.container(key="sl-window"):
                 st.button("✕", key="sl-close", on_click=close_result, help="Back to the wall")
                 learning_line()
-                st.markdown(_head_html(entry), unsafe_allow_html=True)
+                with st.container(key="sl-casehead"):  # D195: pinned at the top of the panel, with the tab names
+                    st.markdown(_head_html(entry), unsafe_allow_html=True)
                 case_tabs(entry, number)
 
 
@@ -1362,8 +1388,8 @@ def _window_html(entry) -> str:
     if d.get("statement") in ("Crack found", "Expert needed"):  # D99: the crack read as a crack engineer reads it
         from app import engineer
         out += _box("Read like an engineer", engineer.html(d))
-    more = _facts_html(d) + _steps_html(entry) + _photo2_html(entry) + _views_html(entry)
-    return out + f'<details class="more"><summary>Measurement, photo 2 and heatmaps</summary>{more}</details>'
+    more = _facts_html(d) + _photo2_html(entry)  # D195: the heatmaps and the steps have their own tab
+    return out + f'<details class="more"><summary>Measurement and photo 2</summary>{more}</details>'
 
 
 def _when_where_html(d: dict) -> str:
@@ -1429,21 +1455,30 @@ def waiting_for_3d(number: int) -> None:
                 'with second_look.gh.</p>', unsafe_allow_html=True)
 
 
+# D195: the name sits at the very top and stays there, the same before and after a scroll; an opened case starts
+# under it (--sl-head), so the name never leaves the screen
+WALL_HEAD_STYLE = ("<style>:root { --sl-head: 124px; } .block-container { max-width: 100% !important; "
+                   "padding: 0 clamp(16px, 3vw, 48px) 2rem !important; }</style>")
+
+
+def wall_head() -> None:
+    with st.container(key="sl-wallhead"):  # D192: the name stays at the top while the wall scrolls
+        st.markdown(f'<div class="gh-header gh-large">{logo_title()}'
+                    '<span class="gh-right"><span class="gh-dot"></span>Live · shared results appear by themselves'
+                    '</span></div>', unsafe_allow_html=True)
+
+
 def wall_page() -> None:
     """GitHub's layout (D76): header with the logo, one tab per risk level with its counter (D78),
     the opened tab's cards, the model in the footer. No QR here (1 Nov): it has its own page, /?qr."""
-    st.markdown("<style>.block-container { max-width: 100% !important; padding: 2rem clamp(16px, 3vw, 48px) 2rem !important; }</style>",  # the full width, as a website
-                unsafe_allow_html=True)
+    st.markdown(WALL_HEAD_STYLE, unsafe_allow_html=True)  # the full width, as a website; the name at the very top
     st.markdown(wall_css(), unsafe_allow_html=True)  # the phone page's design, in VS Code's colours
     _mode_watcher()(key="sl_mode")  # light or dark, as chosen in the menu
     st.markdown(f"<style>{REVEAL_CSS}</style>", unsafe_allow_html=True)
     _reveal()(key="sl_reveal")
-    st.markdown(f'<div class="gh-header gh-large">{logo_title()}'
-                '<span class="gh-right"><span class="gh-dot"></span>Live · shared results appear by themselves</span>'
-                '</div>', unsafe_allow_html=True)
-    wall_grid()  # D155: the queue first; the map folded under it
-    with st.expander("Map of the shared places", icon=":material/public:"):
-        wall_map()
+    wall_head()
+    wall_map()  # D192: the map first, open, right under the name; then the queue
+    wall_grid()
     learned = ", retrained on the engineer's corrections" if current_model() != MODEL else ""
     st.markdown(f'<div class="gh-footer">{MODEL_LINE}{learned}.</div>', unsafe_allow_html=True)
 
@@ -1453,18 +1488,24 @@ CATEGORY_HEX = {"Category 3": "#f85149", "Expert needed": "#b180d7", "Category 2
 MAP_COLOURS = {k: [int(v[i:i + 2], 16) for i in (1, 3, 5)] for k, v in CATEGORY_HEX.items()}
 
 
+# D196: the map's rectangle and the zoom at which the world, once, fills its width on a laptop screen (about 1350 px:
+# 512 * 2^1.4), from about 45 S to 70 N in Web Mercator; the map never zooms out past it, so it never repeats
+MAP_HEIGHT = 560
+
+
 @st.fragment(run_every=8)
 def wall_map() -> None:
     """Where the shared results were taken, on one map (review 26 Nov 2026). Only results whose sender shared the
     place; a click on a point opens that result. Locations stay on this laptop's wall."""
-    import pydeck as pdk
     from app.place import valid
     pts, countries = [], {}
     for e in wall_entries():
         p, g = e.stats.get("place") or {}, risk_group(e.stats)
         if g and valid(p.get("lat"), p.get("lon")):
             demo = getattr(e, "demo", None) or {}
+            floors = (getattr(e, "building", None) or {}).get("floors")  # D197: the lit building's height
             pts.append({"number": e.number, "lat": p["lat"], "lon": p["lon"], "level": g,
+                        "floors": floors if isinstance(floors, int) and 0 < floors < 100 else 0,
                         "when": e.stats.get("taken_at") or "time not in the photo",
                         "source": {"photo": "the photo's record", "demo": "the team: a demo place"}.get(
                             p.get("source"), "the sender's phone"), "colour": MAP_COLOURS[g],
@@ -1479,28 +1520,21 @@ def wall_map() -> None:
         st.markdown('<div class="gh-blank">No shared places yet. A result appears here when the sender ticks "Share '
                     'where the photo was taken".</div>', unsafe_allow_html=True)
         return
-    lat = (max(p["lat"] for p in pts) + min(p["lat"] for p in pts)) / 2
-    lon = (max(p["lon"] for p in pts) + min(p["lon"] for p in pts)) / 2
-    spread = max(max(abs(p["lat"] - lat) for p in pts), max(abs(p["lon"] - lon) for p in pts))
-    zoom = (15 if spread < 0.002 else 13 if spread < 0.02 else 10 if spread < 0.3 else 6 if spread < 4 else 3
-            if spread < 25 else 0.6)  # D152: the whole world when the places are on several continents
-    layer = pdk.Layer("ScatterplotLayer", data=pts, id="results", get_position="[lon, lat]", get_fill_color="colour",
-                      get_radius=16, radius_min_pixels=8, radius_max_pixels=20, stroked=True,
-                      get_line_color=[255, 255, 255], line_width_min_pixels=2, pickable=True)
-    deck = pdk.Deck(layers=[layer], initial_view_state=pdk.ViewState(latitude=lat, longitude=lon, zoom=zoom),
-                    map_style="light" if st.context.theme.type == "light" else "dark", tooltip={"html": "<b>#{number}</b> · {level}<br>{where}<br>{when}<br>place from {source}"})
-    ev = st.pydeck_chart(deck, on_select="rerun", selection_mode="single-object", key=f"wall-map-{st.session_state.get('map_gen', 0)}", height=460)
+    from html import escape
+    from app import world_map  # D196: MapLibre: one world, never repeated, names, darker tiles
+    picked = world_map.show([{**p, "colour": CATEGORY_HEX[p["level"]], "tip": f'<b>#{p["number"]}</b> · {escape(p["level"])}'
+                              f'<br>{escape(str(p["where"]))}<br>{escape(str(p["when"]))}<br>place from {escape(p["source"])}'}
+                             for p in pts], key="wall-world-map", height=MAP_HEIGHT,
+                            open_item=st.session_state.get("item"))  # D197: a closed card flies back to the world
     if countries:  # D152: under the map, the countries of the places shown, by continent
         st.markdown('<div class="map-countries"><b>Countries</b>' + "".join(
             f'<span>{country} <small>{continent} · #{", #".join(map(str, sorted(n)))}</small></span>'
             for (continent, country), n in sorted(countries.items())) + "</div>"
             + ('<p class="d-note">Demo places: chosen by the team to prepare for real cases; the photos were not '
                'taken there.</p>'), unsafe_allow_html=True)
-    picked = ((getattr(ev, "selection", None) or {}).get("objects") or {}).get("results") or []
-    if picked and st.session_state.get("item") != picked[0]["number"]:
-        st.session_state["item"] = picked[0]["number"]
+    if picked and st.session_state.get("item") != picked:
+        st.session_state["item"] = picked
         st.rerun(scope="app")
-
 
 def qr_page() -> None:
     """The QR alone, to show on the projector when students should scan it."""
