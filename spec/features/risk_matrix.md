@@ -53,6 +53,18 @@ A crack in a wall that fits no pattern (pattern rule 9) is **Category 2** when a
 ## Raises (only raise, never lower; capped at Category 3)
 **Element:** column +1 (a column carries everything above it).
 
+**Place in the building (D190, 3 Dec 2026, illustrative):** +1 when the crack is **low in the building** (ground floor or below the ground, or 2 or more floors above it) **or on its outside** (seen outside, or on both sides of the wall). +0 only when the answers say it is **inside and high** (a middle or top floor with at most 1 floor above). Not answered or "I don't know": counts as raised (rule 2: doubt never lowers a level). Not for map cracking (a finish shrinking does not depend on the load). One raise at most, capped at Category 3.
+
+**A joint the resident tapped (D191, 6 Dec 2026, illustrative):** when photo 2 reads the crack as in the **middle** of the element but the resident tapped a joint in "Where exactly is the crack" (a column's top or bottom, a beam's end, where a beam meets a column, a wall's edge at a column or beam, a building corner; `builder.WHERE`), the location becomes **end zone**, so the end-zone raise applies (along-bar and diagonal shear cracks, +1). Only raises: "unknown" already counts as an end zone; "no" or "I don't know" leave the photo's reading. `matrix.location_with_answers`.
+
+| Answer (questions.py, also from the drawn building) | Low or outside: +1 | Inside and high: +0 |
+|---|---|---|
+| `floor` | ground, below | middle, top |
+| `floors_above` | 2, 3 or more | 0, 1 |
+| `side` | outside, both | inside |
+
+Basis: assumption, to confirm with the engineers. A column or wall low in the building carries the weight of every floor above it; the outer and corner elements of a frame are exposed to the weather and have fewer neighbours to share the load. Example: a crack low in a corner of a five-storey home rises one level; the same crack inside on the top floor does not. Values in `src/triage/risk_matrix_v3.json` (`building_place`).
+
 **Location on the element (new):**
 | Key | Meaning | Raise | Basis |
 |---|---|---|---|
@@ -86,7 +98,7 @@ An unknown warning sign or location is a programming error, not a guess. Each si
 2. Material not concrete, or unsure: Expert needed.
 3. Unknown element, unknown pattern, pattern not allowed on the element, pattern confidence below threshold, or width not measurable: Expert needed.
 4. Base level from pattern x band (upper end of the width).
-5. Element, then location, then warning signs raise it; cap at Category 3.
+5. Element, then location on the element, then place in the building (D190), then warning signs raise it; cap at Category 3.
 
 ## Output
 Level, one-sentence reason (pattern, element, width with its upper end, band, and everything that raised the level), engineer-review flag (Category 3 and Expert needed), and a next step:
