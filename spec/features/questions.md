@@ -5,3 +5,12 @@
 - Answers are kept with the result and on the wall for the engineer.
 - Knock: a recording next to the crack; pitch (Hz), ringing (ms to −20 dB), number of knocks. The sound is not kept. No hollow or solid reading until engineers label knocks.
 - "How sure is the app today": measured numbers only.
+
+## Asked in the drawing first (D169)
+With a drawing (`/?build`), every question here is answered before the photo, by taps on pictures (`builder.crack_answers`, `builder.answers`):
+- side, floor, floors above and added floors come from the room, the floor and the floors;
+- on, near_opening and near_joint come from the steps "What is the crack on?" and "Where does the crack start?";
+- sticking, water and sagging come from "Near the crack, do you see any of these?";
+- changed and earthquake come from "Since you first saw the crack".
+
+After the photo only the open ones are asked ("n already answered in your drawing"), and none when all are answered. "I don't know" in the drawing stays "I don't know"; a step not reached is asked after the photo. Tests: `tests/test_questions_in_drawing.py`.

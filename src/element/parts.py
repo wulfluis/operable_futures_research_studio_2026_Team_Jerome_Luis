@@ -10,6 +10,7 @@ Without the weights (`models/sam3.1/sam3.1_multiplex.pt`, gated, SAM License, ne
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -216,8 +217,9 @@ _SHARED: dict = {}
 
 
 def shared_predictor(device: str | None = None):
-    """The one SAM 3.1 predictor of this run, loaded on first use; None when the weights or packages are missing."""
-    if not WEIGHTS.exists():
+    """The one SAM 3.1 predictor of this run, loaded on first use; None when the weights or packages are missing,
+    or when SECOND_LOOK_NO_SAM is set (D173: the tests always run without it)."""
+    if os.environ.get("SECOND_LOOK_NO_SAM") or not WEIGHTS.exists():
         return None
     with _SAM_LOCK:
         if "p" not in _SHARED:

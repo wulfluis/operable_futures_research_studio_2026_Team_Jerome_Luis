@@ -9,3 +9,4 @@ import pytest
 def _private_app_folders(tmp_path, monkeypatch):
     monkeypatch.setenv("SECOND_LOOK_EXPORT_DIR", str(tmp_path / "cracks"))
     monkeypatch.setenv("SECOND_LOOK_INBOX", str(tmp_path / "inbox"))
+    monkeypatch.setenv("SECOND_LOOK_NO_SAM", "1")  # D173: never SAM 3.1 in the tests (3.3 GB, minutes per photo)

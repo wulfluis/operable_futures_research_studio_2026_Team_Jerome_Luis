@@ -22,7 +22,7 @@ from segmentation.train import load_checkpoint, to_tensor
 
 MODEL = Path("models/unet_crack.pt")
 WORK_SIZE = 832  # long side the photo is scaled to before the U-Net (illustrative, 2 x the training size)
-RED = np.array([214, 39, 40], np.float32)
+RED = np.array([255, 45, 149], np.float32)  # D161: magenta, as the measuring moment; red means Category 3 only
 
 
 @dataclass

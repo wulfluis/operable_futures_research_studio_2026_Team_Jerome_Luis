@@ -14,8 +14,10 @@ from app import builder
 FILES = ("builder_art.js", "builder_case.js", "builder.js")
 KEY = re.compile(r"^[a-z]{2,12}$")
 ONE = ("from", "ground", "soil", "use", "blocks", "age", "base", "upper", "roof", "frame", "room", "nexts", "added_said",
-       "outline_from")
-MANY = ("has", "past", "state", "near")
+       "outline_from", "kind", "built", "front", "deep", "people", "core", "shaking", "made",  # D158
+       "part", "start",  # D169
+       "floors_from")  # D172
+MANY = ("has", "past", "state", "near", "others", "nearby", "since")  # nearby, since: D169
 LEVELS = ("tall", "added")
 USE_WORDS = {"house": "House", "flats": "Flats", "mixed": "Shops and homes", "market": "Market", "mall": "Mall",
              "office": "Offices", "school": "School", "clinic": "Hospital, clinic", "prayer": "Place of prayer",
@@ -57,6 +59,16 @@ def _points(v, least: int = 0, most: int = 120) -> list | None:
     return out
 
 
+def _stairs(v) -> dict | None:
+    """The stairs: where, and (D156) how wide and long the resident drew them; a size out of range is dropped."""
+    out = _spot(v)
+    if out is not None:
+        w, length = _num(v.get("w"), 0.01, 4000), _num(v.get("l"), 0.01, 4000)
+        if w is not None and length is not None:
+            out.update(w=w, l=length)
+    return out
+
+
 def _spot(v, flags: tuple = ()) -> dict | None:
     if not isinstance(v, dict):
         return None
@@ -94,11 +106,23 @@ def for_engineers(b: dict | None, share_location: bool) -> dict | None:
     out["street"] = _int(b.get("street"), 0, sides - 1)
     at = b.get("near_at") if isinstance(b.get("near_at"), dict) else {}
     out["near_at"] = {k: _int(v, 0, sides - 1) for k, v in list(at.items())[:20] if _key(k)}
+    fm = b.get("from_map") if isinstance(b.get("from_map"), dict) else None  # D181: what the map suggested, to compare
+    out["from_map"] = ({"street": _int(fm.get("street"), 0, sides - 1),
+                        "touch": [n for n in (_int(x, 0, sides - 1) for x in (fm.get("touch") or [])[:40]) if n is not None]
+                        if isinstance(fm.get("touch"), list) else [],
+                        "near": [x for x in map(_key, fm["near"][:20]) if x] if isinstance(fm.get("near"), list) else []}
+                       if fm else None)
     use = b.get("floor_use") if isinstance(b.get("floor_use"), dict) else {}
     out["floor_use"] = {str(k): v for k, v in list(use.items())[:40]
                         if re.fullmatch(r"-?\d{1,2}", str(k)) and low <= int(k) <= top and _key(v)}
-    out["stairs"], out["spot"] = _spot(b.get("stairs")), _spot(b.get("spot"), ("street", "touch"))
+    out["stairs"], out["spot"] = _stairs(b.get("stairs")), _spot(b.get("spot"), ("street", "touch"))
     out["posts"] = ([p for p in (_spot(x) for x in b["posts"][:80]) if p] if isinstance(b.get("posts"), list) else None)
+    out["flats"], out["stairsn"] = _int(b.get("flats"), 1, 2000), _int(b.get("stairsn"), 0, 20)  # D174: numbers
+    est = builder.household_people(b)  # D172: from the homes and the country's household size, only the estimate
+    out["people_est"] = est["people"] if est else None
+    order = ("few", "family", "many", "crowd")
+    if est and (out["people"] not in order or order.index(est["bucket"]) > order.index(out["people"])):
+        out["people"] = est["bucket"]
     out["floors_map"], out["year_map"] = _int(b.get("floors_map"), 1, 200), _int(b.get("year_map"), 1000, 2100)
     out["lat"] = out["lon"] = None
     out["around"] = []
@@ -111,6 +135,42 @@ def for_engineers(b: dict | None, share_location: bool) -> dict | None:
     else:
         out["from"] = None
     return out
+
+
+# D158: what an answer left open is read as, for the engineer only (Enrique Corres Sojo: "if the resident cannot answer,
+# assume the safe side"). Words, not a score: none of it moves a level (rule 5). Assumption, to be checked with him.
+WORSE = (
+    ("kind", "kind of building: read as posts and beams, so the cracked part may carry the floors above"),
+    ("made", "material: read as concrete, so the crack may be in a part that carries"),
+    ("built", "builder: read as built without an engineer, so not to an earthquake code"),
+    ("people", "people: read as more than 20"),
+    ("size", "size: read as large"),
+    ("floors", "floors: read as many floors above the crack"),
+    ("core", "stairs: read as without a solid concrete box around them"),
+    ("others", "other cracks: read as there may be more"),
+    ("shaking", "the earthquake: read as weak, so its cracks say more about the building"),
+)
+
+
+def worse_side(b: dict | None) -> list[str]:
+    """The answers not given, each with the worse reading the engineer should start from."""
+    if not b:
+        return []
+    made = b.get("made") if b.get("made") != "plaster" else None  # plaster hides the material
+    asked_core = (b.get("floors") or 1) + (b.get("under") or 0) > 1 or "lift" in (b.get("has") or [])
+    open_ = {"kind": not b.get("kind"), "made": not made, "built": not b.get("built"), "people": not b.get("people"),
+             "size": not b.get("front") and not b.get("deep"), "floors": not b.get("floors"),
+             "core": asked_core and not b.get("core"), "others": b.get("others") is None,
+             "shaking": "quake" in (b.get("past") or []) and not b.get("shaking")}
+    return [words for key, words in WORSE if open_[key]]
+
+
+def code_note(b: dict | None) -> str:
+    """Where the engineer looks up the earthquake code and hazard of the place: we hold no table of our own (rule 7)."""
+    if not b or b.get("lat") is None:
+        return ""
+    return ("Earthquake code of this country: IAEE World List (iisee.kenken.go.jp/worldlist) [123]; the hazard at "
+            "this place: GEM Global Seismic Hazard Map (maps.openquake.org) [124]. Looked up by the engineer, not by the app.")
 
 
 def line(b: dict | None) -> str:

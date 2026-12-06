@@ -39,7 +39,12 @@ export default function(component) {
     });
   }
   frame._send = setTriggerValue;
-  frame.style.height = data.height + 'px';
+  // D171: height 0 means the whole screen (the opened case on the wall), with square corners
+  frame.style.height = data.height ? data.height + 'px' : '100vh';
+  frame.style.borderRadius = data.height ? '18px' : '0';
+  frame.onload = function () {  // D171: on the whole screen the viewer is flat black, edge to edge
+    try { if (!data.height) frame.contentDocument.head.insertAdjacentHTML('beforeend', '<style>html,body,#v{background:#000 !important}#v{border-radius:0 !important;border:0 !important}</style>'); } catch (e) {}
+  };
   if (frame.dataset.key !== data.key) { frame.dataset.key = data.key; frame.srcdoc = data.html; }
 }
 """
@@ -237,10 +242,16 @@ def ask(result, key: str, wall=None) -> None:
     """D120: a few short questions, one at a time; every answer is kept as training data."""
     a = result.answers
     q = questions.next_question(a)
-    done = len([k for k in a if k in questions.BY_KEY])
-    total = len(questions.QUESTIONS)
+    drawn = set(getattr(result, "drawn_keys", None) or ())  # D169: answered by the drawing before the photo
+    if q is None and drawn and drawn >= {k for k in a if k in questions.BY_KEY}:
+        return  # everything was answered in the drawing: nothing is asked twice
+    left = [x for x in questions.QUESTIONS if x["key"] not in drawn]
+    done = len([k for k in a if k in questions.BY_KEY and k not in drawn])
+    total = len(left)
     with st.container(key=f"ask_{key}"):
         st.markdown(f'<p class="m-head">A few questions · {done} of {total}</p>', unsafe_allow_html=True)
+        if drawn:
+            st.markdown(f'<p class="note">{len(drawn)} already answered in your drawing.</p>', unsafe_allow_html=True)
         if q is None:
             st.markdown('<p class="note">Thank you. Your answers are with the result.</p>', unsafe_allow_html=True)
         else:

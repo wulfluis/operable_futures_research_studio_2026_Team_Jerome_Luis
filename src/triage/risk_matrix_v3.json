@@ -1,5 +1,5 @@
 {
- "version": "3.0-illustrative",
+ "version": "3.1-illustrative",
  "status": "Illustrative until calibrated with the engineering partners (spec/features/risk_matrix.md). Every value carries its basis: a source number from docs/sources.md, a decision, or 'assumption'.",
  "levels": [
   "Category 1",
@@ -37,7 +37,8 @@
     "Category 2",
     "Category 2"
    ],
-   "elements": "all"
+   "elements": "all",
+   "mode": "ductile"
   },
   "flexural": {
    "name": "flexural crack",
@@ -47,7 +48,8 @@
     "Category 3",
     "Category 3"
    ],
-   "elements": "all"
+   "elements": "all",
+   "mode": "ductile"
   },
   "diagonal_shear": {
    "name": "diagonal shear crack",
@@ -57,7 +59,8 @@
     "Category 3",
     "Category 3"
    ],
-   "elements": "all"
+   "elements": "all",
+   "mode": "brittle"
   },
   "along_bar": {
    "name": "crack along a bar",
@@ -67,7 +70,8 @@
     "Category 3",
     "Category 3"
    ],
-   "elements": "all"
+   "elements": "all",
+   "mode": "unclear"
   },
   "column_horizontal": {
    "name": "horizontal crack in a column",
@@ -79,7 +83,8 @@
    ],
    "elements": [
     "column"
-   ]
+   ],
+   "mode": "unclear"
   },
   "spalling_exposed_bar": {
    "name": "spalling with exposed bar",
@@ -89,7 +94,8 @@
     "Category 3",
     "Category 3"
    ],
-   "elements": "all"
+   "elements": "all",
+   "mode": "unclear"
   },
   "joint": {
    "name": "beam-column joint crack",
@@ -102,39 +108,50 @@
    "elements": [
     "column",
     "beam"
-   ]
+   ],
+   "mode": "brittle"
   }
  },
  "elements": {
   "column": {
    "name": "column",
-   "raise": 1
+   "raise": 1,
+   "role": "main"
   },
   "beam": {
    "name": "beam",
-   "raise": 0
+   "raise": 0,
+   "role": "main"
   },
   "slab": {
    "name": "slab",
-   "raise": 0
+   "raise": 0,
+   "role": "main"
   },
   "load_bearing_wall": {
    "name": "load-bearing wall",
-   "raise": 0
+   "raise": 0,
+   "role": "main"
   },
   "infill_wall": {
    "name": "infill wall",
-   "raise": 0
+   "raise": 0,
+   "role": "secondary"
+  },
+  "partition_wall": {
+   "name": "partition wall",
+   "raise": 0,
+   "role": "secondary"
   }
  },
  "thin_wall_crack": {
-    "name": "thin crack in a wall, not diagonal",
-    "max_angle_deg": 35,
-    "max_upper_mm": 1.0,
-    "level": "Category 2",
-    "basis": "team, 29 Nov 2026 (D136), to confirm with an engineer; FEMA 306 calls shear cracks in reinforced-concrete walls insignificant up to 1.6 or 3.2 mm, by failure mode [93], but reads shear from 20 degrees from vertical; 35 degrees is where our diagonal band starts; 1 mm: assumption"
-  },
-  "locations": {
+  "name": "thin crack in a wall, not diagonal",
+  "max_angle_deg": 35,
+  "max_upper_mm": 1.0,
+  "level": "Category 2",
+  "basis": "team, 29 Nov 2026 (D136), to confirm with an engineer; FEMA 306 calls shear cracks in reinforced-concrete walls insignificant up to 1.6 or 3.2 mm, by failure mode [93], but reads shear from 20 degrees from vertical; 35 degrees is where our diagonal band starts; 1 mm: assumption"
+ },
+ "locations": {
   "end_zone": {
    "name": "end zone (near a joint or support, where bars are anchored or lapped)",
    "raise": 1,
@@ -214,5 +231,67 @@
   "Category 3": "An engineer must confirm; the case is sent now.",
   "Expert needed": "An engineer decides; the case is sent now.",
   "Retake": "Retake the photo following the protocol."
- }
+ },
+ "element_roles": {
+  "main": {
+   "name": "carries the building",
+   "min_level": "Category 2"
+  },
+  "secondary": {
+   "name": "carries only itself",
+   "step": -1
+  },
+  "basis": "D164: Enrique Corres Sojo, call of 30 Nov 2026; EMS-98 [119] p. 16: fine cracks in partitions and infills are grade 1 (no structural damage), cracks in columns, beams and structural walls grade 2 (slight structural damage). One step down for a secondary element: assumption."
+ },
+ "brittle_on_main": {
+  "level": "Category 3",
+  "basis": "D167: Enrique, shear counts as brittle; FEMA 306 [93] by behaviour mode. Category 3 at any width on a main element: assumption, to confirm."
+ },
+ "material_bands": {
+  "concrete": {
+   "bands": [
+    0.3,
+    1.0,
+    3.0
+   ],
+   "elements": "all",
+   "basis": "v3 bands (D20)"
+  },
+  "masonry": {
+   "bands": [
+    1.0,
+    5.0,
+    15.0
+   ],
+   "elements": [
+    "load_bearing_wall",
+    "infill_wall",
+    "partition_wall"
+   ],
+   "basis": "D166: Enrique, masonry looser than concrete; BRE Digest 251 [122] damage categories about 1, 5, 15 mm, known only from secondary pages: illustrative until checked in the digest."
+  }
+ },
+ "consequence": {
+  "raise": 1,
+  "items": {
+   "gathering": {
+    "name": "many people gather in it (school, hospital, clinic, place of prayer, hall, market, mall or hotel)"
+   },
+   "floor_use": {
+    "name": "a floor is used for work or school, or by many people"
+   },
+   "many_people": {
+    "name": "more than 20 people sleep or work there"
+   },
+   "tall": {
+    "name": "it has 5 floors or more"
+   }
+  },
+  "basis": "D168: Enrique; EN 1998-1 importance classes, schools III and hospitals IV [128] (sold, to check); FEMA P-154 occupancy [117]. 20 people and 5 floors: assumptions."
+ },
+ "thin_wall_crack_elements": [
+  "load_bearing_wall",
+  "infill_wall",
+  "partition_wall"
+ ]
 }

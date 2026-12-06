@@ -10,12 +10,36 @@ After the meeting with the engineer: a crack photo alone does not say which buil
 2. Around: the street side; what is around (14: river, hill, steep edge, big road, train, building site, trees, broken pipe, close homes, empty land, factory, holding wall, water after rain, filled ground) and on which side each one is; the sides that touch another building and how high it is; the land (5); the ground (6).
 3. Building: what it is (16, with a mall); one building or parts together (6); its age; the floors above (up to 30) and underground (up to 6); what is on each floor; a floor higher than the others; floors built later; the bottom; how it goes up; the roof (6); what carries it; the stairs; what it has (10); what happened to it (8); how it is now (8).
 4. Floor: the floor with the crack; the kind of room (13); the posts the resident sees, on the plan; the place of the crack on the plan.
-5. Photo: the chain of cards, then the photo. The last card, "Element and crack", is completed from the photos (`builder.crack_card`): the app's own element and the type its written rules read.
+5. Photo: one 3D model with every answer in it, to turn, and one list of the answers under it (Place, Building, The crack; D176), then the photo. "From the photos" under The crack is completed from the photos (`builder.crack_card`): the app's own element and the type its written rules read.
+
+Enrique's questions (D158): the kind of building, who built it, the front and side in steps, the people, what is around the stairs or lift, the earthquake's shaking (after an earthquake), what the cracked part is made of, other cracks. Spec: `spec/features/engineer_reading.md`.
+
+The stairs (D156): a tap places them; then a round handle at their corner, or two sliders ("Wider", "Longer"), makes them wider or longer, from 0.12 to 1.6 times the building's radius (not to scale, like the rest of the drawing). Another tap moves them and keeps their size. The 3D model, the plan and the engineer's page draw them at that size; the size is context only and moves no level.
+
+## The short path after the review of 3 Dec 2026 (D172)
+Since D178 not in use: every question is asked, from the first one, with no choice (the short path stays in the code).
+The short path asks, in this order (the number is the one on the screen):
+1. Where is the building: the phone's place or an address; then the building seen from above, on an aerial photo with the map's outlines on top. The outline under the point, or the nearest within 15 m, is chosen already: the resident confirms it or taps another (`src/app/aerial.py`; Google's satellite view with `GOOGLE_MAPS_API_KEY`, else Esri World Imagery [133]). The photo stays on the phone and never reaches the wall. Which building and the street side are not asked: the photo from above shows them.
+2. Which one looks most like your building (kind). Photos in place of drawings where `src/app/photos/credits.json` has a licensed one; the drawing until then.
+3. The floors: from the map (its storeys, else its height over 3 m per floor, an assumption, illustrative until calibrated); asked only when the map has neither.
+4. About how many homes or flats are in the building (1, 2 to 5, 6 to 20, 21 to 50, more than 50). The people are the range's upper end times the country's average household size (UN DESA 2022 [132], latest survey per country; the country from OpenStreetMap's reverse search, its two-letter code only), `src/app/household.py`. The estimate may raise the people answer the consequence rule reads (D168), never lower what the resident said; no country or no survey means no estimate.
+5. What carries it (frame). Photos as in 2.
+6. How many stairs (none, one, two, three or more).
+7. What happened to it (the truck example is gone), 8. the earthquake's shaking (only after an earthquake), 9. how it is now.
+10. Where is the crack: its floor.
+11. What the cracked part is made of.
+D174 (second review, 3 Dec): the homes and the stairs are typed as numbers; "What carries it" has a real photo for each answer; the floors are an architect's elevation, and floors can be added on "Where is the crack?"; "What happened" and "How it is now" are elevations of one building; "What the cracked part is made of" left the short path. The short path is now: where (with the view from above), kind, floors (only when the map has none), homes, what carries it, stairs, what happened, the shaking (after an earthquake), how it is now, where is the crack.
+Then the chain of cards and the photo. Not on the short path any more, still under "Tell us more": who built it, the street side, the room, the part, where the crack starts, other cracks, near the crack, since then, the posts, the place on the plan, where the stairs are. Part, start, near and since are asked after the photo when not reached (D169).
 
 Chapters 2 and 3 can be skipped. A transparent 3D model that turns and the plan of the floor stay on top. Every screen has "I don't know" or a way past, Back, and a button that reads it aloud (English only).
 
+## Around, from the map (D181)
+After the building is confirmed, the street side, the sides that touch another building and what is around are read from OpenStreetMap with written rules (`src/app/around.py`, distances illustrative until calibrated) and marked on those questions for the resident to confirm or change. What the map said is kept beside the answer (`from_map`); the engineer sees whether the resident kept it. Context only: it never lowers a level.
+
 ## The drawings (`src/app/builder_art.js`)
 Ours, drawn in code, filled, in the app's own look: its font, its cards and its colours, dark by default and light when the page is light (one table, `DARK`, turns each drawing dark). Light blue is what can be tapped, red is the crack. Two practitioners' pages the team looked at ([115], [116]) cite no studies (the second names ACI 224R once): nothing from them is used in the rules.
+
+Since D163 the drawings are technical line drawings: thin lines, the ground as a section with its earth hatch, scale figures, "yours" in a light scan cyan, muted colours; red only for cracks.
 
 ## The engineer's page (`src/app/building_view.py`, `builder_case.js`, D151)
 When a result with a drawn building is shared, the case's window on the wall starts with it, before the photo's details: five steps in words (city, around, building, floor, element and crack from the photos); the 3D to turn and the crack's floor from above; a cut through the floors (uses in colour, the crack's floor in red, floors built later or higher written beside); what is around, with north when the outline is from the map; the signs the resident told, as pictures; the rest in pictures; and what is not known, to ask. The wall's rows and cards get one line ("Mall · 6 floors + 2 underground · crack on underground -1"). It is kept in memory beside the result, as the photos, and gone when the app stops. Everything from the phone is checked field by field (`for_engineers`); the signs are listed without a ranking and move no level.
@@ -25,10 +49,10 @@ When a result with a drawn building is shared, the case's window on the wall sta
 
 ## Rules
 - It asks what people see, not what it is called. Wording and drawings are our guess (assumption) until tested with residents and the engineer.
-- Not to scale: no size is asked. Posts are drawn only where the resident tapped them. Balconies, the roof and what stands on it, the upper floors' size, a higher floor, the building next door and the posts of an open ground floor are signs, not measures. A map outline is simplified so that one tap takes a whole side.
+- Not to scale: the size is asked only in steps (D158), never measured. Posts are drawn only where the resident tapped them. Balconies, the roof and what stands on it, the upper floors' size, a higher floor, the building next door and the posts of an open ground floor are signs, not measures. A map outline is simplified so that one tap takes a whole side.
 - It adds context and never lowers a level. "A floor was added" counts as that answer already does (D120); the floor, the floors above it and inside or outside are the app's own answers. Everything else (around, ground, use, what happened, how it is now) goes to the engineer only and is not used by the risk matrix. Whether leaning, sinking or digging should raise a level is a question for the engineer.
 - A question passed with "I don't know" is kept as not known, never as no.
-- Each card says where it comes from: the map, the phone, the resident, or not known.
+- Each answer says where it comes from where it matters: the map, the phone, the resident, or not known.
 - The map answers through our MCP server (`src/mcp_osm/`, tools `buildings_near` and `find_place`, called by `src/mcp_osm/client.py`): numbers only, no names or addresses. The typed text goes to OpenStreetMap's search service, is not kept and not returned; the page says so first. A failing map never blocks: the shapes remain.
 - The place, and the neighbours' outlines, reach the engineers only when the resident also ticks both share boxes (rule 9).
 
@@ -40,3 +64,8 @@ Keeping the drawing after the app stops; what is around read from the map itself
 
 ## Tests
 `tests/test_builder.py`, `tests/test_mcp_osm.py`.
+
+D169 (3 Dec 2026): four more steps in the floor chapter, on the short path: what the crack is on, where it starts, what is near it (tap all), and what happened since (tap all). These are the questions that came after the photo, now asked once, as pictures. See `spec/features/questions.md`.
+
+D170 (3 Dec 2026): the look of sui.io. The drawings pass through `wire()` as line work; the building types, frames and stairs are isometric (`ISOKINDS`, `ISOFRAMES`, `ISOCORES`); the questions are numbered boxes in mono.
+Also isometric (3 Dec 2026): what happened, how it is now, the shaking, who built it, and the crack questions as a room corner in 3D with the element in question in cyan (`ISOPAST`, `ISOSTATES`, `ISOSHAKES`, `ISOBUILDERS`, `ISOPARTS`, `ISOSTARTS`, `ISONEARBY`).

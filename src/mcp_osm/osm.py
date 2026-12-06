@@ -173,6 +173,23 @@ def build_query(lat: float, lon: float, radius_m: int) -> str:
     return f'[out:json][timeout:{TIMEOUT_S}];way(around:{int(radius_m)},{lat:.6f},{lon:.6f})["building"];out tags geom;'
 
 
+def build_near_query(lat: float, lon: float, radius_m: int) -> str:
+    """D174: the buildings and their mapped parts (building:part, often where the floors are tagged)."""
+    a = f"around:{int(radius_m)},{lat:.6f},{lon:.6f}"
+    return f'[out:json][timeout:{TIMEOUT_S}];(way({a})["building"];way({a})["building:part"];);out tags geom;'
+
+
+def floors_of(tags: dict) -> tuple[int | None, int | None]:
+    """D174: the floors above ground (building:levels plus the floors in the roof, roof:levels) and under it."""
+    levels = parse_levels(tags.get("building:levels"))
+    roof = parse_levels(tags.get("roof:levels")) or 0
+    return (levels + roof if levels else None), parse_levels(tags.get("building:levels:underground"))
+
+
+def _centre(xy: list) -> tuple[float, float]:
+    return sum(p[0] for p in xy) / len(xy), sum(p[1] for p in xy) / len(xy)
+
+
 def _tls():
     """Certificates from certifi when installed: the python.org build on macOS ships without system certificates,
     so every HTTPS request failed there (live check, 11 Nov 2026)."""
@@ -283,6 +300,7 @@ def building_at(lat: float, lon: float, radius_m: int = RADIUS_DEFAULT, fetch=No
 # ---------- for the building drawing (spec/features/building_builder.md): outlines and a typed address, numbers only ----------
 
 NOMINATIM_URL = os.environ.get("SECOND_LOOK_NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
+NOMINATIM_REVERSE_URL = os.environ.get("SECOND_LOOK_NOMINATIM_REVERSE_URL", "https://nominatim.openstreetmap.org/reverse")
 NEAR_MAX = 60  # at most this many outlines leave the server
 POINTS_MAX = 80  # and this many points each
 
@@ -312,7 +330,7 @@ def buildings_near(lat: float, lon: float, radius_m: int = 50, fetch=None, fetch
         return hit[1]
     fallback = fetch_fallback if fetch_fallback is not None else (fetch_osm_api if fetch is None else None)
     try:
-        data = (fetch or fetch_overpass)(build_query(lat, lon, int(radius_m)))
+        data = (fetch or fetch_overpass)(build_near_query(lat, lon, int(radius_m)))
         elements, via = data["elements"], "overpass"
         if not isinstance(elements, list):
             raise ValueError("elements is not a list")
@@ -323,6 +341,13 @@ def buildings_near(lat: float, lon: float, radius_m: int = 50, fetch=None, fetch
             elements, via = from_osm_api(fallback(lat, lon, int(radius_m))), "osm_api"
         except Exception:  # noqa: BLE001
             return not_found("unavailable", queried)
+    parts = []  # D174: (centre, floors above, under) of each mapped building part
+    for el in elements:
+        tags = el.get("tags") if isinstance(el, dict) and isinstance(el.get("tags"), dict) else {}
+        if "building:part" in tags and "building" not in tags:
+            xy = outline_xy(el, lat, lon)
+            if xy is not None:
+                parts.append((_centre(xy), *floors_of(tags)))
     out = []
     for el in elements:
         if not isinstance(el, dict) or el.get("type") not in ("way", "relation"):
@@ -331,10 +356,19 @@ def buildings_near(lat: float, lon: float, radius_m: int = 50, fetch=None, fetch
         if xy is None or any(not math.isfinite(v) or abs(v) > 2000 for pt in xy for v in pt):
             continue
         tags = el.get("tags") if isinstance(el.get("tags"), dict) else {}
+        if "building" not in tags:
+            continue
         inside = point_in_polygon(0.0, 0.0, xy)
+        storeys, under = floors_of(tags)
+        mine = [p for p in parts if point_in_polygon(p[0][0], p[0][1], xy)]
+        if storeys is None and any(p[1] for p in mine):  # the tallest of its parts
+            storeys = max(p[1] for p in mine if p[1])
+        if under is None and any(p[2] for p in mine):
+            under = max(p[2] for p in mine if p[2])
         out.append({"outline": [[round(x, 2), round(y, 2)] for x, y in _thin(xy)], "contains": inside,
                     "distance_m": 0.0 if inside else round(distance_to_polygon_m(0.0, 0.0, xy), 1),
-                    "storeys": parse_levels(tags.get("building:levels")),
+                    "storeys": storeys, "underground": under,
+                    "height_m": parse_height(tags.get("height")),  # D172: the floors from the height, when no storeys
                     "year_built": parse_year(tags.get("start_date"))[0],
                     "footprint_m2": round(polygon_area_m2(xy), 1)})
     out.sort(key=lambda b: b["distance_m"])
@@ -369,3 +403,160 @@ def find_place(text: str, fetch=None, now=None) -> dict:
         return not_found("no_such_place", queried)
     return {"found": True, "lat": round(lat, 6), "lon": round(lon, 6), "trust": "context_only", "source": SOURCE,
             "queried": queried}
+
+
+def fetch_country(lat: float, lon: float, timeout: float = 12) -> dict:
+    """One reverse search at country level (zoom 3) on OpenStreetMap's own search service."""
+    _wait()
+    url = NOMINATIM_REVERSE_URL + "?" + urllib.parse.urlencode({"lat": f"{lat:.4f}", "lon": f"{lon:.4f}", "zoom": 3,
+                                                                "format": "json", "accept-language": "en"})
+    req = urllib.request.Request(url, headers={"User-Agent": "building-outline-prototype/0.1"})
+    with urllib.request.urlopen(req, timeout=timeout, context=_tls()) as r:  # noqa: S310 (a fixed https endpoint)
+        return json.loads(r.read().decode("utf-8"))
+
+
+def country_at(lat: float, lon: float, fetch=None, now=None) -> dict:
+    """D172: the country of a place, as its ISO 3166-1 alpha-2 code only (for the average household size). Never raises."""
+    queried = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    bad = check_input(lat, lon, 1)
+    if bad:
+        return not_found("bad_input", queried, {"message": bad})
+    key = ("country", round(lat, 2), round(lon, 2))
+    hit = _cache.get(key)
+    if hit and time.monotonic() - hit[0] < CACHE_TTL_S:
+        return hit[1]
+    try:
+        code = str(((fetch or fetch_country)(lat, lon).get("address") or {}).get("country_code") or "").upper()
+    except Exception:  # noqa: BLE001
+        return not_found("unavailable", queried)
+    if not (len(code) == 2 and code.isalpha() and code.isascii()):
+        return not_found("no_country", queried)
+    result = {"found": True, "country_code": code, "trust": "context_only", "source": SOURCE, "queried": queried}
+    _cache[key] = (time.monotonic(), result)
+    return result
+
+
+# ---------- D181: what is around the chosen building, for the drawing's "Around" questions, numbers and kinds only ----------
+
+AROUND_RADIUS_M = 120
+AROUND_TIMEOUT_S = 20  # the public Overpass server took 25 to 60 s on 3 Dec 2026: after this, the OSM API's small box
+AROUND_MAX, AROUND_POINTS = 120, 60  # at most this many features leave the server, this many points each
+BIG_ROADS = {"motorway", "trunk", "primary", "secondary", "motorway_link", "trunk_link", "primary_link", "secondary_link"}
+NOT_A_STREET = {"proposed", "construction", "abandoned", "platform", "raceway", "bus_stop", "corridor", "elevator"}
+RAILS = {"rail", "subway", "light_rail", "tram", "narrow_gauge", "monorail"}
+WATERWAYS = {"river", "stream", "canal"}
+
+
+def kinds_of(tags: dict) -> list[str]:
+    """The drawing's answers a mapped feature stands for (builder_art.js NEARS keys, plus "street" for any way people
+    walk or drive on, which gives the street side). Informal lanes are often footways or paths: they count as streets."""
+    out = []
+    hw = tags.get("highway")
+    if hw and hw not in NOT_A_STREET and tags.get("area") != "yes" and tags.get("tunnel") not in ("yes", "building_passage"):
+        out.append("street")
+        if hw in BIG_ROADS:
+            out.append("road")
+    if tags.get("waterway") in WATERWAYS or tags.get("natural") in ("water", "coastline", "bay") or tags.get("water"):
+        out.append("river")
+    if tags.get("railway") in RAILS and tags.get("tunnel") != "yes":
+        out.append("rail")
+    landuse = tags.get("landuse")
+    if landuse == "construction":
+        out.append("site")
+    if landuse == "industrial" or tags.get("man_made") == "works":
+        out.append("factory")
+    if landuse in ("farmland", "meadow", "grass", "orchard") or tags.get("natural") == "grassland":
+        out.append("field")
+    if tags.get("natural") in ("tree", "tree_row", "wood") or landuse == "forest":
+        out.append("trees")
+    return out
+
+
+def build_around_query(lat: float, lon: float, radius_m: int) -> str:
+    a = f"around:{int(radius_m)},{lat:.6f},{lon:.6f}"
+    return (f'[out:json][timeout:{AROUND_TIMEOUT_S}];('
+            f'way({a})["highway"];way({a})["waterway"];way({a})["natural"~"^(water|coastline|bay|tree_row|wood|grassland)$"];'
+            f'relation({a})["natural"="water"];way({a})["railway"];way({a})["landuse"~"^(construction|industrial|farmland|'
+            f'meadow|grass|orchard|forest)$"];way({a})["man_made"="works"];node({a})["natural"="tree"];);out tags geom;')
+
+
+def _lines(el: dict, lat: float, lon: float) -> list:
+    """Each piece of a feature as a list of points in metres around (lat, lon); a tree is one point."""
+    def pts(geom):
+        try:
+            return [to_xy(lat, lon, float(g["lat"]), float(g["lon"])) for g in geom]
+        except (KeyError, TypeError, ValueError):
+            return []
+    if el.get("type") == "node":
+        try:
+            return [[to_xy(lat, lon, float(el["lat"]), float(el["lon"]))]]
+        except (KeyError, TypeError, ValueError):
+            return []
+    if el.get("type") == "relation":
+        return [p for m in el.get("members") or [] if isinstance(m, dict) for p in [pts(m.get("geometry") or [])] if p]
+    p = pts(el.get("geometry") or [])
+    return [p] if p else []
+
+
+def around_features(lat: float, lon: float, radius_m: int = AROUND_RADIUS_M, fetch=None, fetch_fallback=None,
+                    now=None) -> dict:
+    """The streets, water, railways, land uses and trees around a place, in metres east and north of it, each with
+    the drawing's kinds and whether it is an area. No names, no tags, no free text. Never raises."""
+    queried = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    bad = check_input(lat, lon, radius_m)
+    if bad:
+        return not_found("bad_input", queried, {"message": bad})
+    key = ("around", round(lat, 5), round(lon, 5), int(radius_m))
+    hit = _cache.get(key)
+    if hit and time.monotonic() - hit[0] < CACHE_TTL_S:
+        return hit[1]
+    try:
+        q = build_around_query(lat, lon, int(radius_m))
+        elements = (fetch(q) if fetch else fetch_overpass(q, timeout=AROUND_TIMEOUT_S))["elements"]
+        if not isinstance(elements, list):
+            raise ValueError("elements is not a list")
+    except Exception:  # noqa: BLE001  the OSM API's box (60 m), unless a test gave its own fetch
+        try:
+            if fetch is not None and fetch_fallback is None:
+                raise ValueError("no fallback")
+            elements = around_from_osm_api((fetch_fallback or fetch_osm_api)(lat, lon, int(radius_m)))
+        except Exception:  # noqa: BLE001
+            return not_found("unavailable", queried)
+    out = []
+    for el in elements:
+        if not isinstance(el, dict):
+            continue
+        tags = el.get("tags") if isinstance(el.get("tags"), dict) else {}
+        kinds = kinds_of(tags)
+        if not kinds:
+            continue
+        for line in _lines(el, lat, lon):
+            if any(not math.isfinite(v) or abs(v) > 5000 for pt in line for v in pt):
+                continue
+            closed = len(line) > 3 and line[0] == line[-1] and "street" not in kinds
+            out.append({"kinds": kinds, "area": closed,
+                        "points": [[round(x, 2), round(y, 2)] for x, y in (line[:-1] if closed else line)][::max(1, math.ceil(len(line) / AROUND_POINTS))]})
+    result = {"found": True, "features": out[:AROUND_MAX], "trust": "context_only", "source": SOURCE, "queried": queried}
+    _cache[key] = (time.monotonic(), result)
+    return result
+
+
+def around_from_osm_api(data: dict) -> list[dict]:
+    """The OSM API's answer in Overpass's shape for the around query: the tagged ways, trees and water relations that
+    kinds_of knows, with their points as lat/lon."""
+    elements = data.get("elements", []) if isinstance(data, dict) else []
+    nodes = {e["id"]: e for e in elements if isinstance(e, dict) and e.get("type") == "node" and "lat" in e}
+    ways = {e["id"]: e for e in elements if isinstance(e, dict) and e.get("type") == "way"}
+
+    def geometry(way: dict) -> list[dict]:
+        return [{"lat": nodes[n]["lat"], "lon": nodes[n]["lon"]} for n in way.get("nodes", []) if n in nodes]
+    out = [{"type": "node", "lat": n["lat"], "lon": n["lon"], "tags": n["tags"]} for n in nodes.values()
+           if isinstance(n.get("tags"), dict) and kinds_of(n["tags"])]
+    out += [{"type": "way", "tags": w["tags"], "geometry": geometry(w)} for w in ways.values()
+            if isinstance(w.get("tags"), dict) and kinds_of(w["tags"])]
+    for rel in (e for e in elements if isinstance(e, dict) and e.get("type") == "relation"):
+        if isinstance(rel.get("tags"), dict) and kinds_of(rel["tags"]):
+            out.append({"type": "relation", "tags": rel["tags"], "members": [
+                {"geometry": geometry(ways[m["ref"]])} for m in rel.get("members", [])
+                if m.get("type") == "way" and m.get("ref") in ways]})
+    return out

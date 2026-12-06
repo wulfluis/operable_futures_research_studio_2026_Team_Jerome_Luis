@@ -27,7 +27,17 @@ ESCALATORS = {k: v["name"] for k, v in _DATA["escalators"].items()}
 BASIS = {k: v["basis"] for k, v in {**_DATA["locations"], **_DATA["escalators"]}.items()}
 _ESCALATOR_EFFECT = {k: v["effect"] for k, v in _DATA["escalators"].items()}
 NEXT_STEPS = _DATA["next_steps"]
-SUPPORTED_MATERIALS = {"concrete"}  # reinforced concrete only (decision D17)
+ROLE = {k: v["role"] for k, v in _DATA["elements"].items()}  # D164: main carries the building, secondary only itself
+ROLE_NAMES = {k: _DATA["element_roles"][r]["name"] for k, r in ROLE.items()}
+MAIN_MIN = _DATA["element_roles"]["main"]["min_level"]
+SECONDARY_STEP = _DATA["element_roles"]["secondary"]["step"]
+MODES = {k: v["mode"] for k, v in _DATA["patterns"].items()}  # D167: ductile, brittle or unclear
+BRITTLE_ON_MAIN = _DATA["brittle_on_main"]["level"]
+MATERIAL_BANDS = _DATA["material_bands"]  # D166: concrete strict, masonry looser
+CONSEQUENCES = {k: v["name"] for k, v in _DATA["consequence"]["items"].items()}  # D168
+CONSEQUENCE_RAISE = _DATA["consequence"]["raise"]
+THIN_WALL_ELEMENTS = set(_DATA["thin_wall_crack_elements"])
+SUPPORTED_MATERIALS = set(MATERIAL_BANDS)  # concrete (D17); masonry only on walls, given by an engineer (D166)
 
 CONFIDENCE_THRESHOLD = 0.8  # illustrative; fixed here so callers cannot lower it
 MATERIAL_THRESHOLD = 0.8  # illustrative; below it the material counts as unsure
@@ -42,12 +52,23 @@ class Result:
     next_step: str
 
 
-def width_band(width_mm: float) -> str:
-    """Lower bound inclusive: a crack on a boundary goes to the wider band."""
-    for key, upper in zip(BANDS, _BAND_UPPER):
+def width_band(width_mm: float, material: str = "concrete") -> str:
+    """Lower bound inclusive: a crack on a boundary goes to the wider band. The band keys are concrete's; masonry
+    reads the same four bands with its looser edges (D166), so the matrix's level per band stays one table."""
+    edges = MATERIAL_BANDS[material]["bands"] + [None]
+    for key, upper in zip(BANDS, edges):
         if upper is None or width_mm < upper:
             return key
     return BANDS[-1]
+
+
+def band_name(band: str, material: str = "concrete") -> str:
+    if material == "concrete":
+        return BAND_NAMES[band]
+    e = MATERIAL_BANDS[material]["bands"]
+    i = BANDS.index(band)
+    return (f"under {e[0]:g} mm" if i == 0 else f"over {e[-1]:g} mm" if i == len(e) else f"{e[i - 1]:g} to {e[i]:g} mm") \
+        + f" ({material})"
 
 
 def _allowed(pattern: str, element: str) -> bool:
@@ -73,7 +94,7 @@ THIN_WALL = _DATA["thin_wall_crack"]
 def _thin_wall_crack(pattern, element, width_mm, unc, confidence, angle, escalators) -> Result | None:
     """D136: a single crack in a wall, measured with a card, thin and not diagonal: Category 2 (never 1), raised by
     every warning sign. None when any of it is missing: an engineer decides, as before."""
-    if pattern != "none" or element not in ("load_bearing_wall", "infill_wall") or angle is None:
+    if pattern != "none" or element not in THIN_WALL_ELEMENTS or angle is None:
         return None
     if not (_valid(angle) and 0 <= angle < THIN_WALL["max_angle_deg"]):
         return None
@@ -94,13 +115,18 @@ def _thin_wall_crack(pattern, element, width_mm, unc, confidence, angle, escalat
 def assess(pattern: str, element: str, width_mm: float, confidence: float, image_ok: bool, *,
            width_uncertainty_mm: float = 0.0, material: str = "concrete", material_confidence: float = 1.0,
            escalators: tuple[str, ...] = (), location: str = "unknown", exposed_steel: bool = False,
-           wall_angle_deg: float | None = None) -> Result:
+           wall_angle_deg: float | None = None, consequences: tuple[str, ...] = ()) -> Result:
     """Return level, one-sentence reason, engineer-review flag and next step. Any doubt goes to an expert.
     Order: photo usable -> material -> element and pattern -> confidence -> width -> base level -> raises
-    (element, then location on the element, then warning signs). An unknown location counts as an end zone."""
+    (element, then location on the element, then warning signs) -> element first (D164: main at least Category 2;
+    a brittle type on it Category 3, D167) -> consequence (D168). A secondary element goes one step down before the
+    raises (D164). An unknown location counts as an end zone. Spec: spec/features/enrique_rules.md."""
     unknown = [e for e in escalators if e not in ESCALATORS]
     if unknown:
         raise ValueError(f"unknown escalators: {unknown}")
+    bad = [c for c in consequences if c not in CONSEQUENCES]
+    if bad:
+        raise ValueError(f"unknown consequences: {bad}")
     if location not in LOCATIONS:
         raise ValueError(f"unknown location: {location!r}")
     if image_ok is not True:
@@ -113,8 +139,13 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
         return _result("Expert needed", f"Material not supported ({material}): an engineer decides.")
     if element not in ELEMENTS:
         return _result("Expert needed", "Structural element not recognised.")
+    masonry_ok = MATERIAL_BANDS[material]["elements"]
+    if masonry_ok != "all" and element not in masonry_ok:  # D166: masonry is read only on walls
+        return _result("Expert needed", f"A {material} {ELEMENTS[element]} is not read by these rules: an engineer "
+                                        "decides.")
     if pattern not in PATTERNS:
-        thin = _thin_wall_crack(pattern, element, width_mm, width_uncertainty_mm, confidence, wall_angle_deg, escalators)
+        thin = None if material != "concrete" else _thin_wall_crack(pattern, element, width_mm, width_uncertainty_mm,
+                                                                    confidence, wall_angle_deg, escalators)
         return thin or _result("Expert needed", "Crack pattern not recognised.")
     if not _allowed(pattern, element):
         return _result("Expert needed",
@@ -127,9 +158,12 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
         return _result("Expert needed", "Crack width could not be measured.")
 
     upper = width_mm + width_uncertainty_mm  # the safe end of the measurement
-    band = width_band(upper)
+    band = width_band(upper, material)
     rank = LEVELS.index(MATRIX[band][PATTERNS.index(pattern)])
-    raised_by = []
+    raised_by, lowered_by = [], []
+    if ROLE[element] == "secondary" and rank > 0:  # D164: before the raises, so every sign still counts in full
+        rank = max(0, rank + SECONDARY_STEP)
+        lowered_by.append(f"a {ELEMENTS[element]} carries only itself")
     if ELEMENT_RAISE[element]:
         rank += ELEMENT_RAISE[element]
         raised_by.append(f"it is a {ELEMENTS[element]}")
@@ -141,10 +175,25 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
     for e in dict.fromkeys(escalators):  # each sign counts once
         rank = len(LEVELS) - 1 if _ESCALATOR_EFFECT[e] == "Category 3" else rank + 1
         raised_by.append(ESCALATORS[e])
-    level = LEVELS[min(rank, len(LEVELS) - 1)]
+    top = len(LEVELS) - 1
+    rank = min(rank, top)
+    if ROLE[element] == "main" and rank < LEVELS.index(MAIN_MIN):  # D164: the element first
+        rank = LEVELS.index(MAIN_MIN)
+        raised_by.append(f"a {ELEMENTS[element]} carries the building")
+    if ROLE[element] == "main" and MODES[pattern] == "brittle" and rank < LEVELS.index(BRITTLE_ON_MAIN):  # D167
+        rank = LEVELS.index(BRITTLE_ON_MAIN)
+        raised_by.append("it is a brittle type, which can fail without warning")
+    cons = list(dict.fromkeys(consequences))
+    if cons and rank < top:  # D168: once, whatever the number of reasons
+        rank = min(top, rank + CONSEQUENCE_RAISE)
+        raised_by.append(CONSEQUENCES[cons[0]])
+    level = LEVELS[min(rank, top)]
 
     width_text = f"{width_mm:g} mm wide" + (f" (up to {upper:g} mm)" if width_uncertainty_mm else "")
-    reason = f"{PATTERN_NAMES[pattern]} in a {ELEMENTS[element]}, {width_text}, {BAND_NAMES[band]} band: {level}"
+    reason = (f"{PATTERN_NAMES[pattern]} in a {ELEMENTS[element]}, {width_text}, {band_name(band, material)} band: "
+              f"{level}")
+    if lowered_by:
+        reason += f"; one step lower because {', '.join(lowered_by)}"
     reason += f"; raised because {', '.join(raised_by)}." if raised_by else "."
     return _result(level, reason)
 

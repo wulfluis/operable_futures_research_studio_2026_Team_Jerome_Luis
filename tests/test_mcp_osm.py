@@ -208,7 +208,7 @@ def test_the_server_lists_the_tool_and_answers_through_mcp(monkeypatch):
         res = await server.call_tool("building_at", {"lat": LAT, "lon": LON, "radius_m": 30})
         return tools, res
     tools, res = asyncio.run(ask())
-    assert [t.name for t in tools] == ["building_at", "buildings_near", "find_place"]
+    assert [t.name for t in tools] == ["building_at", "buildings_near", "country_at", "around_features", "find_place"]  # country_at: D172; around_features: D181
     assert set(tools[0].input_schema["properties"]) == {"lat", "lon", "radius_m"}
     assert not res.is_error
     answer = json.loads(res.content[0].text)
@@ -337,3 +337,31 @@ def test_find_place_returns_only_the_point():
     assert osm.find_place("a street", fetch=lambda t: [])["reason"] == "no_such_place"
     assert osm.find_place("x")["reason"] == "bad_input"
     assert osm.find_place("a street", fetch=lambda t: 1 / 0)["reason"] == "unavailable"
+
+
+def test_country_at_gives_the_two_letter_code_only():  # D172
+    got = osm.country_at(41.39, 2.19, fetch=lambda lat, lon: {"address": {"country_code": "es", "road": "x"}, "display_name": "y"})
+    assert got["found"] and got["country_code"] == "ES" and "address" not in got and "display_name" not in got
+    assert osm.country_at(0.5, 0.5, fetch=lambda lat, lon: {"address": {}})["reason"] == "no_country"
+    assert osm.country_at(0.6, 0.6, fetch=lambda lat, lon: {"address": {"country_code": "<b>"}})["reason"] == "no_country"
+    assert osm.country_at(float("nan"), 0, fetch=lambda lat, lon: {})["reason"] == "bad_input"
+
+    def down(lat, lon):
+        raise OSError("no network")
+    assert osm.country_at(10.0, 10.0, fetch=down)["reason"] == "unavailable"
+
+
+def test_floors_from_the_roof_the_underground_and_the_parts():  # D174
+    def way(tags, d=0.0001):
+        return {"type": "way", "tags": tags, "geometry": [{"lat": 41.0 - d, "lon": 2.0 - d}, {"lat": 41.0 - d, "lon": 2.0 + d},
+                                                           {"lat": 41.0 + d, "lon": 2.0 + d}, {"lat": 41.0 + d, "lon": 2.0 - d}]}
+    got = osm.buildings_near(41.0, 2.0, 30, fetch=lambda q: {"elements": [
+        way({"building": "yes", "building:levels": "4", "roof:levels": "1", "building:levels:underground": "2"})]})
+    b = got["buildings"][0]
+    assert (b["storeys"], b["underground"]) == (5, 2)
+    got = osm.buildings_near(41.001, 2.001, 30, fetch=lambda q: {"elements": [
+        way({"building": "yes"}, 0.0003), way({"building:part": "yes", "building:levels": "7"}, 0.0001),
+        way({"building:part": "yes", "building:levels": "3"}, 0.00005)]})
+    assert len(got["buildings"]) == 1 and got["buildings"][0]["storeys"] == 7  # the tallest part, the parts not listed
+    q = osm.build_near_query(41.1, 2.2, 30)
+    assert '["building"]' in q and '["building:part"]' in q

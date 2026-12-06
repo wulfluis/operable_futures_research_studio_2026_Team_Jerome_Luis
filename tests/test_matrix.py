@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from triage.matrix import (CONFIDENCE_THRESHOLD, ELEMENTS, ESCALATORS, LEVELS, MATRIX, NEXT_STEPS, PATTERNS, VERSION,
+from triage.matrix import (CONFIDENCE_THRESHOLD, ELEMENTS, ESCALATORS, LEVELS, MATRIX, NEXT_STEPS, PATTERNS, ROLE, VERSION,
                            assess, triage, width_band)
 
 
@@ -62,10 +62,11 @@ def test_boundary_goes_to_wider_band(width, band):
 
 
 def test_upper_bound_of_width_is_used():
-    """0.2 mm measured, +/- 0.2 mm: could be 0.4 mm, so the 0.3 to 1 band applies."""
-    assert triage("flexural", "beam", 0.2, 0.9, True) == "Category 1"
-    result = assess("flexural", "beam", 0.2, 0.9, True, width_uncertainty_mm=0.2)
-    assert result.level == "Category 2" and "up to 0.4 mm" in result.reason
+    """0.2 mm measured, +/- 0.9 mm: could be 1.1 mm, so the 1 to 3 band applies. (D164: a beam is at least
+    Category 2, so the test reads the step from 2 to 3.)"""
+    assert triage("flexural", "beam", 0.2, 0.9, True) == "Category 2"
+    result = assess("flexural", "beam", 0.2, 0.9, True, width_uncertainty_mm=0.9)
+    assert result.level == "Category 3" and "up to 1.1 mm" in result.reason
 
 
 def test_column_raises_one_level():
@@ -103,14 +104,15 @@ def test_unknown_escalator_is_an_error_not_a_guess():
 
 def test_low_is_earned():
     """Category 1 only when image usable, material concrete, confidence at or over threshold, no escalator,
-    not a column, and the matrix says Category 1 for the upper bound of the width."""
+    not a column, and the matrix says Category 1 for the upper bound of the width; D164: only on an element that
+    carries only itself, where the matrix's Category 2 also goes one step down."""
     widths = [0, 0.1, 0.3, 0.5, 1, 2, 3, 10, -1, math.nan]
     confidences = [0, 0.5, CONFIDENCE_THRESHOLD - 0.01, CONFIDENCE_THRESHOLD, 0.95, 1, math.nan]
     for pattern, element, width, conf, ok in itertools.product(PATTERNS + ["unknown"], list(ELEMENTS) + ["roof"],
                                                                 widths, confidences, [True, False]):
         if triage(pattern, element, width, conf, ok) == "Category 1":
-            assert ok and conf >= CONFIDENCE_THRESHOLD and width >= 0 and element != "column"
-            assert MATRIX[width_band(width)][PATTERNS.index(pattern)] == "Category 1"
+            assert ok and conf >= CONFIDENCE_THRESHOLD and width >= 0 and ROLE[element] == "secondary"
+            assert MATRIX[width_band(width)][PATTERNS.index(pattern)] in ("Category 1", "Category 2")
 
 
 @pytest.mark.parametrize("args", [("flexural", "beam", 2, 0.9, True), ("unknown", "beam", 1, 0.9, True),
@@ -155,7 +157,8 @@ def test_unsure_material_goes_to_expert(material_confidence):
 
 
 def test_confident_concrete_reaches_the_matrix():
-    assert triage("surface_map", "slab", 0.1, 0.99, True, material="concrete", material_confidence=0.9) == "Category 1"
+    assert triage("surface_map", "partition_wall", 0.1, 0.99, True, material="concrete",
+                  material_confidence=0.9) == "Category 1"  # D164: Category 1 only on a secondary element
 
 
 def test_bad_photo_is_retake_before_material_check():
@@ -171,7 +174,7 @@ def test_end_zone_raises_cracks_along_bars_and_diagonal_shear():
 
 def test_end_zone_does_not_raise_other_patterns():
     assert triage("flexural", "beam", 0.5, 0.9, True, location="end_zone") == "Category 2"
-    assert triage("surface_map", "slab", 0.1, 0.9, True, location="end_zone") == "Category 1"
+    assert triage("surface_map", "infill_wall", 0.1, 0.9, True, location="end_zone") == "Category 1"  # D164
 
 
 def test_unknown_location_counts_as_end_zone():

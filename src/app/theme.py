@@ -4,6 +4,7 @@ everything (drawn by the browser from noise, no photo), a faint measuring grid, 
 The class names and `--gh-*` variables are kept from GitHub's look (D76) so the pages did not change shape.
 Spec: spec/features/class_demo.md (Look)."""
 
+import json
 import html
 
 FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif'
@@ -20,7 +21,7 @@ TOKENS = {"fg": "#eef1f5", "muted": "#8b95a3", "canvas": "rgba(18, 21, 26, 0.88)
 
 # One colour per answer. Never green: green reads as "safe", which the tool never says (rule 1).
 TONES = {"Retake": "muted", "Expert needed": "done", "Category 1": "info", "Category 2": "attention",
-         "Category 3": "danger", "Crack found": "danger", "No crack found": "muted"}
+         "Category 3": "danger", "Crack found": "done", "No crack found": "muted"}  # D155: a crack without a level is a referral (rule 2), not red
 LEVEL_KINDS = ("info", "accent", "attention", "severe", "danger", "done")
 
 
@@ -33,9 +34,16 @@ def label(text: str, kind: str | None = None) -> str:
     return f'<span class="Label Label--{kind or tone(text)}">{html.escape(text)}</span>'
 
 
+# D155: a sign for each answer, so a level is never told by its colour alone (colour-blind readers, projectors)
+ICONS = {"Category 3": "▲", "Expert needed": "?", "Category 2": "◆", "Category 1": "●", "Retake": "↺",
+         "Crack found": "◌", "No crack found": "○"}
+
+
 def state(text: str, kind: str | None = None) -> str:
-    """A filled pill with a glowing dot: the main answer of a page."""
-    return f'<span class="State State--{kind or tone(text)}">{html.escape(text)}</span>'
+    """A filled pill with the answer's sign: the main answer of a page."""
+    sign = ICONS.get(text)
+    mark = f'<i class="sign" aria-hidden="true">{sign}</i>' if sign else ""
+    return f'<span class="State State--{kind or tone(text)}{"" if sign else " State--dot"}">{mark}{html.escape(text)}</span>'
 
 
 def _vars() -> str:
@@ -129,25 +137,74 @@ html, body {{ background: var(--gh-page); }}
 .stApp .reason {{ color: var(--gh-fg); font-size: 16px; }}
 .stApp .statement {{ margin: 20px 0 6px; }}
 /* labels and state pills: tinted glass, the colour as text; the main answer filled, with a glowing dot */
-.Label {{ display: inline-block; padding: 1px 9px; font-size: 11.5px; font-weight: 600; line-height: 18px;
+.Label {{ display: inline-block; padding: 1px 9px; font-size: 12px; font-weight: 600; line-height: 18px;
           letter-spacing: 0.01em; white-space: nowrap; border: 1px solid; border-radius: 2em; }}
 .State {{ display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 12px; font-size: 15px;
           font-weight: 600; line-height: 20px; border-radius: 2em; white-space: nowrap; border: 1px solid; }}
-.State::before {{ content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+.State--dot::before {{ content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
                   box-shadow: 0 0 10px currentColor; }}
+.State .sign {{ font-style: normal; font-size: 0.95em; line-height: 1; }}
+/* D155: the resident's verdict, one card in the level's colour */
+.stApp .verdict {{ --v: var(--gh-muted); position: relative; margin: 4px 0 14px; padding: 20px 20px 16px; border-radius: 22px;
+    border: 1.5px solid color-mix(in srgb, var(--v) 60%, transparent);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--v) 22%, transparent), color-mix(in srgb, var(--v) 6%, transparent));
+    box-shadow: 0 14px 40px color-mix(in srgb, var(--v) 18%, transparent); animation: verdict-in .45s cubic-bezier(.2, .8, .2, 1); }}
+@keyframes verdict-in {{ from {{ opacity: 0; transform: translateY(10px) scale(.98); }} to {{ opacity: 1; transform: none; }} }}
+.stApp .verdict-top {{ display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }}
+.stApp .verdict-sign {{ display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+    border-radius: 50%; background: var(--v); color: #fff; font-size: 17px; font-weight: 700; line-height: 1; }}
+.stApp .verdict-level {{ font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--v); }}
+.stApp .verdict-head {{ font-size: 30px; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 6px !important;
+    color: var(--gh-fg) !important; }}
+.stApp .verdict-line {{ font-size: 17px !important; line-height: 1.4 !important; margin: 0 0 12px !important; color: var(--gh-fg) !important; }}
+.stApp .verdict-chip {{ display: inline-block; margin: 0 0 12px !important; padding: 5px 14px; border-radius: 999px; font-size: 15px !important;
+    font-weight: 600; color: var(--gh-fg) !important; background: color-mix(in srgb, var(--gh-fg) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gh-fg) 16%, transparent); }}
+.stApp .verdict-confirm {{ font-size: 15px !important; font-weight: 700; color: var(--v) !important; margin: 0 0 10px !important; }}
+.stApp .verdict-why {{ font-size: 13.5px !important; line-height: 1.45 !important; color: var(--gh-muted) !important; margin: 0 0 14px !important; }}
+.stApp .verdict-why b {{ color: var(--gh-fg) !important; }}
+.stApp .verdict-do {{ padding: 14px 16px; border-radius: 16px; background: var(--gh-solid); border: 1px solid var(--gh-border); }}
+.stApp .verdict-do span {{ display: block; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--gh-accent); margin-bottom: 4px; }}
+.stApp .verdict-do p {{ font-size: 17px !important; line-height: 1.4 !important; font-weight: 600; margin: 0 !important; color: var(--gh-fg) !important; }}
+.stApp .verdict-more {{ margin-top: 10px; }}
+.stApp .verdict-more summary {{ cursor: pointer; font-size: 15px; font-weight: 600; color: var(--gh-accent); padding: 6px 2px; }}
+.stApp .verdict-more ul {{ margin: 6px 0 0; padding-left: 20px; }}
+.stApp .verdict-more li {{ font-size: 15px; line-height: 1.45; margin: 0 0 6px; color: var(--gh-fg); }}
+.stApp .verdict-element {{ font-size: 22px !important; font-weight: 800; line-height: 1.2 !important; margin: 0 0 8px !important;
+    color: var(--gh-fg) !important; letter-spacing: -0.01em; }}
+.stApp .verdict-risks {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }}
+.stApp .verdict-risk {{ min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--gh-solid); border: 1px solid var(--gh-border);
+    border-left: 4px solid var(--r, var(--gh-border)); }}
+.stApp .verdict-risk span {{ display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gh-muted); }}
+.stApp .verdict-risk b {{ display: block; font-size: 18px; color: var(--gh-fg); margin: 2px 0; }}
+.stApp .verdict-risk small {{ display: block; font-size: 12px; line-height: 1.35; color: var(--gh-muted); }}
+.stApp .verdict-risk--high {{ --r: #ef4444; }} .stApp .verdict-risk--medium {{ --r: #f59e0b; }}
+.stApp .verdict-risk--low {{ --r: #22d3ee; }} .stApp .verdict-risk--not-known {{ --r: #94a3b8; }}
+.stApp .verdict-type {{ display: flex; gap: 12px; align-items: center; margin: 0 0 12px; color: var(--gh-fg); }}
+.stApp .verdict-type svg {{ flex: none; width: 84px; height: 63px; }}
+.stApp .verdict-type p {{ margin: 0 !important; font-size: 14px !important; line-height: 1.4 !important; color: var(--gh-fg) !important; }}
+.stApp .verdict-type--brittle p {{ color: var(--gh-fg) !important; }}
+@media (max-width: 480px) {{ .stApp .verdict-head {{ font-size: 26px; }} .stApp .verdict-risks {{ grid-template-columns: 1fr; }} }}
 """ + "".join(
     f".Label--{k} {{ color: var(--gh-{k}); border-color: rgba({_hex_rgb(TOKENS[k])}, .45); "
     f"background: rgba({_hex_rgb(TOKENS[k])}, .10); }} "
     f".State--{k} {{ color: var(--gh-{k}); border-color: rgba({_hex_rgb(TOKENS[k])}, .55); "
     f"background: rgba({_hex_rgb(TOKENS[k])}, .14); box-shadow: 0 0 24px rgba({_hex_rgb(TOKENS[k])}, .18); }} "
-    for k in LEVEL_KINDS) + f"""
+    for k in LEVEL_KINDS) + "".join(f".stApp .verdict--{k} {{ --v: var(--gh-{k}); }} " for k in LEVEL_KINDS) + f"""
 .Label--muted {{ color: var(--gh-muted); border-color: var(--gh-border-strong); background: var(--gh-subtle); }}
+/* D161: DEMO and TEST are not levels: a dashed neutral outline, never a level colour; RATED: the engineer's mark */
+.Label--demo {{ color: var(--gh-muted); border: 1px dashed var(--gh-border-strong); background: transparent; }}
+.Label--rated {{ color: var(--gh-accent); border-color: var(--gh-accent); background: transparent; }}
+.wall-empty {{ margin: 14px 0; padding: 28px 24px; border: 1px dashed var(--gh-border-strong); border-radius: 16px; text-align: center; }}
+.wall-empty b {{ display: block; font-size: 20px; color: var(--gh-fg); margin-bottom: 6px; }}
+.wall-empty span {{ color: var(--gh-muted); font-size: 14px; }}
 .State--muted {{ color: var(--gh-fg); border-color: var(--gh-border-strong); background: var(--gh-subtle); }}
 /* boxes: frosted-glass panels with a quiet header row */
 .Box {{ border: 1px solid var(--gh-border); border-radius: 16px; background: var(--gh-canvas); margin: 0 0 16px;
         overflow: hidden; {GLASS} }}
 .Box-header {{ padding: 10px 16px; background: var(--gh-subtle); border-bottom: 1px solid var(--gh-border);
-               font-family: {MONO}; font-size: 11.5px; font-weight: 600; letter-spacing: 0.12em;
+               font-family: {MONO}; font-size: 12px; font-weight: 600; letter-spacing: 0.12em;
                text-transform: uppercase; color: var(--gh-muted); }}
 .Box-body {{ padding: 16px; }}
 .Box-body > p:last-child {{ margin-bottom: 0; }}
@@ -263,6 +320,26 @@ html, body {{ background: {t['page']}; }}
                        box-shadow: 0 2px 8px rgba(40,34,26,.06); }}
 .stApp .tips svg {{ color: {a}; }}
 .stApp .tips b {{ color: {t['fg']}; display: block !important; margin-bottom: 2px; }}
+/* D161: one front door with two ways in; the three steps; the retake pictures */
+.stApp .ph-doors {{ display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; margin: 0 0 16px; }}
+.stApp .door {{ display: block; padding: 14px 16px; border-radius: 18px; border: 1px solid {t['border']}; background: {surf};
+               color: {t['fg']} !important; text-decoration: none !important; min-height: 44px; }}
+.stApp .door b {{ display: block; font-size: 17px; margin-bottom: 3px; }}
+.stApp .door span {{ display: block; font-size: 13px; line-height: 1.35; color: {t['muted']}; }}
+.stApp .door-main {{ background: {a}; border-color: {a}; }}
+.stApp .door-main b, .stApp .door-main span {{ color: {on} !important; }}
+.stApp .ph-steps {{ list-style: none; display: flex; gap: 6px; margin: 4px 0 12px; padding: 0; }}
+.stApp .ph-steps li {{ flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 12px; font-size: 13px;
+                       color: {t['muted']}; border: 1px solid {t['border']}; background: {surf}; margin: 0; }}
+.stApp .ph-steps li b {{ width: 20px; height: 20px; flex: none; border-radius: 50%; display: inline-flex; align-items: center;
+                         justify-content: center; font-size: 11px; border: 1.5px solid currentColor; }}
+.stApp .ph-steps li.ok {{ color: {t['fg']}; }}
+.stApp .ph-steps li.ok b {{ background: {a}; border-color: {a}; color: {on}; }}
+.stApp .ph-steps li.now {{ color: {t['fg']}; border-color: {a}; font-weight: 600; }}
+.stApp .tips-retake {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 4px; }}
+.stApp .tips-retake > span {{ padding: 10px; font-size: 13px; line-height: 1.35; min-width: 0; }}
+.stApp .tips-retake svg {{ width: 100%; height: auto; display: block; margin-bottom: 6px; }}
+@media (max-width: 420px) {{ .stApp .ph-doors {{ grid-template-columns: 1fr; }} .stApp .ph-steps li {{ font-size: 12px; padding: 7px; }} }}
 .stApp .step-n {{ display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: {a}; color: {on} !important;
                   font-size: 12px; font-weight: 700; align-items: center; justify-content: center; margin-right: 6px; }}
 .stApp .note {{ color: {t['muted']}; }}
@@ -420,12 +497,12 @@ LIGHT_CONCRETE = _light_concrete()
 # keep their own colours (Category 3 red, Expert needed violet, Category 2 amber, Category 1 blue), never green.
 VSCODE_DARK = {"fg": "#cccccc", "muted": "#9d9d9d", "canvas": "rgba(31, 31, 31, 0.92)", "solid": "#1f1f1f",
                "subtle": "rgba(255, 255, 255, 0.04)", "border": "#2b2b2b", "border-strong": "#3c3c3c",
-               "accent": "#8fd0ff", "info": "#86c5ff", "attention": "#e5a50a", "severe": "#d18616",
-               "danger": "#f85149", "done": "#b180d7", "tab": "#8fd0ff", "page": "#181818"}
+               "accent": ACCENT_DARK, "info": "#86c5ff", "attention": "#e5a50a", "severe": "#d18616",
+               "danger": "#f85149", "done": "#b180d7", "tab": ACCENT_DARK, "page": "#181818"}
 VSCODE_LIGHT = {"fg": "#3b3b3b", "muted": "#616161", "canvas": "rgba(255, 255, 255, 0.92)", "solid": "#ffffff",
                 "subtle": "rgba(0, 0, 0, 0.03)", "border": "#e5e5e5", "border-strong": "#cecece",
-                "accent": "#2f86c9", "info": "#4aa3f0", "attention": "#bf8803", "severe": "#c2410c",
-                "danger": "#e51400", "done": "#652d90", "tab": "#2f86c9", "page": "#f8f8f8"}
+                "accent": ACCENT_LIGHT, "info": "#4aa3f0", "attention": "#bf8803", "severe": "#c2410c",
+                "danger": "#e51400", "done": "#652d90", "tab": ACCENT_LIGHT, "page": "#f8f8f8"}
 
 
 def _wall_css(t: dict, texture: str, veil: str, button: str, shadow: str) -> str:
@@ -480,7 +557,7 @@ html, body {{ background: {t['page']}; }}
 .stApp .stButton button:hover {{ border-color: {a} !important; }}
 .stApp .st-key-gh-tabs .stButton button {{ background: transparent !important; border: none !important; border-radius: 0 !important; }}
 .stApp .stButton button[kind="primary"]:not(.st-key-gh-tabs *) {{ background: {button} !important; border-color: {button} !important; }}
-.stApp .stButton button[kind="primary"]:not(.st-key-gh-tabs *) p {{ color: {"#0b2233" if button == "#8fd0ff" else "#ffffff"} !important; }}
+.stApp .stButton button[kind="primary"]:not(.st-key-gh-tabs *) p {{ color: {"#04222a" if button == ACCENT_DARK else "#ffffff"} !important; }}
 .stApp .gh-footer {{ color: {t['muted']} !important; border-top-color: {t['border']} !important; }}
 .stApp .sl-alert {{ color: #fff; background: {t['danger']}; border: 1px solid {t['danger']}; border-radius: 12px; }}
 .stApp .sl-alert.cause {{ background: {t['severe']}; border-color: {t['severe']}; }}
@@ -491,7 +568,83 @@ html, body {{ background: {t['page']}; }}
 
 def wall_css() -> str:
     """The engineer wall in light and dark mode (menu, top right), as the phone page; VS Code's colours."""
-    light = _wall_css(VSCODE_LIGHT, LIGHT_CONCRETE, "rgba(248, 248, 248, .35)", "#2f86c9", "0 8px 24px rgba(0, 0, 0, .10)")
-    dark = _wall_css(VSCODE_DARK, CONCRETE, "rgba(24, 24, 24, .25)", "#8fd0ff", "0 12px 32px rgba(0, 0, 0, .45)")
+    light = _wall_css(VSCODE_LIGHT, LIGHT_CONCRETE, "rgba(248, 248, 248, .35)", ACCENT_LIGHT,  # D162: the phone's blue
+                        "0 8px 24px rgba(0, 0, 0, .10)")
+    dark = _wall_css(VSCODE_DARK, CONCRETE, "rgba(24, 24, 24, .25)", ACCENT_DARK, "0 12px 32px rgba(0, 0, 0, .45)")
     return ("<style>" + _scoped(light, 'html:not([data-sl-mode="dark"])') + _scoped(dark, 'html[data-sl-mode="dark"]')
-            + ".stApp .st-key-sl_mode { display: none; }</style>")
+            + ".stApp .st-key-sl_mode { display: none; }" + SUI_WALL + "</style>")
+
+
+# D170: the wall as sui.io's pages: square boxes with thin rules, every section head numbered in a box, in mono
+SUI_WALL = """
+.stApp { counter-reset: slh; }
+.stApp .gh-h { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(127,127,127,.28); }
+.stApp .gh-h::before { counter-increment: slh; content: counter(slh, decimal-leading-zero); flex: none; display: inline-grid;
+  place-items: center; min-width: 30px; height: 30px; border: 1px solid currentColor; font-size: 12px; letter-spacing: .04em; }
+.stApp [class*="st-key-card-"], .stApp [data-testid="stVerticalBlockBorderWrapper"], .stApp [data-testid="stExpander"] details,
+.stApp .wo-row, .stApp .ar-cell, .stApp .ct-card, .stApp .stButton button, .stApp .stDownloadButton button,
+.stApp [data-baseweb="tab"], .stApp [data-testid="stImage"] img, .stApp img.d-photo, .stApp .Label, .stApp .State,
+.stApp [data-testid="stSegmentedControl"] button, .stApp input, .stApp textarea { border-radius: 3px !important; }
+.stApp .stButton button, .stApp .stDownloadButton button { font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: .05em; text-transform: uppercase; font-size: 12.5px; }
+"""
+
+
+# D160: pictures on the engineer's wall come in as they scroll into view, like the reference portfolio's "scroll
+# transition fade" (nachomonereo.com, Cargo): below the screen a picture waits 40 px lower and clear; in view it rises
+# and fades in (transform 1 s, opacity 0.8 s, ease-in-out). What is on screen at load never waits; "reduce motion" turns
+# it off; a picture once shown stays shown when the wall refreshes (it is remembered by its own key).
+REVEAL_CSS = """
+.sl-rail { position: fixed; right: 16px; top: 22vh; height: 56vh; width: 0; border-left: 2px dotted rgba(160,170,184,.5);
+  z-index: 60; pointer-events: none; }
+.sl-rail i { position: absolute; left: -8px; top: 0; width: 14px; height: 14px; background: #eef1f5;
+  transform: translateY(-50%); transition: top .12s linear; }
+html:not([data-sl-mode="dark"]) .sl-rail { border-left-color: rgba(40,48,58,.35); }
+html:not([data-sl-mode="dark"]) .sl-rail i { background: #14181d; }
+@media (max-width: 640px) { .sl-rail { right: 6px; } }
+.sl-rv { transition: transform 1s ease-in-out, opacity .8s ease-in-out; }
+.sl-rv.sl-below { opacity: 0; transform: translateY(40px); }
+@media (prefers-reduced-motion: reduce) { .sl-rv, .sl-rv.sl-below { transition: none; opacity: 1; transform: none; } }
+"""
+REVEAL_SELECTORS = ('.st-key-gh-cards [class*="st-key-card-"]', ".wo-row", "img.d-photo", ".sl-crack",
+                    '.st-key-sl-window [data-testid="stElementContainer"]',
+                    '.st-key-sl-window [data-testid="stExpander"]')
+REVEAL_JS = """
+export default function () {
+  if (window.__slReveal) return;
+  window.__slReveal = true;
+  // D170: a dotted rail at the right with a square that follows the scroll, as on sui.io
+  const rail = document.createElement('div'); rail.className = 'sl-rail'; rail.setAttribute('aria-hidden', 'true');
+  rail.innerHTML = '<i></i>'; document.body.appendChild(rail);
+  const dot = rail.firstChild;
+  const follow = (e) => {
+    const t = e && e.target && e.target.scrollHeight ? e.target : (document.querySelector('[data-testid="stMain"]') || document.scrollingElement);
+    if (!t || t.scrollHeight <= t.clientHeight + 4) return;
+    dot.style.top = Math.round(100 * t.scrollTop / (t.scrollHeight - t.clientHeight)) + '%';
+  };
+  document.addEventListener('scroll', follow, true); follow();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const SEL = __SEL__, seen = new Set();
+  const keyOf = (el) => {
+    const k = [...el.classList].find((c) => c.indexOf('st-key-') === 0);
+    if (k) return k;
+    const img = el.tagName === 'IMG' ? el : el.querySelector('img');
+    if (img && img.src) return 'img:' + img.src.length + ':' + img.src.slice(-48);
+    return 'txt:' + (el.textContent || '').trim().slice(0, 80);
+  };
+  const io = new IntersectionObserver((list) => list.forEach((en) => {
+    if (!en.isIntersecting) return;
+    en.target.classList.remove('sl-below'); seen.add(en.target.__slKey); io.unobserve(en.target);
+  }), {rootMargin: '0px 0px -8% 0px', threshold: 0.05});
+  const scan = () => document.querySelectorAll(SEL).forEach((el) => {
+    if (el.__slKey) return;
+    el.__slKey = keyOf(el); el.classList.add('sl-rv');
+    if (seen.has(el.__slKey)) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight * 0.92 && r.bottom > 0) { seen.add(el.__slKey); return; }  // on screen at load
+    el.classList.add('sl-below'); io.observe(el);
+  });
+  scan();
+  new MutationObserver(scan).observe(document.body, {childList: true, subtree: true});
+}
+""".replace("__SEL__", json.dumps(", ".join(REVEAL_SELECTORS)))

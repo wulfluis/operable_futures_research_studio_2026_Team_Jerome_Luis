@@ -36,6 +36,18 @@ def buildings_near(lat: float, lon: float, radius_m: int = 50) -> dict:
 
 
 @server.tool()
+def country_at(lat: float, lon: float) -> dict:
+    """The country of a place, as its two-letter ISO code only (D172)."""
+    return osm.country_at(lat, lon)
+
+
+@server.tool()
+def around_features(lat: float, lon: float, radius_m: int = osm.AROUND_RADIUS_M) -> dict:
+    """Streets, water, railways, land uses and trees around a place, in metres from it, as kinds only (D181)."""
+    return osm.around_features(lat, lon, radius_m)
+
+
+@server.tool()
 def find_place(text: str) -> dict:
     """The latitude and longitude of a typed address. The text is not kept and not returned."""
     return osm.find_place(text)

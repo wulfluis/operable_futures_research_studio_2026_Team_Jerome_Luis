@@ -32,7 +32,9 @@ from quality import scene as scene_mod
 from segmentation.decide import CRACK, LOW_THRESHOLD, NO_CRACK, PIXEL_THRESHOLD, UNSURE, Decision, decide
 from segmentation.predict import draw_overlay, probability, working_image
 from triage.element_rule import ElementAnswer
-from triage.matrix import BAND_NAMES, ELEMENTS, PATTERN_NAMES, Result as LevelResult, assess, width_band
+from triage.matrix import (BAND_NAMES, ELEMENTS, MODES, PATTERN_NAMES, ROLE, ROLE_NAMES, Result as LevelResult, assess,
+                           width_band)
+from triage.two_risks import risks
 from triage.pattern_rules import PatternSuggestion, suggest
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -491,7 +493,9 @@ def steel_first(result: MeasuredResult, wall: Wall | None = None) -> LevelResult
                      "pattern_name": PATTERN_NAMES.get("spalling_exposed_bar"), "pattern_suggested": None,
                      "confidence": None, "level": level.level, "reason": level.reason,
                      "why": "SAM 3.1 sees possible exposed steel on the close-up.",
-                     "engineer_review": level.engineer_review, "next_step": level.next_step, "steel_first": True}
+                     "engineer_review": level.engineer_review, "next_step": level.next_step, "steel_first": True,
+                     "risks": risks(level.level, "spalling_exposed_bar", None,
+                                    (result.answers or {}).get("building"))}  # D165
     if wall is not None and result.wall_number is not None:
         wall.update(result.wall_number, result.to_dict())
     return level
@@ -1027,7 +1031,7 @@ def crack_from_link(result: MeasuredResult, photo: Image.Image) -> None:
     d = ImageDraw.Draw(img)
     lw = max(3, img.width // 160)
     for b in (branches or [main]):
-        d.line([tuple(p) for p in b], fill=(214, 39, 40), width=lw)
+        d.line([tuple(p) for p in b], fill=(255, 45, 149), width=lw)
     new.overlay = img
     result.on_element = new
 
@@ -1315,7 +1319,7 @@ def whole_element(result: MeasuredResult, photo: Image.Image, rgb: np.ndarray, p
     for poly in steel_px:
         d.polygon([tuple(q) for q in poly], outline=(239, 68, 68), width=lw)
     for b in nets:
-        d.line([tuple(q) for q in b], fill=(214, 39, 40), width=lw)
+        d.line([tuple(q) for q in b], fill=(255, 45, 149), width=lw)
     on.overlay = img
     s = rgb.shape[1] / w  # the parts view: the same cracks and spalled areas
     pv = preview(rgb, p.things, [b * s for b in nets], p.on)
@@ -1371,9 +1375,11 @@ def level_for(result: MeasuredResult, element: str | None, position: str, patter
     signs = (("rust_stain",) if rust_stain else ()) + (
         ("growing",) if (result.growth or {}).get("grown") is True else ())  # D103: grown beyond the error ([46], D23)
     signs += tuple(s for s in answer_signs(result.answers) if s not in signs)  # D120: the resident's answers
+    from triage.consequence import consequences
     out = assess(pattern or "none", element or "unknown", c["width_mm"] if c else float("nan"), conf,
                  result.statement != "Retake", width_uncertainty_mm=c["width_uncertainty_mm"] if c else 0.0,
                  escalators=signs, location=POSITIONS[position],
+                 consequences=consequences((result.answers or {}).get("building")),  # D168: the drawing only
                  exposed_steel=steel_seen(result),  # D112: steel on either photo is Category 3
                  wall_angle_deg=wall_angle_deg if result.measured else None)  # D136: only measured with a card
     if estimated and out.level == "Category 1":  # rule 3: Category 1 is earned, never from an assumed door height
@@ -1464,7 +1470,11 @@ def auto_triage(result: MeasuredResult, wall: Wall | None = None) -> LevelResult
                      "pattern_suggested": s.pattern if s is not None else None,
                      "confidence": round(conf, 3), "level": level.level, "reason": level.reason,
                      "why": " ".join(w for w in why if w), "engineer_review": level.engineer_review,
-                     "next_step": level.next_step}
+                     "next_step": level.next_step,
+                     "role": ROLE.get(element) if element else None,  # D164: main or secondary
+                     "role_name": ROLE_NAMES.get(element) if element else None,
+                     "mode": MODES.get(pattern) if pattern else None,  # D167
+                     "risks": risks(level.level, pattern, element, (result.answers or {}).get("building"))}  # D165
     if wall is not None and result.wall_number is not None:
         wall.update(result.wall_number, result.to_dict())
     return level

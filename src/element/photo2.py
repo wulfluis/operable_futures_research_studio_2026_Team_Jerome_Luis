@@ -19,7 +19,7 @@ MAX_POINTS = 120
 MAX_NETWORK_POINTS = 600  # all branches together, for the 3D model
 MIN_BRANCH_SHARE = 0.03  # branches shorter than this share of the photo's long side are left out (illustrative)
 WHOLE_PHOTO = "the whole photo (the element assumed to fill it)"
-RED = np.array([214, 39, 40], dtype=float)
+RED = np.array([255, 45, 149], dtype=float)  # D161: magenta, not the Category 3 red
 
 
 @dataclass

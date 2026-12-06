@@ -216,3 +216,9 @@ What we saw in the sample sheets: PHI-Net mixes real buildings, close-ups and la
 | Apple DMS | [90][91] | Medium for the material model: Concrete, Brickwork, Paint/plaster/enamel classes, everyday scenes | Apple's own terms (to read); splits on Hugging Face | Candidate for the material model, after the licence |
 | Roboflow element sets | [83][84][85] | Unknown: not read (HTTP 403) | To check by hand | Possible element and slab labels |
 
+
+## Checked 3 Dec 2026: for the short path (D172)
+- UN DESA, Household Size and Composition 2022 [132]: used. Average household size per country, the latest survey, to estimate the people from the homes; national averages, not informal neighbourhoods (an informal settlement may hold more people per home: the estimate is an estimate).
+- Esri World Imagery [133]: used for the photo from above on the phone, not kept. Google's satellite view when a key is set.
+- Wikimedia Commons and Openverse, searched for photos of building kinds and frames: not used yet. The results were English houses, stations and frescoes, none fit for a resident in an informal neighbourhood; the slots wait for licensed or team photos (`src/app/photos/credits.json`).
+- Wikimedia Commons, categories Construction in Nepal and Peru, Brick houses, Concrete buildings, Stone houses, Steel frame buildings, Shacks, Adobe buildings (3 Dec, D174): eight photos used for "What carries it?" [134] to [141]; checked and not used: "HK Lei Yue Mun Village Stone Houses 3" (titled stone, shown for concrete walls would mislead).

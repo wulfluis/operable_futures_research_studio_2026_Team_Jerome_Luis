@@ -17,7 +17,7 @@ MAP_MIN_LOOPS = 2
 MAP_MAX_COHERENCE = 0.35
 MAP_MIN_BRANCH_RATIO = 1.8
 AXIS_TO_VERTICAL_DEG = {"column": 0.0, "beam": 90.0}  # walls and slabs have no axis
-WALLS = {"load_bearing_wall", "infill_wall"}
+WALLS = {"load_bearing_wall", "infill_wall", "partition_wall"}  # partition wall: D164
 
 
 @dataclass(frozen=True)

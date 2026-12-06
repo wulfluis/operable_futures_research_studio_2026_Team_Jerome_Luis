@@ -21,7 +21,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
-from app.theme import FONT, MODE_JS, MONO, THEME_CSS, label, phone_css, scan_frame, state, wall_css  # dark concrete look (D82)
+from app.theme import FONT, MODE_JS, MONO, REVEAL_CSS, THEME_CSS, label, phone_css, scan_frame, state, wall_css  # dark concrete look (D82)
 from app.logo import LOGO_CSS, logo_title
 from app.viewer3d import HEIGHT as VIEW_HEIGHT, viewer_html
 from app import crack_view  # the crack to explore: zoom, drag, loupe (D83)
@@ -81,6 +81,28 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
 .stApp .st-key-gh-tab-Expert-needed .stButton button p::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: #b180d7; box-shadow: 0 0 8px #b180d7; vertical-align: 1px; }
 .stApp .st-key-gh-tab-Category-2 .stButton button p::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: #e5a50a; box-shadow: 0 0 8px #e5a50a; vertical-align: 1px; }
 .stApp .st-key-gh-tab-Category-1 .stButton button p::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: #86c5ff; box-shadow: 0 0 8px #86c5ff; vertical-align: 1px; }
+/* D155: the status strip, the technical line, larger tabs with each level's sign */
+.stApp .kpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
+.stApp .kpi-cell { position: relative; padding: 14px 16px 12px; border-radius: 14px; background: var(--gh-canvas);
+    border: 1px solid var(--gh-border); overflow: hidden; }
+.stApp .kpi-cell::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--k, var(--gh-border-strong)); }
+.stApp .kpi-cell b { display: block; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 32px; font-weight: 700;
+    line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--k, var(--gh-fg)); }
+.stApp .kpi-cell span { display: block; font-size: 14px; font-weight: 600; color: var(--gh-fg); margin-top: 6px; }
+.stApp .kpi-cell small { display: block; font-size: 12px; color: var(--gh-muted); margin-top: 2px; }
+@media (max-width: 900px) { .stApp .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stApp .wo-tech { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 8px; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.stApp .wo-tech span { padding: 2px 8px; border-radius: 6px; background: var(--gh-subtle); border: 1px solid var(--gh-border); color: var(--gh-fg); }
+.stApp .wo-tech sub { font-size: 0.75em; }
+.stApp .st-key-gh-tabs .stButton button p { font-size: 17px !important; }
+.stApp .st-key-gh-tabs button code { font-size: 14px !important; min-width: 28px !important; line-height: 24px !important; }
+.stApp [class*="st-key-gh-tab-"] .stButton button p::before { width: auto !important; height: auto !important; border-radius: 0 !important;
+    background: none !important; box-shadow: none !important; font-size: 15px; vertical-align: 0 !important; }
+.stApp .st-key-gh-tab-Category-3 .stButton button p::before { content: "▲" !important; color: #f85149; }
+.stApp .st-key-gh-tab-Expert-needed .stButton button p::before { content: "?" !important; color: #b180d7; font-weight: 800; }
+.stApp .st-key-gh-tab-Category-2 .stButton button p::before { content: "◆" !important; color: #e5a50a; }
+.stApp .st-key-gh-tab-Category-1 .stButton button p::before { content: "●" !important; color: #86c5ff; }
 .stApp .map-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: -4px 0 10px; font-size: 13px; color: var(--gh-muted); }
 .stApp .map-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .stApp .map-legend i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; display: inline-block; }
@@ -167,6 +189,20 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
 .stApp .st-key-sl-close { position: sticky; top: 0; z-index: 3; align-self: flex-end; margin-bottom: -40px; }
 .stApp .st-key-sl-close button { min-height: 32px; padding: 0 10px; }
 .stApp .st-key-sl-window .d-title { margin-top: 0; padding-right: 48px; }
+/* D171: the case fills the laptop's screen, on black: the crack large on the left (zoom and drag it there), the
+   analysis on the right, each scrolling on its own */
+@media (min-width: 801px) {
+  .stApp .st-key-sl-overlay { padding: 0; background: #000; backdrop-filter: none; -webkit-backdrop-filter: none;
+      align-items: stretch; justify-content: stretch; }
+  .stApp .st-key-sl-stage { width: 100%; height: 100vh; gap: 0 !important; align-items: stretch !important; }
+  .stApp .st-key-sl-stage > [data-testid="stElementContainer"] { flex: 0 0 62%; height: 100vh; overflow: hidden; }
+  .stApp .st-key-sl-stage > [data-testid="stElementContainer"] > div,
+  .stApp .st-key-sl-stage > [data-testid="stElementContainer"] iframe { height: 100vh !important; border-radius: 0 !important; }
+  .stApp .st-key-sl-stage .sl-crack { height: 100vh; border-radius: 0; border: 0; box-shadow: none; display: flex; flex-direction: column; background: #000; }
+  .stApp .st-key-sl-stage .sl-crack img { flex: 1; max-height: none; min-height: 0; }
+  .stApp .st-key-sl-window { flex: 1 1 38%; height: 100vh; max-height: 100vh; border-radius: 0; border: 0;
+      border-left: 1px solid rgba(255, 255, 255, 0.12); background: #000; padding: 18px 34px 48px; box-shadow: none; }
+}
 @media (max-width: 800px) {
   .stApp .st-key-sl-overlay { align-items: flex-start; overflow-y: auto; padding: 16px; }
   .stApp .st-key-sl-stage { flex-direction: column !important; }
@@ -308,6 +344,13 @@ TIP_SKETCHES = {
 
 
 @st.cache_resource
+def _reveal():
+    """D160: the wall's pictures rise and fade in as they scroll into view (theme.REVEAL_JS)."""
+    import streamlit.components.v2 as components_v2
+    from app.theme import REVEAL_JS
+    return components_v2.component("sl_reveal", js=REVEAL_JS, isolate_styles=False)
+
+
 def _mode_watcher():
     import streamlit.components.v2 as components_v2
     return components_v2.component("sl_mode_watch", js=MODE_JS, isolate_styles=False)
@@ -334,7 +377,37 @@ def building_case(entry) -> None:
     from app import building_view
     _case(building_view.stamp())(key=f"sl_case_{entry.number}",
                                  data={"view": True, "b": b, "crack": building_view.crack_words(entry.stats),
-                                       "demo": _demo_words(entry) or None})
+                                       "demo": _demo_words(entry) or None, "worse": building_view.worse_side(b),
+                                       "code": building_view.code_note(b)})
+
+
+def case_tabs(entry, number: int) -> None:
+    """D161: one case in four tabs instead of one long column: the building (when drawn), the crack, the engineer's
+    own reading, the 3D model. The order is Enrique's: context first, then the crack, then his judgement."""
+    mine = "Your reading ✓" if _rated(entry) else "Your reading"
+    names = (["Building"] if getattr(entry, "building", None) else []) + ["Crack", mine, "3D"]
+    tabs = dict(zip(names, st.tabs(names)))
+    if "Building" in tabs:
+        with tabs["Building"]:
+            building_case(entry)
+    with tabs["Crack"]:
+        from app.engineer_reading import app_side_html
+        from triage.crack_types import gallery_html
+        st.markdown(app_side_html(entry), unsafe_allow_html=True)  # D164, D165, D167: the element first
+        knock_sound(entry)
+        st.markdown(_window_html(entry), unsafe_allow_html=True)
+        with st.expander("Crack types and how they fail"):  # D167, this case's type first
+            st.markdown(gallery_html((entry.stats.get("triage") or {}).get("pattern")), unsafe_allow_html=True)
+    with tabs[mine]:
+        reading_form(entry)
+    with tabs["3D"]:
+        model_3d(number, entry.stats)
+
+
+def reading_form(entry) -> None:
+    """The engineer's own reading in Enrique's order, beside the app's level (D158)."""
+    from app import engineer_reading
+    engineer_reading.form(entry, (entry.stats.get("triage") or {}).get("level") or entry.statement)
 
 
 def knock_sound(entry) -> None:
@@ -402,11 +475,17 @@ def phone_page(header: bool = True) -> None:
     if header:
         st.markdown(phone_css(), unsafe_allow_html=True)
         _mode_watcher()(key="sl_mode")  # light or dark, as chosen in the menu (top right) or by the phone
+        st.markdown(f"<style>{REVEAL_CSS}</style>", unsafe_allow_html=True)  # D170: the scroll rail on the phone too
+        _reveal()(key="sl_reveal")
         st.markdown(f'<div class="gh-header">{logo_title()}</div>', unsafe_allow_html=True)
     with st.container(key="ph-intro"):
         st.markdown('<p class="lead">Photograph a crack.<br>See it measured.</p>'
                     '<p class="lead-sub">Free, about a minute. An engineer looks at anything serious.</p>'
-                    '<div class="tips">'
+                    + ('<div class="ph-doors"><a class="door door-main" href="?build" target="_self"><b>Show your building '
+                       'first</b><span>About 3 minutes of tapping drawings. The engineer understands much more.</span></a>'
+                       '<a class="door" href="#ph-photo-start"><b>Just the photo</b><span>Straight to the crack.</span>'
+                       '</a></div>' if header else '')
+                    + '<div class="tips" id="ph-photo-start">'
                     f'<span>{TIP_SKETCHES["close"]}<span><b><span class="step-n">1</span>Close</b>within 1 m, the wall '
                     'fills the photo</span></span>'
                     f'<span>{TIP_SKETCHES["card"]}<span><b><span class="step-n">2</span>Card</b>a bank or credit card '
@@ -449,9 +528,15 @@ def phone_page(header: bool = True) -> None:
     if key not in done:  # analyse each upload once, even when the page reruns
         model, device, gpu, wall, _, scene_model, _ = shared()
         try:
-            with st.spinner("Looking at the photo..."):
+            from app import loading
+            wait = st.empty()  # D161: the resident's photo and the app's steps, not a bare spinner
+            wait.markdown(loading.panel(loading.photo_steps(card_placed), loading.thumb(upload.getvalue())),
+                          unsafe_allow_html=True)
+            try:
                 done[key] = analyse(upload.getvalue(), consent, share, wall, model, device, gpu,
                                     scene_model, card_placed, previous=previous, share_location=share_location)
+            finally:
+                wait.empty()
         except (ConsentMissing, PhotoRejected) as e:
             st.error(str(e))
             return
@@ -468,7 +553,9 @@ def phone_page(header: bool = True) -> None:
     if drawn and not getattr(result, "from_drawing", False):  # what the drawing says is not asked again
         from app.place import valid
         result.from_drawing = True
-        result.answers.update(builder.answers(drawn))
+        from_drawing = builder.answers(drawn)
+        result.drawn_keys = sorted(k for k in from_drawing if k != "building")  # D169: not asked again
+        result.answers.update(from_drawing)
         if share_location and not result.place and valid(drawn.get("lat"), drawn.get("lon")):
             result.place = {"lat": round(float(drawn["lat"]), 6), "lon": round(float(drawn["lon"]), 6),
                             "source": drawn.get("from") or "phone", "accuracy_m": drawn.get("accuracy_m")}
@@ -477,16 +564,29 @@ def phone_page(header: bool = True) -> None:
     if share_location:
         blocks.where(result, upload_key, wall)  # the photo's place, or the phone's, for the engineer's map
     blocks.steel_alert(result)  # D115: exposed steel first
-    with st.container(key="ph-result"):
-        st.markdown(f'<p class="statement">{state(result.statement)}</p>', unsafe_allow_html=True)
-        st.markdown(f'<p class="reason">{result.reason}</p>', unsafe_allow_html=True)
-        if result.triage:
-            level_block(result)
+    if result.statement in (CRACK, UNSURE):  # D157: the measuring moment, over the resident's own photo
+        from app import measure_reveal
+        shown = st.session_state.setdefault("reveal", {})
+        if upload_key not in shown:
+            data = measure_reveal.from_result(result)
+            shown[upload_key] = None if data is None else measure_reveal.page_html(data)
+        if shown[upload_key]:
+            components.html(shown[upload_key], height=measure_reveal.HEIGHT)
+    st.markdown(step_strip(result), unsafe_allow_html=True)  # D161: where the resident is, in three steps
+    with st.container(key="ph-result"):  # D155: one verdict in plain words; the numbers fold away below
+        st.markdown(verdict_card(result), unsafe_allow_html=True)
+        if result.statement == "Retake":  # D161: what a good photo looks like, in pictures
+            st.markdown('<div class="tips tips-retake">' + "".join(
+                f'<span>{TIP_SKETCHES[k]}<span><b>{t}</b>{w}</span></span>' for k, t, w in RETAKE_TIPS) + '</div>',
+                unsafe_allow_html=True)
         if result.growth:  # D99: since the last visit, beyond the error only
             st.markdown(f'<p class="reason"><b>Since the last visit:</b> {result.growth["reason"]}</p>',
                         unsafe_allow_html=True)
-        if result.statement in (CRACK, UNSURE):
-            blocks.todo(result)  # D121: what to do now
+        if result.triage or result.statement in (CRACK, UNSURE):
+            with st.expander("Details for the engineer"):  # the rule's full wording and the next step
+                if result.triage:
+                    level_block(result)
+                st.markdown(f'<p class="note">{result.reason}</p>', unsafe_allow_html=True)
     if result.photo is None or result.statement not in (CRACK, UNSURE):
         st.image(result.overlay, width="stretch")
     else:
@@ -500,6 +600,42 @@ def phone_page(header: bool = True) -> None:
         measurement_block(result, upload.name)
     blocks.how_sure()  # D120
     st.markdown(f'<p class="note">{NOT_A_SAFETY_CHECK}</p>', unsafe_allow_html=True)
+
+
+RETAKE_TIPS = (("close", "Closer", "within 1 m, the crack in the middle"),
+               ("card", "A card beside it", "flat, its number covered"),
+               ("wall", "Only the wall", "no sky, window or people; no blur"))
+
+
+def step_strip(result) -> str:
+    """D161: the three steps of the photo page, done, now or still to come."""
+    crack = result.statement in (CRACK, UNSURE)
+    answered = bool(getattr(result, "answers", None))
+    element = getattr(result, "element", None) is not None or bool(result.triage)
+    steps = [("Crack photo", True), ("Questions", answered or element), ("Whole element", element)]
+    if not crack:
+        steps = steps[:1]
+    now = next((i for i, (_, ok) in enumerate(steps) if not ok), None)
+    cells = "".join(f'<li class="{"ok" if ok else "now" if i == now else ""}"><b>{"✓" if ok else i + 1}</b>{t}</li>'
+                    for i, (t, ok) in enumerate(steps))
+    return f'<ol class="ph-steps" aria-label="Steps">{cells}</ol>'
+
+
+def verdict_card(result) -> str:
+    """D155: the resident's answer as one card (src/app/verdict.py): the level once given, else the statement."""
+    from app.core import told
+    from app.verdict import card_html
+    t = result.triage or {}
+    c = result.crack
+    width, estimated = None, False
+    if result.measured and c is not None and c.found:
+        width = c.width_max_mm
+    elif ((result.scale_estimate or {}).get("crack") or {}).get("width_max_mm") is not None:  # D116: from a door
+        width, estimated = result.scale_estimate["crack"]["width_max_mm"], True
+    reason = t.get("reason") or result.reason
+    return card_html(result.statement, t.get("level"), reason, told(result), width, estimated,
+                     element_name=t.get("element_name"), role=t.get("role"), pattern=t.get("pattern"),
+                     risks=t.get("risks"))  # D164, D165, D167
 
 
 def classification_block(result, key: str) -> None:
@@ -517,9 +653,16 @@ def classification_block(result, key: str) -> None:
         if second is not None and seen.get(key) != second.file_id:
             try:
                 sam = parts_model()
-                with st.spinner("Looking at the element..." + (" SAM 3.1 adds about 10 s." if sam else "")):
+                from app import loading
+                wait = st.empty()  # D161
+                wait.markdown(loading.panel(loading.ELEMENT_STEPS, loading.thumb(second.getvalue()),
+                                            "About half a minute" + (", SAM 3.1 adds about 10 s." if sam else ".")),
+                              unsafe_allow_html=True)
+                try:
                     analyse_element(second.getvalue(), result, wall, element_model, device, gpu, scene_model,
                                     crack_model=shared()[0], spalling_model=shared()[6], parts_model=sam)
+                finally:
+                    wait.empty()
                 seen[key] = second.file_id
                 st.rerun()  # the level, the advice and the viewer at the top follow photo 2
             except PhotoRejected as e:
@@ -536,7 +679,7 @@ def classification_block(result, key: str) -> None:
         if result.parts is not None:
             cells.append(_cell("Lies on", *parts_words(result.parts)))
         if result.on_element is not None and result.on_element.overlay is not None:
-            st.image(result.on_element.overlay, caption="Photo 2: the element the crack lies on in light blue, the crack in red", width="stretch")
+            st.image(result.on_element.overlay, caption="Photo 2: the element the crack lies on in light blue, the crack in magenta", width="stretch")
         st.markdown('<div class="m-grid">' + "".join(cells) + "</div>", unsafe_allow_html=True)
         if result.triage is None:
             level_block(result)  # the level itself stands at the top of the page once given (D121)
@@ -729,6 +872,11 @@ def wall_grid() -> None:
     groups = {e.number: risk_group(e.stats) for e in shown}  # by risk, not by what the model saw (D78)
     entries = [e for e in shown if groups[e.number] is not None]
     counts = {s: sum(groups[e.number] == s for e in entries) for s in RISK_TABS}
+    st.markdown(status_strip(entries, groups), unsafe_allow_html=True)  # D155
+    if not entries:  # D161: a calm panel, not a bare page
+        st.markdown('<div class="wall-empty"><b>No cases yet</b><span>Shared photos appear here by themselves, the most '
+                    'urgent first. Open the phone page to send one, or start the simulated residents.</span></div>',
+                    unsafe_allow_html=True)
     if "opened" not in st.session_state:  # coming back from a result's page: reopen its collection
         back = st.query_params.get("open")
         st.session_state["opened"] = back if back in RISK_TABS else None
@@ -759,6 +907,57 @@ def wall_grid() -> None:
         cards(mine)
 
 
+def _rated(e) -> bool:
+    """D161: the engineer has saved a reading of this photo (engineer_reading, D158)."""
+    from app import engineer_reading
+    rated = st.session_state.get("_rated_now")
+    if rated is None or rated[0] != engineer_reading.stamp():
+        rated = (engineer_reading.stamp(), set(engineer_reading.latest()))
+        st.session_state["_rated_now"] = rated
+    return engineer_reading.case_id(e.thumb) in rated[1]
+
+
+def status_strip(entries: list, groups: dict) -> str:
+    """D155: the wall's numbers at a glance: open cases, waiting for an engineer, over the time limit, exposed steel,
+    measured in mm. Counts only: no level is changed."""
+    import time
+    now = time.time()
+    review = [e for e in entries if groups[e.number] in ("Category 3", "Expert needed")]
+    over = sum(age_band(age_days(e.stats, now), groups[e.number]) == "overdue" for e in entries)
+    steel = sum(bool((e.stats.get("exposed_steel") or {}).get("seen")
+                     or (e.stats.get("exposed_steel_on_element_photo") or {}).get("seen")) for e in entries)
+    measured = sum(bool(e.stats.get("measured")) for e in entries)
+    cells = (("Open cases", len(entries), "on the four tabs", ""),
+             ("Engineer review", len(review), "Category 3 and Expert needed", "#f85149" if review else ""),
+             ("Over the limit", over, "past the waiting or recheck time", "#e5a50a" if over else ""),
+             ("Exposed steel", steel, "Category 3 by rule (D112)", "#f85149" if steel else ""),
+             ("Measured in mm", measured, f"of {len(entries)} with a bank card", ""),
+             ("Rated by you", sum(_rated(e) for e in entries), f"of {len(entries)}: the two risks (D158)", ""))
+    return '<div class="kpi">' + "".join(
+        '<div class="kpi-cell"' + (' style="--k:' + c + '"' if c else "") + f'><b>{n}</b><span>{name}</span><small>{sub}</small></div>'
+        for name, n, sub, c in cells) + "</div>"
+
+
+def tech_line(d: dict) -> str:
+    """D155: the case's numbers for the engineer, in one monospace line; '—' where a value is not known."""
+    c, t = d.get("crack") or {}, d.get("triage") or {}
+    card, conf = d.get("card") or {}, d.get("confidence")
+    sh = (c.get("shape") if c.get("found") else None) or d.get("shape_in_pixels") or {}
+    f = lambda v, fmt: "—" if v is None else format(v, fmt)  # noqa: E731
+    if d.get("measured") and c.get("width_max_mm") is not None:
+        w = f'w<sub>max</sub> {c["width_max_mm"]:.2f} ± {f(c.get("width_uncertainty_mm"), ".2f")} mm'
+        rest = [f'w<sub>med</sub> {f(c.get("width_median_mm"), ".2f")} mm', f'L {f(c.get("length_main_mm"), ".0f")} mm']
+    elif ((d.get("scale_estimate") or {}).get("crack") or {}).get("width_max_mm") is not None:
+        e = d["scale_estimate"]["crack"]
+        w, rest = f'w<sub>max</sub> ≈ {e["width_max_mm"]:.2f} ± {f(e.get("uncertainty_mm"), ".2f")} mm (door)', []
+    else:
+        w, rest = "w — (no card)", []
+    items = [w, *rest, f'θ {f(sh.get("angle_to_vertical_deg"), ".0f")}° to vertical',
+             f'p {f(conf, ".0%")}', f'cam {f(None if not card else 90 - card["tilt_deg"], ".0f")}°',
+             f'{(t.get("element_probability") is not None and format(t["element_probability"], ".0%")) or "—"} element']
+    return '<div class="wo-tech">' + "".join(f"<span>{i}</span>" for i in items) + "</div>"
+
+
 def cards(mine: list) -> None:
     """The cases side by side: photo 1 with photo 2 inset."""
     with st.container(key="gh-cards"):  # each card opens its result over the wall, on the same page (D77)
@@ -770,7 +969,8 @@ def cards(mine: list) -> None:
                     + (f'<img class="inset" src="data:image/jpeg;base64,{base64.b64encode(e.photo2).decode()}" '
                        f'alt="Photo 2 of result {e.number}">' if e.photo2 else "")
                     + f'</div><div class="meta"><span class="num">#{e.number}</span>{_photo_badge(e.stats)}'
-                    + (label("DEMO PLACE", "done") + f"<span>{_demo_words(e)}</span>" if _demo_words(e) else "")
+                    + (label("DEMO PLACE", "demo") + f"<span>{_demo_words(e)}</span>" if _demo_words(e) else "")
+                    + (label("✓ RATED", "rated") if _rated(e) else "")
                     + (f'<span>🏢 {_building_line(e)}</span>' if _building_line(e) else "") + '</div></div>',
                     unsafe_allow_html=True)
                 if st.button(f"Open result {e.number}", key=f"open-item-{e.number}"):
@@ -798,7 +998,7 @@ def bands_for(level: str) -> tuple:
             ("new", "Waiting", f"a new photo {words} after this one", 0.0, days - 7))
 
 
-AGE_COLOURS = {"overdue": "#f85149", "soon": "#e5a50a", "new": "#8fd0ff"}
+AGE_COLOURS = {"overdue": "#f85149", "soon": "#e5a50a", "new": "#22d3ee"}  # D162: the phone's blue
 
 
 def age_days(stats: dict, now: float | None = None) -> float:
@@ -844,12 +1044,14 @@ def _wo_row(e, days: float, level: str = "Category 3", why: str = "") -> str:
     fill = min(100, max(4, days / limit * 100))
     return (f'<div class="wo-row" style="--band:{col}"><img src="data:image/jpeg;base64,{base64.b64encode(e.thumb).decode()}" '
             f'alt="Result {e.number}"><div class="wo-main"><div class="wo-id">#{e.number:03d} · {level}'
-            + (label("TEST", "severe") if d.get("test") else "") + (label("DEMO PLACE", "done") if _demo_words(e) else "")
+            + (label("TEST", "demo") if d.get("test") else "") + (label("DEMO PLACE", "demo") if _demo_words(e) else "")
+            + (label("✓ RATED", "rated") if _rated(e) else "")
             + ("" if t else label(WAITING_SHORT, "done"))
             + f'</div><div class="wo-title">{title}</div>'
             f'<div class="wo-pills">' + (f'<span class="pill prio">Priority: {why}</span>' if why else "")
             + ('<span class="pill red">Exposed steel</span>' if steel else "")
             + f'<span class="pill">{width}</span><span class="pill">{position}</span><span class="pill">{t.get("reason") or d.get("reason", "")}</span></div>'
+            + tech_line(d)  # D155
             + (f'<div class="wo-meta"><span>🏢 {_building_line(e)}</span></div>' if _building_line(e) else "")
             + f'<div class="wo-meta"><span>⏱ received {got}</span>' + (f'<span>📷 taken {when}</span>' if when else "")
             + f'<span>📍 {where}</span></div></div><div class="wo-age"><span class="wo-age-t">{_age_words(days)}</span>'
@@ -859,7 +1061,7 @@ def _wo_row(e, days: float, level: str = "Category 3", why: str = "") -> str:
             + "</span></div></div>")
 
 
-PRIORITY_COLOURS = ("#f85149", "#e5a50a", "#8fd0ff")  # the most urgent first, as the age bands
+PRIORITY_COLOURS = ("#f85149", "#e5a50a", "#22d3ee")  # the most urgent first, as the age bands
 
 
 def category_board(mine: list, level: str) -> None:
@@ -903,7 +1105,7 @@ def _photo_badge(stats: dict) -> str:
     """Under the photo in the gallery, as labels: TEST, the widest width when measured, the level once given, and
     the element (D53)."""
     c = stats.get("crack") or {}
-    out = label("TEST", "severe") if stats.get("test") else ""
+    out = label("TEST", "demo") if stats.get("test") else ""
     if stats.get("measured") and c.get("width_max_mm") is not None:
         out += label(f'{c["width_max_mm"]:.2f} mm', "accent")
     elif ((stats.get("scale_estimate") or {}).get("crack") or {}).get("width_max_mm") is not None:  # D116
@@ -968,7 +1170,7 @@ def _head_html(entry) -> str:
     group = risk_group(d) or (level or entry.statement)
     return (f'<p class="d-title">{group}<span class="d-num">#{entry.number}</span></p>'
             f'<div class="d-meta">{state(level) if level else label(WAITING_SHORT, "done")}'
-            f'{label("TEST", "severe") if d.get("test") else ""}<p>{d.get("reason", "")}</p></div>')
+            f'{label("TEST", "demo") if d.get("test") else ""}<p>{d.get("reason", "")}</p></div>')
 
 
 def _views_html(entry) -> str:
@@ -1063,6 +1265,8 @@ def result_page(number: int) -> None:
     entry = shared()[3].get(number)
     st.markdown(wall_css(), unsafe_allow_html=True)  # the same design as the wall
     _mode_watcher()(key="sl_mode")
+    st.markdown(f"<style>{REVEAL_CSS}</style>", unsafe_allow_html=True)
+    _reveal()(key="sl_reveal")
     st.markdown(f'<a class="d-back" href="{_wall_href(**({"open": risk_group(entry.stats)} if entry and risk_group(entry.stats) else {}))}" '
                 'target="_self">&larr; Back to the wall</a>', unsafe_allow_html=True)
     if entry is None:
@@ -1074,10 +1278,7 @@ def result_page(number: int) -> None:
     with left:
         entry_viewer(entry, 640)
     with right:
-        building_case(entry)
-        knock_sound(entry)
-        st.markdown(_window_html(entry), unsafe_allow_html=True)
-    model_3d(number, entry.stats)
+        case_tabs(entry, number)
 
 
 def close_result() -> None:
@@ -1097,15 +1298,12 @@ def result_overlay(number: int) -> None:
     with st.container(key="sl-overlay"):
         st.button("Close", key="sl-backdrop", on_click=close_result)  # the blurred area itself closes it
         with st.container(key="sl-stage", horizontal=True):
-            entry_viewer(entry, 680)
+            entry_viewer(entry, 0)  # D171: 0 = the screen's full height
             with st.container(key="sl-window"):
                 st.button("✕", key="sl-close", on_click=close_result, help="Back to the wall")
                 learning_line()
                 st.markdown(_head_html(entry), unsafe_allow_html=True)
-                building_case(entry)
-                knock_sound(entry)
-                st.markdown(_window_html(entry), unsafe_allow_html=True)
-                model_3d(number, entry.stats)
+                case_tabs(entry, number)
 
 
 def entry_viewer(entry, height: int) -> None:
@@ -1238,11 +1436,14 @@ def wall_page() -> None:
                 unsafe_allow_html=True)
     st.markdown(wall_css(), unsafe_allow_html=True)  # the phone page's design, in VS Code's colours
     _mode_watcher()(key="sl_mode")  # light or dark, as chosen in the menu
+    st.markdown(f"<style>{REVEAL_CSS}</style>", unsafe_allow_html=True)
+    _reveal()(key="sl_reveal")
     st.markdown(f'<div class="gh-header gh-large">{logo_title()}'
                 '<span class="gh-right"><span class="gh-dot"></span>Live · shared results appear by themselves</span>'
                 '</div>', unsafe_allow_html=True)
-    wall_map()
-    wall_grid()
+    wall_grid()  # D155: the queue first; the map folded under it
+    with st.expander("Map of the shared places", icon=":material/public:"):
+        wall_map()
     learned = ", retrained on the engineer's corrections" if current_model() != MODEL else ""
     st.markdown(f'<div class="gh-footer">{MODEL_LINE}{learned}.</div>', unsafe_allow_html=True)
 
@@ -1320,7 +1521,23 @@ def on_this_laptop() -> bool:
     return host in ("localhost", "127.0.0.1") and not any(k.startswith("cf-") for k in headers)
 
 
-st.set_page_config(page_title="Second Look", layout="wide" if st.query_params.get("wall") is not None else "centered")
+def page_title() -> str:
+    """D161: each page its own tab title."""
+    q = st.query_params
+    if q.get("wall") is not None:
+        return f'Case #{q.get("item")} · Second Look' if q.get("item", "").isdigit() else "Wall · Second Look"
+    return {"qr": "Join · Second Look", "build": "Your building · Second Look"}.get(
+        next((k for k in ("qr", "build") if q.get(k) is not None), ""), "Second Look")
+
+
+@st.cache_resource
+def _favicon():
+    from app.logo import favicon
+    return favicon()
+
+
+st.set_page_config(page_title=page_title(), page_icon=_favicon(),
+                   layout="wide" if st.query_params.get("wall") is not None else "centered")
 st.markdown(STYLE, unsafe_allow_html=True)
 if st.query_params.get("wall") is not None:
     if on_this_laptop() or wall_key_ok(st.query_params.get("wall"), WALL_KEY):

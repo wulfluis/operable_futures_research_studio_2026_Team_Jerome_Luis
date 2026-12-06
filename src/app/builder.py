@@ -14,17 +14,78 @@ OUTSIDE_ROOMS = ("outside", "rooft")
 INSIDE_ROOMS = ("living", "kitchen", "bath", "corridor", "shopr", "hallr", "garage", "store", "work")
 
 
+PHOTOS = HERE / "photos"
+PHOTO_SETS = {"kind": "KINDS", "frame": "FRAMES"}  # D172: questions 4 and 8 answered by photos
+FLOOR_M = 3.0  # assumption: one floor is about 3 m, to read floors from a mapped height (illustrative until calibrated)
+
+
+def photos() -> dict:
+    """D172: {"kind": {key: data URL}, ...} from photos/credits.json and the files it names; a picture without a file
+    or without its licence keeps its drawing. Inlined, so the page asks no other server."""
+    import base64
+    import json
+    try:
+        credits = json.loads((PHOTOS / "credits.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out: dict = {}
+    for group in PHOTO_SETS:
+        for key, c in (credits.get(group) or {}).items():
+            f = PHOTOS / group / f"{key}.jpg"
+            if isinstance(c, dict) and c.get("licence") and c.get("author") and f.is_file():
+                out.setdefault(group, {})[key] = {"src": "data:image/jpeg;base64," + base64.b64encode(f.read_bytes()).decode("ascii"),
+                                                  "credit": f'{c["author"]}, {c["licence"]}'}
+    return out
+
+
 def source() -> str:
-    """The drawings (builder_art.js) and the chain (builder.js) as one script."""
-    return "\n".join((HERE / f).read_text(encoding="utf-8") for f in ("builder_art.js", "builder.js"))
+    """The drawings (builder_art.js) and the chain (builder.js) as one script, with the photos that replace drawings."""
+    import json
+    js = "\n".join((HERE / f).read_text(encoding="utf-8") for f in ("builder_art.js", "builder.js"))
+    put = "".join(f"usePhotos({name}, PHOTOS.{group} || {{}});" for group, name in PHOTO_SETS.items())
+    return js.replace("/*PHOTOS*/", f"const PHOTOS = {json.dumps(photos())};{put}", 1)
 
 
-def reply(ask: dict, call=None) -> dict:
+def storeys(b: dict) -> tuple[int | None, str | None]:
+    """The floors of a mapped building: its storeys, else its height over FLOOR_M; and where they came from."""
+    if isinstance(b.get("storeys"), int) and not isinstance(b["storeys"], bool) and b["storeys"] >= 1:
+        return b["storeys"], "map"
+    h = b.get("height_m")
+    if isinstance(h, (int, float)) and math.isfinite(h) and h >= 2:
+        return max(1, round(h / FLOOR_M)), "height"
+    return None, None
+
+
+def reply(ask: dict, call=None, aerial=None, street=None) -> dict:
     """The map's answer to one question of the drawing: {"kind": "near", lat, lon} or {"kind": "place", text}.
-    Only numbers come back; a failing map is {"found": False, "reason": ...}."""
+    Only numbers come back; a failing map is {"found": False, "reason": ...}. D172: with the outlines come the photo
+    from above, the country's average household size and, for each outline, its floors from the map.
+    D179: {"kind": "street", lat, lon} (the chosen building's centre) gives Google's street picture of it, to show."""
+    if ask.get("kind") == "street":  # D179, D181: the chosen building: its street picture and what is around it
+        if street is None:
+            from app.street import view as street
+        if call is None:
+            from mcp_osm.client import call
+        from app import around
+        out = {"ticket": ask.get("ticket"), "kind": "street", "street": street(ask.get("lat"), ask.get("lon")), "map": None}
+        try:
+            lat, lon = float(ask.get("lat")), float(ask.get("lon"))
+        except (TypeError, ValueError):
+            return out
+        f = call("around_features", timeout=90, lat=lat, lon=lon)  # D181: the public map server can be slow
+        if f.get("found"):
+            outline, others = ask.get("outline"), ask.get("around")
+            m = around.read(outline if isinstance(outline, list) else None, others if isinstance(others, list) else [],
+                            f.get("features"))
+            out["map"] = m or None
+        return out
     if call is None:
         from mcp_osm.client import call
-    out = {"ticket": ask.get("ticket"), "found": False, "reason": "bad_input", "lat": None, "lon": None}
+    if aerial is None:
+        from app.aerial import image as aerial
+    from app.household import household
+    out = {"ticket": ask.get("ticket"), "found": False, "reason": "bad_input", "lat": None, "lon": None,
+           "aerial": None, "hh": None}
     lat, lon = ask.get("lat"), ask.get("lon")
     if ask.get("kind") == "place":
         p = call("find_place", text=str(ask.get("text") or "")[:200])
@@ -38,8 +99,14 @@ def reply(ask: dict, call=None) -> dict:
     if not (math.isfinite(lat) and math.isfinite(lon)):
         return out
     r = call("buildings_near", lat=lat, lon=lon, radius_m=50)
-    return {**out, "found": bool(r.get("found")), "reason": r.get("reason"), "lat": lat, "lon": lon,
-            "buildings": r.get("buildings") or []}
+    buildings = [b for b in r.get("buildings") or [] if isinstance(b, dict)]
+    for b in buildings:
+        b["floors"], b["floors_from"] = storeys(b)
+    found = bool(r.get("found"))
+    country = call("country_at", lat=lat, lon=lon) if found else {}
+    return {**out, "found": found, "reason": r.get("reason"), "lat": lat, "lon": lon, "buildings": buildings,
+            "aerial": aerial(lat, lon) if found else None,
+            "hh": household(country.get("country_code")) if country.get("found") else None}
 
 
 def answers(b: dict | None) -> dict:
@@ -58,7 +125,91 @@ def answers(b: dict | None) -> dict:
         out["side"] = "outside"
     elif b.get("room") in INSIDE_ROOMS:
         out["side"] = "inside"
+    out.update(crack_answers(b))
+    facts = building_facts(b)
+    if facts:
+        out["building"] = facts
     return out
+
+
+PART_TO_ON = {"wall": "wall", "post": "column", "beam": "beam", "ceil": "ceiling"}
+START_TO = {"opening": ("yes", "no"), "joint": ("no", "yes"), "middle": ("no", "no")}
+NEARBY_TO = {"sticking": "sticking", "damp": "water", "sags": "sagging"}  # drawing key -> questions.py key
+# D189: the crack's place (builder_art.js NEARBY) -> questions.py "on", "near_opening", "near_joint". The ends of a
+# column or beam and the beam-column knot count as joints (FEMA 306 [93], EMS-98 [119] p. 16: shear and joint cracks
+# are brittle); a building corner and a wall's edge too (assumption, to ask Enrique).
+WHERE = {"col_end": ("column", None, "yes"), "col_mid": ("column", None, None), "joint": ("column", None, "yes"),
+         "beam_mid": ("beam", None, None), "beam_end": ("beam", None, "yes"), "slab": ("ceiling", None, None),
+         "wall_x": ("wall", None, None), "opening": ("wall", "yes", None), "wall_edge": ("wall", None, "yes"),
+         "corner": ("wall", None, "yes"), "wall_mid": ("wall", None, None)}
+ON_ORDER = ("column", "beam", "ceiling", "wall")  # several taps: the main element first, so it can only raise
+SINCE_TO = {"grown": "changed", "quake": "earthquake"}
+
+
+def crack_answers(b: dict) -> dict:
+    """D169: the questions after the photo, answered by taps on drawings before it. "I don't know" stays "I don't
+    know"; a step not reached stays unasked, so it is asked after the photo. Tap-all steps: a tapped picture is "yes",
+    one not tapped "no" (the resident saw the list); "no" never lowers a level, only "yes" raises."""
+    from app.questions import DONT_KNOW
+    out: dict = {}
+    part = b.get("part")
+    if part in PART_TO_ON:
+        out["on"] = PART_TO_ON[part]
+    elif part == "unknown":
+        out["on"] = DONT_KNOW
+    start = b.get("start")
+    if start in START_TO:
+        out["near_opening"], out["near_joint"] = START_TO[start]
+    elif start == "unknown":
+        out["near_opening"] = out["near_joint"] = DONT_KNOW
+    where = [k for k in b.get("nearby") or [] if k in WHERE] if isinstance(b.get("nearby"), list) else []
+    if where:  # D189
+        if "on" not in out or out["on"] == DONT_KNOW:
+            out["on"] = min((WHERE[k][0] for k in where), key=ON_ORDER.index)
+        for i, q in ((1, "near_opening"), (2, "near_joint")):
+            if out.get(q) in (None, DONT_KNOW):
+                out[q] = "yes" if any(WHERE[k][i] == "yes" for k in where) else "no"
+    for key, table in (("nearby", NEARBY_TO), ("since", SINCE_TO)):
+        said = b.get(key)
+        if isinstance(said, list):
+            for k, q in table.items():
+                out[q] = "yes" if k in said else "no"
+    return out
+
+
+FACT_KEYS = ("use", "people", "floors", "under", "kind", "base", "built", "frame", "added_said", "flats", "stairsn")
+
+
+def building_facts(b: dict | None) -> dict:
+    """What the written rules read from the drawing (D165, D168): short known keys only, nothing about the place.
+    Kept with the answers, so the level and the two risks see it when the element photo arrives."""
+    if not isinstance(b, dict):
+        return {}
+    out = {k: b[k] for k in FACT_KEYS if isinstance(b.get(k), (str, int)) and not isinstance(b.get(k), bool)
+           and (isinstance(b[k], int) or (len(b[k]) <= 12 and b[k] != "unknown"))}  # "I don't know" says nothing
+    if isinstance(b.get("past"), list):
+        out["past"] = [p for p in b["past"] if isinstance(p, str) and len(p) <= 12][:10]
+    # D172: the people from the homes and the country's household size; the larger of this and what was told
+    est = household_people(b)
+    if est is not None:
+        out["people_est"] = est["people"]
+        told = out.get("people")
+        order = ("few", "family", "many", "crowd")
+        if told not in order or order.index(est["bucket"]) > order.index(told):
+            out["people"] = est["bucket"]
+    uses = b.get("floor_use")
+    if isinstance(uses, dict):
+        out["floor_use"] = {str(k)[:4]: v for k, v in list(uses.items())[:40] if isinstance(v, str) and len(v) <= 12}
+    return out
+
+
+def household_people(b: dict | None) -> dict | None:
+    """D172: the estimate of the people in the building (household.py), or None."""
+    from app.household import people
+    if not isinstance(b, dict):
+        return None
+    hh = b.get("hh") if isinstance(b.get("hh"), dict) else {}
+    return people(b.get("flats"), hh.get("code"))
 
 
 # the rules' type (pattern_rules.py) -> the drawing of it on the element the photos show

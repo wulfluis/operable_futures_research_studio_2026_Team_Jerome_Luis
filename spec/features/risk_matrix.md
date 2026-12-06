@@ -127,3 +127,6 @@ Level, one-sentence reason (pattern, element, width with its upper end, band, an
 3. **Engineer card session.** About 40 cards (element x location x pattern x width, with and without warning signs), each rated by each engineer on their own. Where they agree, the matrix takes their level; where they disagree, the more cautious one. Their agreement is reported as a result.
 4. **Test on engineer-rated photos.** Target: almost no missed Category 3 (`spec/features/evaluation.md`), while tracking the share sent to experts.
 5. **Version.** v3.1, v3.2, ... each recorded as a decision; never automatic.
+
+## Since 3 Dec 2026 (v3.1, D164 to D168)
+Element roles (main at least Category 2, secondary one step down), brittle types on a main element Category 3, widths by material (masonry 1, 5, 15 mm on walls) and the consequence raise. The order of the steps and every basis: `spec/features/enrique_rules.md`.
