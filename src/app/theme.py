@@ -502,7 +502,7 @@ VSCODE_DARK = {"fg": "#cccccc", "muted": "#9d9d9d", "canvas": "rgba(31, 31, 31, 
 VSCODE_LIGHT = {"fg": "#3b3b3b", "muted": "#616161", "canvas": "rgba(255, 255, 255, 0.92)", "solid": "#ffffff",
                 "subtle": "rgba(0, 0, 0, 0.03)", "border": "#e5e5e5", "border-strong": "#cecece",
                 "accent": ACCENT_LIGHT, "info": "#4aa3f0", "attention": "#bf8803", "severe": "#c2410c",
-                "danger": "#e51400", "done": "#652d90", "tab": ACCENT_LIGHT, "page": "#f8f8f8"}
+                "danger": "#e51400", "done": "#652d90", "tab": ACCENT_LIGHT, "page": "#ffffff"}  # D196: white
 
 
 def _wall_css(t: dict, texture: str, veil: str, button: str, shadow: str) -> str:
@@ -516,13 +516,25 @@ def _wall_css(t: dict, texture: str, veil: str, button: str, shadow: str) -> str
     return (":root { " + " ".join(f"--gh-{k}: {v};" for k, v in t.items()) + " }" + f"""
 html, body {{ background: {t['page']}; }}
 .stApp {{ color: {t['fg']} !important; background-color: {t['page']} !important;
-          background-image: linear-gradient({veil}, {veil}), {texture} !important;
-          background-size: 100% 100%, 480px 480px !important; background-repeat: no-repeat, repeat !important;
-          background-attachment: fixed, fixed !important; }}
+          background-image: none !important; }}  /* D196: one plain colour, no pattern, continuous under the name */
 .stApp::before {{ display: none !important; }}
 .stApp [data-testid="stHeader"] {{ background: transparent !important; }}
 .stApp p, .stApp li, .stApp span, .stApp b, .stApp strong {{ color: inherit; }}
 .stApp .gh-header .logo, .stApp .gh-header .logo * {{ color: {t['fg']} !important; }}
+/* D192, D195: Streamlit's wrapper is the header's own height, so it is the one that sticks. It wears the page's own
+   background, fixed like the page's, so no box shows, and what scrolls up goes under it; a soft fade below it. */
+.stApp [data-testid="stLayoutWrapper"]:has(> .st-key-sl-wallhead) {{ position: sticky; top: 0; z-index: 50;
+    height: var(--sl-head); margin: 0 calc(-1 * clamp(16px, 3vw, 48px)); padding: 0 clamp(16px, 3vw, 48px);
+    width: calc(100% + 2 * clamp(16px, 3vw, 48px)) !important; max-width: none !important; box-sizing: border-box;
+    background: {t['page']}; }}
+.stApp [data-testid="stLayoutWrapper"]:has(> .st-key-sl-wallhead)::after {{ content: ""; position: absolute; left: 0;
+    right: 0; top: 100%; height: 28px; pointer-events: none;
+    background: linear-gradient({t['page']}, rgba({_hex_rgb(t['page'])}, 0)); }}
+.stApp .st-key-sl-wallhead {{ height: 100%; justify-content: flex-end; }}
+/* the style blocks and hidden helpers before the name take no room, so the name is at the very top from the start */
+.stApp [data-testid="stElementContainer"]:has(~ [data-testid="stLayoutWrapper"] > .st-key-sl-wallhead) {{
+    position: absolute; }}
+.stApp .st-key-sl-wallhead .gh-header {{ padding: 0 0 14px; border: 0 !important; box-shadow: none !important; }}
 .stApp .logo-oo .oo-frame {{ stroke: {a} !important; }}
 .stApp .gh-right {{ color: {t['muted']} !important; }}
 .stApp .gh-dot {{ background: {a} !important; box-shadow: 0 0 10px {a}; }}
@@ -623,6 +635,19 @@ export default function () {
     dot.style.top = Math.round(100 * t.scrollTop / (t.scrollHeight - t.clientHeight)) + '%';
   };
   document.addEventListener('scroll', follow, true); follow();
+  // D195: an opened case keeps its title, level and tab names at the top of its panel; the tabs sit just under the
+  // title, so the panel learns the title's height and its own colour (the pinned parts wear it, nothing shows through)
+  const pin = () => {
+    const win = document.querySelector('.st-key-sl-window'), head = document.querySelector('.st-key-sl-casehead');
+    if (!win || !head || head.__slPinned) return;
+    head.__slPinned = true;
+    const bg = getComputedStyle(win).backgroundColor;
+    win.style.setProperty('--sl-win-bg', bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#000');
+    win.style.setProperty('--sl-pad', getComputedStyle(win).paddingTop);
+    const size = () => win.style.setProperty('--sl-ch', head.parentElement.offsetHeight + 'px');
+    new ResizeObserver(size).observe(head); size();
+  };
+  pin(); new MutationObserver(pin).observe(document.body, {childList: true, subtree: true});
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const SEL = __SEL__, seen = new Set();
   const keyOf = (el) => {
