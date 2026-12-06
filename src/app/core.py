@@ -32,8 +32,8 @@ from quality import scene as scene_mod
 from segmentation.decide import CRACK, LOW_THRESHOLD, NO_CRACK, PIXEL_THRESHOLD, UNSURE, Decision, decide
 from segmentation.predict import draw_overlay, probability, working_image
 from triage.element_rule import ElementAnswer
-from triage.matrix import (BAND_NAMES, ELEMENTS, MODES, PATTERN_NAMES, ROLE, ROLE_NAMES, Result as LevelResult, assess,
-                           width_band)
+from triage.matrix import (BAND_NAMES, ELEMENTS, MODES, PATTERN_NAMES, PLACE_KEYS, ROLE, ROLE_NAMES,
+                           Result as LevelResult, assess, location_with_answers, width_band)
 from triage.two_risks import risks
 from triage.pattern_rules import PatternSuggestion, suggest
 
@@ -1378,10 +1378,12 @@ def level_for(result: MeasuredResult, element: str | None, position: str, patter
     from triage.consequence import consequences
     out = assess(pattern or "none", element or "unknown", c["width_mm"] if c else float("nan"), conf,
                  result.statement != "Retake", width_uncertainty_mm=c["width_uncertainty_mm"] if c else 0.0,
-                 escalators=signs, location=POSITIONS[position],
+                 escalators=signs,  # D191: a joint the resident tapped makes "middle" an end zone
+                 location=location_with_answers(POSITIONS[position], (result.answers or {}).get("near_joint")),
                  consequences=consequences((result.answers or {}).get("building")),  # D168: the drawing only
                  exposed_steel=steel_seen(result),  # D112: steel on either photo is Category 3
-                 wall_angle_deg=wall_angle_deg if result.measured else None)  # D136: only measured with a card
+                 wall_angle_deg=wall_angle_deg if result.measured else None,  # D136: only measured with a card
+                 place={k: (result.answers or {}).get(k) for k in PLACE_KEYS})  # D190: low, outside or unknown: +1
     if estimated and out.level == "Category 1":  # rule 3: Category 1 is earned, never from an assumed door height
         from triage.matrix import NEXT_STEPS
         return LevelResult("Expert needed", "The width is estimated from a door in photo 2, not measured: Category 1 "
