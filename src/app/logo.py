@@ -1,7 +1,7 @@
 """The Second Look word mark, as on the cover of the midterm deck: the two O's of "Look" are scan frames, side by side
 (D38). Since 12 Nov (D76): nothing moves. Since 18 Nov (D82): one O in white, one in the scan cyan, on the dark
 concrete page. Since 3 Dec (D177): a still crack, in the app's crack magenta, inside the second frame.
-Spec: spec/features/class_demo.md."""
+Since 6 Dec (D193): the frames are a small o's height, not a capital's. Spec: spec/features/class_demo.md."""
 
 import html
 
@@ -10,9 +10,10 @@ GREY, INK = "#22d3ee", "#eef1f5"  # GREY is the second frame: the scan cyan sinc
 CRACK = "M17 11 L22 19 L19 24 L27 31 L25 36 L33 41"  # D177: the crack in the second frame, drawn, not a real one
 MAGENTA = "#ff2d95"  # the crack colour of the app (segmentation.predict.RED, D161)
 
-# Sizes in em of the title, from the deck cover (176 px type, 264 x 136 px mark): the frames span the capital height.
+# Sizes in em of the title (264 x 136 px mark). D193 (6 Dec): the frames span a small o's height, no longer the
+# capital height, so "Look" reads as a word; same proportions, on the baseline.
 LOGO_CSS = f"""
-.logo-oo {{ display: inline-block; width: 1.5em; height: 0.773em; vertical-align: -0.065em; margin-right: -0.05em; }}
+.logo-oo {{ display: inline-block; width: 1.1em; height: 0.567em; vertical-align: -0.02em; margin: 0 0.02em 0 0.03em; }}
 .logo-oo .oo-frame {{ fill: none; stroke-width: 10; }}  /* the letters' own weight: one font across the name */
 .logo-oo .oo-a {{ transform: translate(13px, 10px) scale(2.28); }}
 .logo-oo .oo-b {{ transform: translate(139px, 10px) scale(2.28); }}
