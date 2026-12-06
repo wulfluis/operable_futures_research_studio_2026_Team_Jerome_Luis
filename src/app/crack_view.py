@@ -586,7 +586,7 @@ function go(ns, ntx, nty, anim) { cancelAnimationFrame(raf);
   (function step(t) { const k = Math.min(1, (t - t0) / 420), e = 1 - Math.pow(1 - k, 3);
     s = s1 * Math.pow(ns / s1, e); const cx = ca[0] + (cb[0] - ca[0]) * e, cy = ca[1] + (cb[1] - ca[1]) * e;
     tx = sw - cx * W * s; ty = sh - cy * H * s; apply(); if (k < 1) raf = requestAnimationFrame(step); })(t0); }
-function clampS(x) { return Math.max(s0 * 0.5, Math.min(s0 * 60, x)); }  // at the smallest, half the frame
+function clampS(x) { return Math.max(s0, Math.min(s0 * 60, x)); }  // D196: at the smallest, the whole photo, no further
 function zoomAt(f, cx, cy, anim) { const ns = clampS(s * f), k = ns / s; go(ns, cx - (cx - tx) * k, cy - (cy - ty) * k, anim); }
 function scr(x, y) { return [tx + x * W * s, ty + y * H * s]; }
 function img(X, Y) { return [(X - tx) / (W * s), (Y - ty) / (H * s)]; }
