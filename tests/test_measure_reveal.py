@@ -44,15 +44,10 @@ def test_no_level_word_in_the_moment():  # it shows the measurement, never a lev
         assert word not in html
 
 
-def test_the_stairs_keep_their_size_for_the_engineer():
+def test_stairs_saved_before_d186_are_not_drawn_for_the_engineer():  # D194: the question is deleted
     base = {"outline": [[-5, -5], [5, -5], [5, 5], [-5, 5]]}
-    sized = building_view.for_engineers({**base, "stairs": {"x": 1, "y": 2, "w": 3.5, "l": 6}}, False)
-    assert sized["stairs"] == {"x": 1.0, "y": 2.0, "w": 3.5, "l": 6.0}
-    plain = building_view.for_engineers({**base, "stairs": {"x": 1, "y": 2}}, False)
-    assert plain["stairs"] == {"x": 1.0, "y": 2.0}  # an older drawing: a small square, as before
-    for bad in ({"w": -1, "l": 2}, {"w": "big", "l": 2}, {"w": 1e9, "l": 2}, {"w": float("nan"), "l": 2}):
-        out = building_view.for_engineers({**base, "stairs": {"x": 1, "y": 2, **bad}}, False)
-        assert out["stairs"] == {"x": 1.0, "y": 2.0}, bad
+    for stairs in ({"x": 1, "y": 2, "w": 3.5, "l": 6}, {"x": 1, "y": 2}):
+        assert building_view.for_engineers({**base, "stairs": stairs, "stairsn": 2}, False)["stairs"] is None
 
 
 def test_the_drawing_lets_the_stairs_be_resized():

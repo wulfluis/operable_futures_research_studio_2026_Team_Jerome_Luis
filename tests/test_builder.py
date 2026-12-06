@@ -157,7 +157,7 @@ def test_every_frame_answer_has_a_credited_photo():  # D174
 def test_the_people_and_stairs_reach_the_wall_as_numbers():  # D174
     o = building_view.for_engineers({"outline": [[0, 0], [10, 0], [10, 8], [0, 8]], "flats": 12, "stairsn": 2,
                                      "hh": {"code": "ES"}}, False)
-    assert (o["flats"], o["stairsn"], o["people"]) == (12, 2, "many") and o["people_est"] == math.ceil(12 * household_size("ES"))
+    assert (o["flats"], o["stairsn"], o["people"]) == (12, None, "many") and o["people_est"] == math.ceil(12 * household_size("ES"))
     bad = building_view.for_engineers({"outline": [[0, 0], [10, 0], [10, 8], [0, 8]], "flats": "<b>", "stairsn": 99}, False)
     assert bad["flats"] is None and bad["stairsn"] is None and bad["people_est"] is None
 

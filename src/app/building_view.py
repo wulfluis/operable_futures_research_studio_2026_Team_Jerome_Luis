@@ -115,9 +115,11 @@ def for_engineers(b: dict | None, share_location: bool) -> dict | None:
     use = b.get("floor_use") if isinstance(b.get("floor_use"), dict) else {}
     out["floor_use"] = {str(k): v for k, v in list(use.items())[:40]
                         if re.fullmatch(r"-?\d{1,2}", str(k)) and low <= int(k) <= top and _key(v)}
-    out["stairs"], out["spot"] = _stairs(b.get("stairs")), _spot(b.get("spot"), ("street", "touch"))
+    # D194: the stairs (D186) and their number (D189) are no longer asked, so a building saved before is drawn without
+    # them, as a new one is; the resident's drawing never shows what the questions no longer ask
+    out["stairs"], out["spot"] = None, _spot(b.get("spot"), ("street", "touch"))
     out["posts"] = ([p for p in (_spot(x) for x in b["posts"][:80]) if p] if isinstance(b.get("posts"), list) else None)
-    out["flats"], out["stairsn"] = _int(b.get("flats"), 1, 2000), _int(b.get("stairsn"), 0, 20)  # D174: numbers
+    out["flats"], out["stairsn"] = _int(b.get("flats"), 1, 2000), None  # D174: numbers
     est = builder.household_people(b)  # D172: from the homes and the country's household size, only the estimate
     out["people_est"] = est["people"] if est else None
     order = ("few", "family", "many", "crowd")
