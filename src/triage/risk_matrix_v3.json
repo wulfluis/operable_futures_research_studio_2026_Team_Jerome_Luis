@@ -173,6 +173,18 @@
    "basis": "AGENTS.md rule 2: doubt never lowers a level"
   }
  },
+ "building_place": {
+  "name": "place in the building",
+  "raise": 1,
+  "low_floors": ["ground", "below"],
+  "many_floors_above": ["2", "3+"],
+  "high_floors": ["middle", "top"],
+  "few_floors_above": ["0", "1"],
+  "outside_sides": ["outside", "both"],
+  "inside_sides": ["inside"],
+  "not_for_patterns": ["surface_map"],
+  "basis": "assumption (D190): a floor low in the building carries every floor above it; outer and corner elements share load with fewer neighbours. Not answered counts as raised (AGENTS.md rule 2). Illustrative until calibrated."
+ },
  "escalators": {
   "growing": {
    "name": "the crack has grown since the last photo",

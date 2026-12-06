@@ -89,9 +89,36 @@ STEEL_REASON = ("Exposed steel bars are visible: the concrete cover is gone, whi
 
 
 THIN_WALL = _DATA["thin_wall_crack"]
+PLACE = _DATA["building_place"]
+PLACE_KEYS = ("floor", "floors_above", "side")
 
 
-def _thin_wall_crack(pattern, element, width_mm, unc, confidence, angle, escalators) -> Result | None:
+def place_raise(place: dict | None, pattern: str) -> tuple[int, str | None]:
+    """D190: the place in the building. +1 when the crack is low (ground floor or below, or 2 or more floors above it)
+    or on the outside; +0 only when the answers say inside and high. Not answered counts as raised (rule 2).
+    None: the place is not part of this call (the app always passes it)."""
+    if place is None or pattern in PLACE["not_for_patterns"]:
+        return 0, None
+    floor, above, side = (place.get(k) for k in PLACE_KEYS)
+    low = floor in PLACE["low_floors"] or above in PLACE["many_floors_above"]
+    high = floor in PLACE["high_floors"] and above in PLACE["few_floors_above"]
+    out, inside = side in PLACE["outside_sides"], side in PLACE["inside_sides"]
+    if high and inside:
+        return 0, None
+    if low or out:
+        words = [w for w, on in (("low in the building", low), ("on its outside", out)) if on]
+        return PLACE["raise"], "it is " + " and ".join(words)
+    return PLACE["raise"], "its place in the building is not known, so it counts as low and outside"
+
+
+def location_with_answers(location: str, near_joint: str | None) -> str:
+    """D191: the resident's tap "at a joint" (a column or beam end, the beam-column knot, a wall's edge, a building
+    corner; builder.WHERE) makes a "middle" from photo 2 an end zone. Only raises: "unknown" already counts as an end
+    zone, and "no" or "I don't know" leave the photo's reading as it is."""
+    return "end_zone" if location == "middle" and near_joint == "yes" else location
+
+
+def _thin_wall_crack(pattern, element, width_mm, unc, confidence, angle, escalators, place=None) -> Result | None:
     """D136: a single crack in a wall, measured with a card, thin and not diagonal: Category 2 (never 1), raised by
     every warning sign. None when any of it is missing: an engineer decides, as before."""
     if pattern != "none" or element not in THIN_WALL_ELEMENTS or angle is None:
@@ -103,6 +130,10 @@ def _thin_wall_crack(pattern, element, width_mm, unc, confidence, angle, escalat
     if not _valid(width_mm) or width_mm <= 0 or not _valid(unc) or unc < 0 or width_mm + unc >= THIN_WALL["max_upper_mm"]:
         return None
     rank, raised = LEVELS.index(THIN_WALL["level"]), []
+    n, why = place_raise(place, "none")
+    if n:
+        rank += n
+        raised.append(why)
     for e in dict.fromkeys(escalators):
         rank = len(LEVELS) - 1 if _ESCALATOR_EFFECT[e] == "Category 3" else rank + 1
         raised.append(ESCALATORS[e])
@@ -115,12 +146,14 @@ def _thin_wall_crack(pattern, element, width_mm, unc, confidence, angle, escalat
 def assess(pattern: str, element: str, width_mm: float, confidence: float, image_ok: bool, *,
            width_uncertainty_mm: float = 0.0, material: str = "concrete", material_confidence: float = 1.0,
            escalators: tuple[str, ...] = (), location: str = "unknown", exposed_steel: bool = False,
-           wall_angle_deg: float | None = None, consequences: tuple[str, ...] = ()) -> Result:
+           wall_angle_deg: float | None = None, consequences: tuple[str, ...] = (),
+           place: dict | None = None) -> Result:
     """Return level, one-sentence reason, engineer-review flag and next step. Any doubt goes to an expert.
     Order: photo usable -> material -> element and pattern -> confidence -> width -> base level -> raises
-    (element, then location on the element, then warning signs) -> element first (D164: main at least Category 2;
-    a brittle type on it Category 3, D167) -> consequence (D168). A secondary element goes one step down before the
-    raises (D164). An unknown location counts as an end zone. Spec: spec/features/enrique_rules.md."""
+    (element, then location on the element, then place in the building (D190), then warning signs) -> element first
+    (D164: main at least Category 2; a brittle type on it Category 3, D167) -> consequence (D168). A secondary element
+    goes one step down before the raises (D164). An unknown location counts as an end zone; an unanswered place counts
+    as low and outside. Spec: spec/features/enrique_rules.md, spec/features/risk_matrix.md."""
     unknown = [e for e in escalators if e not in ESCALATORS]
     if unknown:
         raise ValueError(f"unknown escalators: {unknown}")
@@ -145,7 +178,7 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
                                         "decides.")
     if pattern not in PATTERNS:
         thin = None if material != "concrete" else _thin_wall_crack(pattern, element, width_mm, width_uncertainty_mm,
-                                                                    confidence, wall_angle_deg, escalators)
+                                                                    confidence, wall_angle_deg, escalators, place)
         return thin or _result("Expert needed", "Crack pattern not recognised.")
     if not _allowed(pattern, element):
         return _result("Expert needed",
@@ -172,6 +205,10 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
         rank += rule["raise"]
         raised_by.append("its location is unknown, so it counts as an end zone" if location == "unknown"
                          else "it is in an end zone, where bars are anchored")
+    n, why = place_raise(place, pattern)
+    if n:
+        rank += n
+        raised_by.append(why)
     for e in dict.fromkeys(escalators):  # each sign counts once
         rank = len(LEVELS) - 1 if _ESCALATOR_EFFECT[e] == "Category 3" else rank + 1
         raised_by.append(ESCALATORS[e])
@@ -190,8 +227,9 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
     level = LEVELS[min(rank, top)]
 
     width_text = f"{width_mm:g} mm wide" + (f" (up to {upper:g} mm)" if width_uncertainty_mm else "")
-    reason = (f"{PATTERN_NAMES[pattern]} in a {ELEMENTS[element]}, {width_text}, {band_name(band, material)} band: "
-              f"{level}")
+    article = "an" if ELEMENTS[element][:1] in "aeiou" else "a"
+    reason = (f"{PATTERN_NAMES[pattern]} in {article} {ELEMENTS[element]}, {width_text}, "
+              f"{band_name(band, material)} band: {level}")
     if lowered_by:
         reason += f"; one step lower because {', '.join(lowered_by)}"
     reason += f"; raised because {', '.join(raised_by)}." if raised_by else "."
