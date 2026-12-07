@@ -28,3 +28,9 @@ def test_from_far_the_real_earth_in_black_and_white_and_close_in_the_street_map(
 def test_the_place_the_map_is_down_at_goes_back_to_the_wall():
     js = world_map._JS
     assert "_keep('focus', p.number)" in js and "_keep('focus', 0)" in js  # D200: in on click, cleared on the way back
+
+
+def test_the_stars_show_in_light_mode_too():
+    """D205: the cosmos in both modes, white stars on a dark page, dark grey ones on a white page."""
+    assert ".slmap-root.space .slstars { opacity: 1; }" in world_map.CSS and ":not(.light) .slstars" not in world_map.CSS
+    assert "rgba(30,34,40," in world_map._JS and "c._light === light" in world_map._JS

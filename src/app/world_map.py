@@ -31,7 +31,7 @@ CSS = """
 .slmap-root.light .slrings { stroke: rgba(0,0,0,.3); }
 .slmap-root.space .slrings { opacity: 1; }
 .slmap-root .slstars { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; z-index: 0; }
-.slmap-root.space:not(.light) .slstars { opacity: 1; }
+.slmap-root.space .slstars { opacity: 1; }  /* D205: the cosmos in both modes */
 .slmap-root .slmap { z-index: 1; }
 @keyframes slturn { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .slmap-root .slrings { animation: none; } }
@@ -73,7 +73,7 @@ function loadLib() {
 }
 // D199: seen from far, the real Earth in black and white: NASA's Blue Marble (public domain), grey, its contrast
 // raised, lit from the top left with the night side to the bottom right and a white rim and glow; around it faint
-// rings turning slowly (white on a dark page, grey on a light one) and, on a dark page, a few stars. Closer in
+// rings turning slowly (white on a dark page, grey on a light one) and a few stars, white or dark grey (D205). Closer in
 // (zoom 3.5 to 7) it turns back into the dark street map, so the fly-in to the building reads as before.
 const FAR = (far, near) => ['interpolate', ['linear'], ['zoom'], 3.5, far, 7, near];
 const EARTH = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/'
@@ -116,13 +116,15 @@ const RINGS = '<svg class="slrings" viewBox="-100 -100 200 200" aria-hidden="tru
   + Array.from({length: 72}, (_, i) => { const a = i * 5 * Math.PI / 180, r0 = 50 * 1.28, r1 = r0 + (i % 6 ? 2 : 6);
       return `<line x1="${(r0 * Math.cos(a)).toFixed(1)}" y1="${(r0 * Math.sin(a)).toFixed(1)}" x2="${(r1 * Math.cos(a)).toFixed(1)}" y2="${(r1 * Math.sin(a)).toFixed(1)}"/>`; }).join('')
   + '</svg>';
-function stars(root) {  // a still field of stars behind the globe, drawn once for the map's size
+function stars(root) {  // a still field of stars behind the globe, drawn once for the map's size and the mode
   const c = root.querySelector('.slstars'), w = root.clientWidth, h = root.clientHeight;
-  if (!c || !w || (c.width === w && c.height === h)) return;
-  c.width = w; c.height = h; const g = c.getContext('2d'), r = rng(23);
+  const light = root.classList.contains('light');  // D205: on a white page the stars are dark grey dots
+  if (!c || !w || (c.width === w && c.height === h && c._light === light)) return;
+  c.width = w; c.height = h; c._light = light; const g = c.getContext('2d'), r = rng(23);
   for (let i = 0; i < w * h / 1800; i++) {
-    const a = 0.15 + 0.75 * Math.pow(r(), 3), s = r() < 0.03 ? 2 : 1;
-    g.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`; g.fillRect(Math.floor(r() * w), Math.floor(r() * h), s, s);
+    const a = 0.15 + 0.75 * Math.pow(r(), 3), big = r(), s = big < 0.03 || (light && big < 0.12) ? 2 : 1;
+    g.fillStyle = light ? `rgba(30,34,40,${(0.35 + 0.6 * (a - 0.15) / 0.75).toFixed(2)})` : `rgba(255,255,255,${a.toFixed(2)})`;
+    g.fillRect(Math.floor(r() * w), Math.floor(r() * h), s, s);
   }
 }
 function lightPage() {  // the wall's own theme, read from its background: rings grey on a light page
