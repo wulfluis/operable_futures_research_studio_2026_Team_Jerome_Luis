@@ -22,7 +22,6 @@ Jerome, 21 Nov, on a team field photo: the crack viewer drew only part of the cr
 
 ## Not changed
 - The level's rules and thresholds; the type rules read the main crack only.
-- The 3D model draws the main crack as before; the other cracks in 3D are a next step.
 - A crack the model does not see at all is still missed: faint hairlines may vanish when the photo is reduced to 832 px for the crack model. Running the model on tiles of the full photo is a next step, after a speed test.
 
 ## Tests

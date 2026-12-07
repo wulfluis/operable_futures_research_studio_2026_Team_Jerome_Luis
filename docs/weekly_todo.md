@@ -109,7 +109,7 @@ Owner: J = Jerome, L = Luis, C = coding agent (Claude). Fill in the blanks.
 - [ ] Haiti test cases: photo 1 is a 30 % crop, so it holds one crack of a network; try a larger crop (C)
 - [ ] Record Ultralytics (AGPL-3.0, needed by SAM 3.1) as a decision against D9 (J + L)
 - [ ] **Send the Haiti licence email now** (santiago.pujol@canterbury.ac.nz): until it is answered the Haiti cases stay on this laptop, never on GitHub, slides or the public link (J)
-- [ ] Each crack in 3D, Grasshopper + wall viewer (C, 11 Nov, D57): first run in Rhino 8 and on the wall (J), then merge into main
+- [x] ~~Each crack in 3D, Grasshopper + wall viewer (D57)~~: dropped 7 Dec, no 3D model of the crack is needed (D204)
 - [ ] Next: ask the element photo only when it can change the level; one video instead of two photos (hackathon); photos of crack-free frames, sockets and corners to teach the crack model (J + L)
 - [ ] Retest D51 in the app with the wall-ceiling photo and a few real cracks; restart the launcher first (J)
 - [ ] Decide the proposal of 10 Nov: a wide-view model (cracks, windows, elements), element classification and video (would supersede D30 in part) (J + L)

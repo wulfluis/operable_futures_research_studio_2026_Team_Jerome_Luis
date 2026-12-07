@@ -56,4 +56,4 @@ No card, a tilted card or no crack: nothing in mm is drawn. Depth cannot be seen
 With the result (phone: "Heatmaps and enhanced view"; wall: the result's window and page), photo 1 three more ways (`src/app/views.py`): the width heatmap (crack coloured by the width measured nearest to each pixel, drawn thicker than life, the matrix's width bands marked on the colour bar; only with a bank card), the confidence heatmap (the crack model's probability, 0 to 100 %), and the enhanced view (CLAHE, inverted, labelled "not an X-ray"). Shown only; the level does not use them.
 
 ## Detailed drawing (16 Nov, D81)
-The 3D model (`spec/features/rhino_3d.md`) adds, for a crack measured with a bank card: the crack at its width point by point; stations every 50 mm with section marks and tension-direction arrows; a drawing sheet beside the element with one section per station (x40, width as a dimension, depth "?"), and the width along the crack as a chart. Depth and stress are never given a value.
+The 3D model of the crack (D57, D81) was removed on 7 Dec 2026 (D204): the width along the crack is shown in the crack viewer.

@@ -26,7 +26,6 @@ On a real survey photo the branches of the network met at a spalled patch, not a
 
 ## Not done
 - **Spalling as an area.** SAM asked for "exposed concrete" lit 64 % of PHI-Net photos with spalling and 50 % without: no better than a guess, not shown. Other prompts: see the experiment note.
-- The 3D model still draws the main crack only.
 
 ## Tests
 `tests/test_sam_extend.py`: a connected SAM line is added, a far one is not; no model crack means SAM adds nothing; a missing or failing SAM leaves the model's crack; faint pixels count only when joined to a confident crack.

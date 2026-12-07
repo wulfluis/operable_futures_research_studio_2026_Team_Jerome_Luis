@@ -12,10 +12,9 @@ Jerome, 22 Nov: the app must read cracks the way an engineer does. E. Corres Soj
 ## In the app
 - Crack viewer: small arrows at the stations (across the crack: opening; along it: sliding); chips `OPENING` and `SLIDING`; the reading line.
 - Result: a "Based on" panel naming the method [48] and the thesis [46].
-- Grasshopper (`src/gh3d/`): the arrows on the 3D crack.
 
 ## Read like an engineer (all shown only)
-- **Movement:** the chips `OPENING`, `SLIDING`, `MOVEMENT` and the arrows in the crack viewer (button ⇄); the main crack's values in the chips, every crack's arrows on the photo. In the 3D model (Grasshopper and the wall's 3D view) the same arrows, enlarged to be seen, with the values in the label.
+- **Movement:** the chips `OPENING`, `SLIDING`, `MOVEMENT` and the arrows in the crack viewer (button ⇄); the main crack's values in the chips, every crack's arrows on the photo.
 - **The error of every width:** a grey band ± 1 pixel on the "width along the crack" chart (`WIDTH_UNCERTAINTY_PX`, [46] ch. 5.2: photo widths matched a crack microscope within one pixel at most points on a 50-year-old crack; dust and worn edges make it larger).
 - **Photo advice** on the phone page, from [46] ch. 5.2: phone flat to the wall, wipe the dust off the crack, on a shiny wall try without flash.
 - **Growth since an earlier photo** (`src/measure/growth.py`): the resident may give the result number of an earlier photo of the same crack. Both must be measured with a bank card (mm). Grown only when the widest width grew by more than the two photos' errors combined (root of the sum of squares, an assumption) ([46] ch. 5.3, D23). Narrower by more than the error: "more likely a different spot, light or distance", never "closing".

@@ -9,7 +9,6 @@ import pytest
 from app.core import Wall, auto_triage, run_measured
 from element import photo2, spalling
 from element.photo2 import CrackOnElement
-from gh3d import layout
 from test_app_measure import DEMO_MODEL, _demo
 from triage.element_rule import ElementAnswer
 
@@ -80,23 +79,6 @@ def test_spalling_threshold_catches_the_target_share():
     assert np.mean(p >= c) >= 0.8 and np.mean(p >= c + 0.05) < 0.8
 
 
-def test_the_3d_model_uses_photo_2_place_and_proportion(measured):
-    measured.on_element = CrackOnElement(True, [[0.3, 0.2], [0.4, 0.5], [0.35, 0.8]], 0.6, (0.35, 0.5))
-    auto_triage(measured)
-    m = layout.build({"number": 1, **measured.to_dict()})
-    assert m["placed_from_photo2"]
-    line = np.asarray(next(o for o in m["objects"] if o["name"] == "crack_line")["points"])
-    (dx, _, dz), z0 = layout.SIZES["column"]
-    assert line[:, 2].min() == pytest.approx(z0 + 0.2 * dz) and line[:, 2].max() == pytest.approx(z0 + 0.8 * dz)
-    assert line[:, 0].min() == pytest.approx((0.3 - 0.5) * dx)  # 60 % of the element's height, as on photo 2
-    assert any("photo 2" in s for s in m["label"]) and not any(o["name"] == "card" for o in m["objects"])
-
-
-def test_without_photo_2_crack_the_model_is_as_before(measured):
-    m = layout.build({"number": 1, **measured.to_dict()})
-    assert not m["placed_from_photo2"] and any(o["name"] == "card" for o in m["objects"])
-
-
 def test_never_safe_with_both_photos(measured):
     measured.on_element = CrackOnElement(True, [[0.5, 0.1], [0.5, 0.9]], 0.8, (0.5, 0.5))
     measured.spalling, measured.spalling_p = False, 0.1
@@ -125,17 +107,6 @@ def test_the_crack_is_read_relative_to_the_element_outline():
     assert on.path_uv[-1] == pytest.approx([0.5, 0.0], abs=0.02)  # ... down to its bottom edge (clipped)
     whole = photo2.place(path, (100, 100))
     assert whole.centre_uv[1] == pytest.approx(0.5, abs=0.01) and on.centre_uv[1] < 0.3
-
-
-def test_the_3d_draws_every_branch():
-    stats = {"number": 1, "triage": {"element": "column", "level": "Category 2"},
-             "estimate": {"width_max_mm": 5, "width_median_mm": 4, "uncertainty_mm": 1, "length_mm": 300},
-             "photo2": {"crack_on_element": {"found": True, "path_uv": [[0.5, 0.2], [0.5, 0.8]],
-                                             "network_uv": [[[0.5, 0.2], [0.5, 0.8]], [[0.5, 0.5], [0.9, 0.5]]],
-                                             "frame_source": "SAM 3.1's outline of the column"}}}
-    m = layout.build(stats)
-    assert sum(o["name"] == "crack_line" for o in m["objects"]) == 2
-    assert "SAM 3.1's outline" in " ".join(m["label"])
 
 
 # ---------- D75: photo 2's crack is photo 1's crack, carried by the link ----------

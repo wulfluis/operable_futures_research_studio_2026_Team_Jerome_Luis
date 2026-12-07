@@ -1,5 +1,5 @@
 """Simulated residents for the class demo (D59): drops test cases into data/inbox/, one every few seconds; the running
-app picks them up, puts them on the wall (marked TEST) and writes them for Grasshopper.
+app picks them up, puts them on the wall (marked TEST).
 
 Usage, from the repository root, with the app running (py src/app/launch.py):
     py src/app/simulate.py              # 10 real two-photo cases (after pick_cases.py), else the synthetic ones
@@ -222,7 +222,7 @@ def mixed_cases():
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--n", type=int, default=10, help="cracks with a bank card (each gets a 3D model)")
+    ap.add_argument("--n", type=int, default=10, help="cracks with a bank card")
     ap.add_argument("--delay", type=float, default=3.0, help="seconds between residents")
     ap.add_argument("--mixed", action="store_true", help="also real photos without a card, no crack, a building")
     ap.add_argument("--synthetic", action="store_true", help="the synthetic photo 1 cases (D61) instead of the real ones")
@@ -284,7 +284,7 @@ def main(argv=None) -> None:
         _write(INBOX / f"{stamp}_{i:02d}", crack, element, meta)
         print(f"  resident {i}: {meta['kind']}", flush=True)
         time.sleep(args.delay)
-    print("Done. Wall: http://localhost:8501/?wall  (click Crack found or Expert needed, then a photo for its 3D model)")
+    print("Done. Wall: http://localhost:8501/?wall  (click a point or a photo to open its case)")
 
 
 if __name__ == "__main__":

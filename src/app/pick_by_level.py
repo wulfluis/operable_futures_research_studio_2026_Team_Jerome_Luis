@@ -154,7 +154,7 @@ def main(argv=None) -> None:
     photos = sorted(p for p in args.folder.rglob("*") if p.suffix.lower() in (".jpg", ".jpeg"))
     random.Random(args.seed).shuffle(photos)
     tmp = Path(tempfile.mkdtemp())
-    wall = Wall()  # in memory only: nothing written for Grasshopper
+    wall = Wall()  # in memory only: nothing written to disk
     picks, seen, tried = [], 0, 0
     try:
         for p in photos[:args.max_photos]:

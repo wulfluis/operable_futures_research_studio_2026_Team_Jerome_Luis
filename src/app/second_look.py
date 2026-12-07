@@ -23,12 +23,11 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 from app.theme import FONT, ICONS, MODE_JS, MONO, REVEAL_CSS, THEME_CSS, label, phone_css, scan_frame, state, wall_css  # dark concrete look (D82)
 from app.logo import LOGO_CSS, logo_title
-from app.viewer3d import HEIGHT as VIEW_HEIGHT, viewer_html
 from app import crack_view  # the crack to explore: zoom, drag, loupe (D83)
 from app import result_blocks as blocks  # the result in reading order (D115 to D122)
 from app.inbox import INBOX, start as start_inbox
 from segmentation.learn import current_model, recall
-from app.core import (EXPORT_DIR, NOT_A_SAFETY_CHECK, RISK_TABS, WAITING, WAITING_SHORT, risk_group, ConsentMissing, PhotoRejected, Wall,
+from app.core import (NOT_A_SAFETY_CHECK, RISK_TABS, WAITING, WAITING_SHORT, risk_group, ConsentMissing, PhotoRejected, Wall,
                       analyse, analyse_element, make_qr, wall_key_ok)
 from element.predict import load as load_element_model
 from quality.scene import load as load_scene_model
@@ -325,8 +324,7 @@ def shared():
     """The crack model, one GPU lock, one wall, the element model (D53) and the scene model (D54) for every visitor
     of this run; the last two are None when their file is missing."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    export = Path(os.environ.get("SECOND_LOOK_EXPORT_DIR") or EXPORT_DIR)  # read now: tests point it elsewhere
-    out = (load_checkpoint(current_model(), device), device, threading.Lock(), Wall(export_dir=export),
+    out = (load_checkpoint(current_model(), device), device, threading.Lock(), Wall(),
            load_element_model(device=device), load_scene_model(device=device), load_spalling_model(device=device))
     model, _, gpu, wall, element_model, scene_model, spalling_model = out
     start_inbox(wall, model, device, gpu, element_model, scene_model, spalling_model,
@@ -402,12 +400,12 @@ def building_case(entry) -> None:
 
 
 def case_tabs(entry, number: int) -> None:
-    """D161: one case in four tabs instead of one long column: the building (when drawn), the crack, the engineer's
-    own reading, the 3D model. The order is Enrique's: context first, then the crack, then his judgement."""
+    """D161: one case in tabs instead of one long column: the building (when drawn), the crack, the heatmaps, the
+    engineer's own reading (D204: no 3D tab). The order is Enrique's: context first, then the crack, then his judgement."""
     mine = "Your reading ✓" if _rated(entry) else "Your reading"
     heat = _views_html(entry) + _steps_html(entry)  # D195: shown large, in their own tab, never folded away
     names = ((["Building"] if getattr(entry, "building", None) else []) + ["Crack"] + (["Heatmaps"] if heat else [])
-             + [mine, "3D"])
+             + [mine])
     tabs = dict(zip(names, st.tabs(names)))
     if "Heatmaps" in tabs:
         with tabs["Heatmaps"]:
@@ -425,8 +423,6 @@ def case_tabs(entry, number: int) -> None:
             st.markdown(gallery_html((entry.stats.get("triage") or {}).get("pattern")), unsafe_allow_html=True)
     with tabs[mine]:
         reading_form(entry)
-    with tabs["3D"]:
-        model_3d(number, entry.stats)
 
 
 def reading_form(entry) -> None:
@@ -1426,35 +1422,6 @@ def _resident_html(d: dict) -> str:
         rows.append(f'<p class="d-line d-red">{who(c)} correction: {len(c["removed"])} crack(s) marked as wrong, '
                     f'{len(c["added"])} drawn ({", ".join(a["kind"] for a in c["added"]) or "none"}). Check them.</p>')
     return _box("What the resident told us", "".join(rows)) if rows else ""
-
-
-def model_3d(number: int, stats: dict) -> None:
-    """The crack in 3D, built by Grasshopper (D57): shown when its file is there, else waited for."""
-    st.markdown('<p class="gh-h">3D model · Grasshopper</p>', unsafe_allow_html=True)
-    from gh3d.layout import build
-    if build({"number": number, **stats}) is None:  # the same test Grasshopper uses: no model to wait for
-        st.markdown('<p class="d-note">No 3D model: the crack is drawn in 3D when it was measured with a bank card, '
-                    'or, for test cases, placed from the photo of the whole element.</p>', unsafe_allow_html=True)
-        return
-    path = shared()[3].mesh_path(number)
-    if path is None:
-        waiting_for_3d(number)
-        return
-    try:
-        model = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        waiting_for_3d(number)  # being written: next check
-        return
-    components.html(viewer_html(model), height=VIEW_HEIGHT + 4)
-
-
-@st.fragment(run_every=3)
-def waiting_for_3d(number: int) -> None:
-    """Until Grasshopper has written the model: a note, checked again every 3 s; then the whole page shows it."""
-    if shared()[3].mesh_path(number) is not None:
-        st.rerun(scope="app")
-    st.markdown('<p class="d-note">3D model being drawn (Grasshopper). It appears here by itself; Rhino must be open '
-                'with second_look.gh.</p>', unsafe_allow_html=True)
 
 
 # D195: the name sits at the very top and stays there, the same before and after a scroll; an opened case starts

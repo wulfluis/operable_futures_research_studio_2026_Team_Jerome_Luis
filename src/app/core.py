@@ -8,14 +8,11 @@ in mm (src/measure/, D41, D42) and the camera tilt is reported. A measurement, n
 from __future__ import annotations
 
 import hmac
-import json
-import os
 import re
 import io
 import threading
 from collections import Counter, deque
 from dataclasses import dataclass, field, replace
-from pathlib import Path
 
 import numpy as np
 import qrcode
@@ -98,7 +95,6 @@ class MeasuredResult:
     triage: dict | None = None  # the matrix's inputs and level, given automatically after the element photo (D55)
     wall_number: int | None = None  # the result's number on the live wall, when shared
     scene: scene_mod.SceneAnswer | None = None  # close-up check of the crack photo (D54)
-    geometry: dict | None = None  # the crack on the wall plane in mm, for the 3D model (D57); with a card only
     test: bool = False  # a simulated resident (test inbox, D59): marked TEST everywhere
     real_photos: bool = False  # a simulated resident sending real photos (D113): no width guessed from photo 2
     on_element: object | None = None  # photo 2: the crack's place and extent on the element (D61)
@@ -180,7 +176,6 @@ class MeasuredResult:
                 "location": self.location,
                 "parts": self.parts,
                 "scene": None if self.scene is None else self.scene.to_dict(),
-                "geometry": self.geometry if self.measured else None,
                 "growth": self.growth,
                 "spalling_on_close_up": None if self.spalling_close is None else {
                     "seen": bool(self.spalling_close), "areas": len(self.spalling_close),
@@ -215,81 +210,6 @@ class MeasuredResult:
         steel = steel or bool((self.steel_element or {}).get("seen"))  # D112: or on the element photo
         spall = bool(self.spalling_close) or bool(self.spalling_element)  # D111: on either photo
         return self.pattern(matrix_element(self.element), spalling=self.spalling or steel or spall or None)
-
-
-GEOMETRY_MAX_POINTS = 200  # the crack line sent to the 3D model (D57)
-STATION_MM = 50.0  # a section of the crack every this many mm along it, in the detailed drawing (D81)
-
-
-def wall_geometry(crack: CrackMeasurement, to_mm, card_corners_px, kinematics: list | None = None) -> dict | None:
-    """The crack on the wall plane, in mm, for the 3D model (D57): x to the right and y up as the phone saw it (phone
-    upright), origin at the card's centre. Built from the card's scale (to_mm); None when there is no crack line."""
-    if crack is None or not crack.found or crack.main_path_px is None or len(crack.main_path_px) < 2:
-        return None
-    card_px = np.asarray(card_corners_px, dtype=float).reshape(4, 2)
-    c_px = card_px.mean(axis=0)
-    o = to_mm(card_px).mean(axis=0)  # the card's true centre on the wall (the photo's centre is off under tilt)
-    base = to_mm(c_px)[0]
-    ex = to_mm(c_px + (1.0, 0.0))[0] - base  # image right, on the wall
-    up = to_mm(c_px + (0.0, -1.0))[0] - base  # image up (y grows downward in the photo)
-    ex = ex / np.linalg.norm(ex)
-    ey = up - np.dot(up, ex) * ex
-    ey = ey / np.linalg.norm(ey)
-
-    def frame(px):
-        q = to_mm(np.asarray(px, dtype=float).reshape(-1, 2)) - o
-        return np.column_stack([q @ ex, q @ ey])
-
-    path = np.asarray(crack.main_path_px, dtype=float).reshape(-1, 2)
-    if len(path) > GEOMETRY_MAX_POINTS:
-        path = path[np.linspace(0, len(path) - 1, GEOMETRY_MAX_POINTS).round().astype(int)]
-    rnd = lambda a: np.round(a, 2).tolist()  # noqa: E731
-    extra = {}
-    if crack.profile_px is not None and len(crack.profile_px) >= 3:  # the width all along the crack (D81)
-        from scipy.spatial import cKDTree
-        tree = cKDTree(crack.profile_px)
-        near_px = max(6.0, 3 * (crack.px_across or 2))  # a path point takes the width measured within this distance
-        d, k = tree.query(path)
-        extra["width_along_mm"] = [None if dd > near_px else round(float(crack.profile_mm[kk]), 3)
-                                   for dd, kk in zip(d, k)]
-        pm = frame(path)
-        s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pm, axis=0), axis=1))])
-        stations = []
-        for i, at in enumerate(np.arange(STATION_MM, s[-1] - STATION_MM / 4, STATION_MM)):
-            j = int(np.searchsorted(s, at).clip(0, len(path) - 1))
-            dd, kk = tree.query(path[j])
-            if dd > near_px:
-                continue  # no width measured there (an end, a junction or a gap)
-            a, b = max(0, j - 2), min(len(pm) - 1, j + 2)
-            t = pm[b] - pm[a]
-            t = t / max(np.linalg.norm(t), 1e-9)
-            stations.append({"name": chr(65 + len(stations)) if len(stations) < 26 else f"S{len(stations) + 1}",
-                             "s_mm": round(float(at), 1), "point_mm": rnd(pm[j]),
-                             "width_mm": round(float(crack.profile_mm[kk]), 3),
-                             "edges_mm": rnd(frame(crack.profile_edges_px[kk])),
-                             "across": rnd(np.array([-t[1], t[0]]))})  # tension acted about along this (D81)
-        extra["stations"] = stations
-    k = next((x for x in (kinematics or []) if x is not None and x.stations), None)
-    if k is not None:  # how the crack moved (D99), for the arrows in 3D: point, opening and sliding vectors, mm
-        mv = []
-        for st_ in k.stations:
-            p0 = np.asarray(st_.point_px, float)
-            n_, t_, d_ = np.asarray(st_.normal), np.asarray(st_.tangent), np.asarray(st_.vector_px, float)
-            o_px, s_px = float(d_ @ n_) * n_, (None if st_.sliding is None else float(d_ @ t_) * t_)
-            q = frame(np.vstack([p0, p0 + o_px, p0 + (s_px if s_px is not None else 0 * t_)]))
-            mv.append({"point_mm": rnd(q[0]), "opening_mm": rnd(q[1] - q[0]),
-                       "sliding_mm": None if s_px is None else rnd(q[2] - q[0])})
-        extra["movement"] = {"reading": k.reading, "opening_median_mm": None if k.opening_median is None else
-                             round(k.opening_median, 3), "sliding_median_mm": None if k.sliding_median is None else
-                             round(k.sliding_median, 3), "stations": mv,
-                             "method": "two crack faces matched ([48], as in [46]); shown only"}
-    return {**extra, "frame": "wall plane, mm; x right and y up as the phone saw it (phone upright); origin at the card's centre",
-            "crack_path_mm": rnd(frame(path)),
-            "widest_point_mm": None if crack.widest_point_px is None else rnd(frame(crack.widest_point_px)[0]),
-            "card_corners_mm": rnd(frame(card_px)),
-            "width_max_mm": None if crack.width_max_mm is None else round(float(crack.width_max_mm), 3),
-            "width_median_mm": None if crack.width_median_mm is None else round(float(crack.width_median_mm), 3),
-            "length_main_mm": None if crack.length_main_mm is None else round(float(crack.length_main_mm), 1)}
 
 
 def _full_mask(prob: np.ndarray, keep: np.ndarray, size: tuple[int, int]) -> np.ndarray:
@@ -686,8 +606,7 @@ def run_measured(photo: Image.Image, model, device: str = "cpu", scene_model=Non
         if r.crack.matrix_input() is None and r.measure_note is None:
             r.measure_note = "The width could not be read: go closer so the crack is at least 3 pixels wide."
         if r.measure_note is None and r.crack.matrix_input() is not None:
-            _add_kinematics(r)  # D99: in mm, before the 3D geometry, which draws it
-        r.geometry = wall_geometry(r.crack, scale.to_mm, card.corners_px, r.kinematics)
+            _add_kinematics(r)  # D99: in mm
     elif d.statement == NO_CRACK and not seen_steel and not spall_only:
         r.measure_note = "Bank card found; there is no crack to measure."
 
@@ -746,50 +665,15 @@ class WallEntry:
     marks: dict | None = None  # the crack's points and widths for the viewer (crack_view.view_data), never exported
 
 
-EXPORT_DIR = Path(os.environ.get("SECOND_LOOK_EXPORT_DIR", Path(__file__).resolve().parents[2] / "data" / "results"
-                                  / "cracks"))
-
-
-def export_name(number: int) -> str:
-    return f"{number:03d}.json"
-
-
-def mesh_name(number: int) -> str:
-    return f"{number:03d}.mesh.json"
-
-
 @dataclass
 class Wall:
-    """Shared results for the projector, in memory only; gone when the app stops (as the original).
-    With export_dir, each shared result's numbers (never the photo) are also written there as NNN.json for the 3D model
-    (D57); the folder is emptied when the wall starts, so it forgets with the app."""
+    """Shared results for the projector, in memory only; gone when the app stops (as the original). Nothing is
+    written to disk (D204: the numbers once written for the 3D model are no longer written)."""
     size: int = WALL_SIZE
-    export_dir: Path | None = None
     _items: deque = field(default_factory=deque)
     _counts: Counter = field(default_factory=Counter)
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _next: int = 1
-
-    def __post_init__(self):
-        if self.export_dir is not None:
-            self.export_dir = Path(self.export_dir)
-            self.export_dir.mkdir(parents=True, exist_ok=True)
-            for f in self.export_dir.glob("[0-9][0-9][0-9]*.json"):  # only our own files
-                f.unlink()
-
-    def _export(self, number: int, stats: dict) -> None:
-        if self.export_dir is None:
-            return
-        tmp = self.export_dir / (export_name(number) + ".tmp")
-        tmp.write_text(json.dumps({"number": number, **stats}, indent=1), encoding="utf-8")
-        tmp.replace(self.export_dir / export_name(number))  # whole file at once: Grasshopper never reads half of it
-
-    def mesh_path(self, number: int) -> Path | None:
-        """The 3D model Grasshopper wrote for this result, if it is there (D57)."""
-        if self.export_dir is None:
-            return None
-        p = self.export_dir / mesh_name(number)
-        return p if p.exists() else None
 
     def add(self, statement: str, image: Image.Image, stats: dict | None = None, views: dict | None = None,
             photo: Image.Image | None = None, marks: dict | None = None) -> int:
@@ -824,7 +708,6 @@ class Wall:
             while len(self._items) > self.size:
                 self._items.pop()
             self._counts[statement] += 1
-        self._export(n, stats or {})
         return n
 
     def items(self) -> list[tuple[str, bytes]]:
@@ -868,7 +751,6 @@ class Wall:
                     break
             else:
                 return False
-        self._export(number, stats)
         return True
 
     def get(self, number: int) -> WallEntry | None:
@@ -1110,7 +992,7 @@ def estimate_from_photo2(result: MeasuredResult) -> dict | None:
     and has its typical size. Coarse (one pixel of uncertainty). None without a crack measured on photo 2, or when the
     crack was measured with a bank card (then the measurement is used)."""
     from element.predict import matrix_element
-    from gh3d.layout import MATRIX_TO_SHAPE, SIZES
+    from element.sizes import MATRIX_TO_SHAPE, SIZES
     on = result.on_element
     if result.measured or result.card is not None or on is None or not on.found or on.width_px_max is None \
             or not on.size_px:  # never with a card in photo 1: a tilted card asks for a retake, not a guess (D75)

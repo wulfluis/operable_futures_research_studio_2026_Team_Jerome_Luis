@@ -31,20 +31,17 @@ ConvNeXt-tiny trained on PHI-Net task 3 [53][55] (spalling / no spalling; 6,898 
 - Width: from photo 1 (bank card). No card: Expert needed, as before.
 - The reason names what came from which photo.
 
-## The 3D model (D57 extended)
-With photo 2's crack: the crack is drawn **where photo 2 shows it and at its length next to the element** (u, v times the element's assumed width and height); the width is photo 1's. Without it: as before, centred, at photo 1's real length. The label says which.
-
 ## Limits
 - The demo's photo 1 is synthetic (no public photo has a bank card); its photo 2 is a real PHI-Net damage photo: the same kind of damage, not the same crack (TEST, D59).
 - The element is assumed to fill photo 2; a photo of half a column misplaces the crack.
 - PHI-Net is post-earthquake damage, not slow deterioration.
 
 ## Tests
-`tests/test_photo2.py`: placement (u, v, extent), end zone or middle per element, no crack on photo 2 means unknown, the spalling rule raises the type, the reason names both photos, the 3D model uses photo 2's place and proportion, never "safe".
+`tests/test_photo2.py`: placement (u, v, extent), end zone or middle per element, no crack on photo 2 means unknown, the spalling rule raises the type, the reason names both photos, never "safe".
 
 ## Real test cases from the dataset, and both photos on the wall (11 Nov, D62)
 - **Real cases.** The simulated residents (D59) now use real photos only: photo 2 is a PHI-Net task 6 test photo of a damaged element; photo 1 is a close-up of **the same crack**, cut from that photo around the crack the crack model finds and enlarged. Same crack, same element: the 3D drawing, the type and the level follow one real crack.
-- **Width estimated, never measured, test cases only.** These photos have no bank card. For TEST cases only, the width and length are estimated from photo 2: the element is assumed to fill the photo (the same assumption as its place, D61) and to have its typical size (`src/gh3d/layout.py`: column and wall 3000 mm high, beam 4000 mm long), which gives millimetres per pixel; the crack's width in pixels on photo 2 times that is the estimate, with an uncertainty of one pixel (coarse: about 13 mm per pixel on a 224 px column photo). Everything carrying it says "estimated from the assumed element size, not measured". A real upload without a card is unchanged: no width, Expert needed.
+- **Width estimated, never measured, test cases only.** These photos have no bank card. For TEST cases only, the width and length are estimated from photo 2: the element is assumed to fill the photo (the same assumption as its place, D61) and to have its typical size (`src/element/sizes.py`: column and wall 3000 mm high, beam 4000 mm long, an assumption), which gives millimetres per pixel; the crack's width in pixels on photo 2 times that is the estimate, with an uncertainty of one pixel (coarse: about 13 mm per pixel on a 224 px column photo). Everything carrying it says "estimated from the assumed element size, not measured". A real upload without a card is unchanged: no width, Expert needed.
 - **Both photos.** The phone page, the wall's gallery and the result page show photo 1 (the close-up) and photo 2 (the whole element), each with the crack in red.
 - **The 3D crack** follows photo 2's crack line point by point (its zigzag and turns); the red frame keeps a small margin.
 

@@ -3,7 +3,7 @@ its shape, and (for test cases only) an estimated width (D61, D62). Spec: spec/f
 
 The element's frame: SAM 3.1's outline of the element holding the crack when SAM ran (D74), else the whole photo, as
 the page asks the resident to frame the whole element (an assumption, said so). Every branch of the crack is kept (the
-network), not only its longest line, so the 3D model shows the crack as photo 2 does (D74). The crack model was trained on close-ups (D48): on a wide photo it can mark frames
+network), not only its longest line (D74). The crack model was trained on close-ups (D48): on a wide photo it can mark frames
 and edges, so this is a place, an extent and a shape; a width only as a labelled estimate for test cases (D62).
 """
 
@@ -16,7 +16,7 @@ from PIL import Image, ImageOps
 
 END_ZONE = 0.20  # share of the height (column, wall) or length (beam) at each end that counts as an end zone (illustrative)
 MAX_POINTS = 120
-MAX_NETWORK_POINTS = 600  # all branches together, for the 3D model
+MAX_NETWORK_POINTS = 600  # all branches together
 MIN_BRANCH_SHARE = 0.03  # branches shorter than this share of the photo's long side are left out (illustrative)
 WHOLE_PHOTO = "the whole photo (the element assumed to fill it)"
 RED = np.array([255, 45, 149], dtype=float)  # D161: magenta, not the Category 3 red

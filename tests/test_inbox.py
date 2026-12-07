@@ -1,6 +1,5 @@
 """Simulated residents: the test inbox and the simulator (spec/features/class_demo.md, D59). No model file needed."""
 
-import json
 import threading
 
 import numpy as np
@@ -27,13 +26,12 @@ def test_a_case_goes_through_the_pipeline_onto_the_wall_marked_test(tmp_path):
     box = tmp_path / "inbox"
     box.mkdir()
     _case(box, "a", _crack(), _crack().convert("L").convert("RGB"))
-    wall = Wall(export_dir=tmp_path / "cracks")
+    wall = Wall()
     info = inbox.process_case(inbox.ready_cases(box)[0], wall, DEMO_MODEL, "cpu", threading.Lock(),
                               FakeElementModel("beam"), None)
     e = wall.get(info["number"])
     assert e.stats["test"] is True and e.stats["measured"] and e.stats["element"]["answer"] == "beam"
     assert e.stats["triage"]["level"]
-    assert json.loads((tmp_path / "cracks" / f"{info['number']:03d}.json").read_text(encoding="utf-8"))["test"]
     assert not list(box.glob("a")) and list((box / "done").iterdir())  # moved to done/
 
 
@@ -85,7 +83,7 @@ def test_sam_reaches_the_simulated_residents_too(tmp_path):
     box = tmp_path / "inbox"
     box.mkdir()
     _case(box, "a", _crack(), _crack().convert("L").convert("RGB"))
-    wall = Wall(export_dir=tmp_path / "cracks")
+    wall = Wall()
     calls = []
     info = inbox.process_case(inbox.ready_cases(box)[0], wall, DEMO_MODEL, "cpu", threading.Lock(),
                               FakeElementModel("beam"), None, parts_model=lambda rgb: calls.append(1) or [])

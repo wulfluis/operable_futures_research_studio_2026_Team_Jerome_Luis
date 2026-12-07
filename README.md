@@ -81,7 +81,7 @@ The second photo shows the whole element. The app carries the crack across, trac
 
 <sub>Of five such photos, two are used in the app's test cases (D113).</sub>
 
-With a bank card, the crack is measured in millimetres and drawn in 3D on its element, with how it moved (`src/gh3d/layout.py`).
+With a bank card, the crack is measured in millimetres, with how it moved (`src/measure/kinematics.py`).
 
 ### The engineer's wall
 
@@ -107,7 +107,7 @@ Below the map: a strip with the open cases, those waiting for an engineer, those
 
 ![The wall below the map: the strip of counters, the four level tabs with their signs, and Category 3 open with its priority filters: Immediate attention, High priority, Standard priority](docs/images/app_wall_priority.jpg)
 
-A case opens beside the crack, under the app's name: the crack to explore on the left, measured in mm; on the right the level and its reason, and tabs that stay pinned while the panel scrolls: Building, Crack, Heatmaps, Your reading, 3D (D195). The Building tab shows five lines from city to crack, the 3D to turn, the crack's floor from above with north, a cut through the floors with what is on each, what is around, the signs told as pictures, and what is still not known, to ask. A knock on the wall can be heard, with a first guess, hollow or solid, by a written rule (illustrative until calibrated, shown only).
+A case opens beside the crack, under the app's name: the crack to explore on the left, measured in mm; on the right the level and its reason, and tabs that stay pinned while the panel scrolls: Building, Crack, Heatmaps, Your reading (D195, D204). The Building tab shows five lines from city to crack, the 3D to turn, the crack's floor from above with north, a cut through the floors with what is on each, what is around, the signs told as pictures, and what is still not known, to ask. A knock on the wall can be heard, with a first guess, hollow or solid, by a written rule (illustrative until calibrated, shown only).
 
 ![A case opened on the wall: the field crack in mm on the left, the bank card blurred, with the widest and narrowest points and the width along every crack; on the right Category 3 with its reason and the Building tab: the building in 3D with the crack's floor, the floor plan, the floors and what is around](docs/images/app_case_building.jpg)
 
@@ -177,7 +177,7 @@ These are scores on public photos, not on our own. Success means beating an engi
 
 ## Where we are (7 Dec 2026)
 
-- **Working:** photo check, crack model with SAM 3.1 tracing, bank-card measurement, every crack in its own colour, element and scene models, the two linked photos, the risk matrix with the element first and the two risks, the crack viewer with each crack's opening and sliding, the autoencoder heatmap, growth since an earlier photo, the building drawn tap by tap and read from the map, the live wall with its globe, each crack in 3D.
+- **Working:** photo check, crack model with SAM 3.1 tracing, bank-card measurement, every crack in its own colour, element and scene models, the two linked photos, the risk matrix with the element first and the two risks, the crack viewer with each crack's opening and sliding, the autoencoder heatmap, growth since an earlier photo, the building drawn tap by tap and read from the map, the live wall with its globe.
 - **New since 2 Dec:** from the meeting with our structural engineer, the questions cut and made specific, the building read from the map, Street View of the chosen building and one 3D model at the end (D155 to D189); the place in the building (low floors, the outside wall) and a joint tapped by the resident now raise the level (D190, D191); the wall's name stays at the top, a case opens under it with its tabs pinned (D192 to D195); the wall's map became a globe of the real Earth that flies down to the building in 3D, with a 2D switch (D196 to D201); light is the app's default look (D202).
 - **Not yet:** spalling, rust and damp as areas; a material model; other languages; every threshold and every priority is still to be calibrated with our engineering partners.
 - **Next:** real cases with the building drawn by residents, engineer-labelled photos for the baseline comparison, the app online.
@@ -212,7 +212,6 @@ Photos are analysed in memory and never saved; the wall forgets them when the ap
 | [`src/element/`](src/element/) | the element and spalling models, SAM 3.1's parts, what photo 2 adds |
 | [`src/triage/`](src/triage/) | the risk matrix, the pattern rules, the priority inside a level (`priority.py`), the dispatch rule and the evaluation tables |
 | [`src/app/`](src/app/) | the app: the building drawn tap by tap (`builder.py`, `builder.js`, `builder_art.js`) and the same building for the engineer (`building_view.py`, `builder_case.js`), phone page, live wall, crack viewer (layers, angles per segment, corrections), questions and knock, the photo in steps, theme, launcher, simulated residents (`simulate.py` all of them, `simulate_b.py` the thirty-eight cases for the engineer, D129, D140, `simulate_c.py` our own card photos at demo places, D152), and the wall's globe (`world_map.py`, D196 to D201) |
-| [`src/gh3d/`](src/gh3d/) | each crack in 3D on its element: the model in plain Python (`layout.py`) |
 | [`src/mcp_osm/`](src/mcp_osm/) | the MCP server for building data from OpenStreetMap: one building, the outlines around a place, a typed address |
 | [`tests/`](tests/) | the tests: run `pytest` |
 | [`spec/`](spec/) | the constitution (mission, roadmap, tech stack), one spec per feature, the decisions log |
