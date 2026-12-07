@@ -15,3 +15,16 @@ def test_one_world_a_globe_or_flat_and_the_fly_in():
     assert "'globe'" in js and "'mercator'" in js  # the 2D / 3D switch (D198)
     assert "fill-extrusion" in js and "pitch: 62" in js  # down into the buildings in 3D (D197)
     assert "_send('picked'" in js                         # the second click opens the crack card
+
+
+def test_from_far_the_real_earth_in_black_and_white_and_close_in_the_street_map():
+    js = world_map._JS
+    assert "BlueMarble" in js and "'raster-saturation': -1" in js  # NASA's Earth, in grey (D199)
+    assert "slshade" in js and "slrings" in js                      # lit from the top left, rings around
+    assert "sl-grid" not in js and "sl-city" not in js   # no grid lines, no city lights: only the crack points glow
+    assert "FAR(0, 1)" in js                             # names hidden from far, back close in
+
+
+def test_the_place_the_map_is_down_at_goes_back_to_the_wall():
+    js = world_map._JS
+    assert "_keep('focus', p.number)" in js and "_keep('focus', 0)" in js  # D200: in on click, cleared on the way back

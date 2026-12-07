@@ -21,7 +21,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
-from app.theme import FONT, MODE_JS, MONO, REVEAL_CSS, THEME_CSS, label, phone_css, scan_frame, state, wall_css  # dark concrete look (D82)
+from app.theme import FONT, ICONS, MODE_JS, MONO, REVEAL_CSS, THEME_CSS, label, phone_css, scan_frame, state, wall_css  # dark concrete look (D82)
 from app.logo import LOGO_CSS, logo_title
 from app.viewer3d import HEIGHT as VIEW_HEIGHT, viewer_html
 from app import crack_view  # the crack to explore: zoom, drag, loupe (D83)
@@ -103,10 +103,10 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
 .stApp .st-key-gh-tab-Expert-needed .stButton button p::before { content: "?" !important; color: #b180d7; font-weight: 800; }
 .stApp .st-key-gh-tab-Category-2 .stButton button p::before { content: "◆" !important; color: #e5a50a; }
 .stApp .st-key-gh-tab-Category-1 .stButton button p::before { content: "●" !important; color: #86c5ff; }
-.stApp .map-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: -4px 0 10px; font-size: 13px; color: var(--gh-muted); }
+.stApp .map-legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: -2px 0 12px; font-size: 15.5px; font-weight: 700; color: var(--gh-fg); }
 .stApp .map-legend span { display: inline-flex; align-items: center; gap: 7px; }
-.stApp .map-legend i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; display: inline-block; }
-.stApp .map-legend b { color: var(--gh-fg); font-weight: 600; }
+.stApp .map-legend i { font-style: normal; font-weight: 800; font-size: 1.05em; color: var(--c); }
+.stApp .map-legend b { color: var(--gh-fg); font-weight: 800; }
 /* Category 3 by waiting time (review 28 Nov), a work-order list for a wide screen */
 .stApp .wo-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 4px 0 18px; }
 .stApp .wo-stat { position: relative; padding: 16px 18px; border-radius: 14px; background: var(--gh-canvas);
@@ -225,6 +225,8 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
 .stApp .map-countries b { color: var(--gh-fg); margin-right: 4px; }
 .stApp .map-countries span { border: 1px solid var(--gh-border-strong); border-radius: 999px; padding: 5px 12px; color: var(--gh-fg); }
 .stApp .map-countries small { color: var(--gh-muted); margin-left: 4px; }
+.stApp .map-countries span.here { border: 2px solid var(--c); color: var(--c); font-weight: 700; transition: all .4s; }
+.stApp .map-countries span.here small { color: var(--c); font-weight: 700; }
 .stApp .gh-blank { padding: 56px 32px; text-align: center; color: var(--gh-muted); font-size: 15px;
                    border: 1px dashed var(--gh-border-strong); border-radius: 18px; background: var(--gh-subtle); }
 .stApp .gh-footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--gh-border); font-family: """ + MONO + """;
@@ -1514,22 +1516,27 @@ def wall_map() -> None:
                 countries.setdefault((demo.get("continent") or "", demo["country"]), []).append(e.number)
     st.markdown(f'<p class="gh-h">Map · {len(pts)} shared place{"s" if len(pts) != 1 else ""}</p>'
                 '<div class="map-legend">' + "".join(
-                    f'<span><i style="background:{c}"></i>{k} <b>{sum(p["level"] == k for p in pts)}</b></span>'
+                    f'<span><i style="--c:{c}">{ICONS[k]}</i>{k} <b>{sum(p["level"] == k for p in pts)}</b></span>'  # D201
                     for k, c in CATEGORY_HEX.items()) + "</div>", unsafe_allow_html=True)
-    if not pts:
-        st.markdown('<div class="gh-blank">No shared places yet. A result appears here when the sender ticks "Share '
-                    'where the photo was taken".</div>', unsafe_allow_html=True)
-        return
     from html import escape
     from app import world_map  # D196: MapLibre: one world, never repeated, names, darker tiles
-    picked = world_map.show([{**p, "colour": CATEGORY_HEX[p["level"]], "tip": f'<b>#{p["number"]}</b> · {escape(p["level"])}'
+    picked, here = world_map.show([{**p, "colour": CATEGORY_HEX[p["level"]], "tip": f'<b>#{p["number"]}</b> · {escape(p["level"])}'
                               f'<br>{escape(str(p["where"]))}<br>{escape(str(p["when"]))}<br>place from {escape(p["source"])}'}
                              for p in pts], key="wall-world-map", height=MAP_HEIGHT,
                             open_item=st.session_state.get("item"))  # D197: a closed card flies back to the world
+    if not pts:  # D201: the globe shows even before anything is shared
+        st.markdown('<p class="d-note">No shared places yet. A result appears on the globe when the sender ticks '
+                    '"Share where the photo was taken".</p>', unsafe_allow_html=True)
+    here = here or st.session_state.get("item")  # D200: the place the map is down at, or the open card's
+    level = {p["number"]: p["level"] for p in pts}
+
+    def chip(continent, country, n):  # D200: the place's country in bold, in its risk colour
+        mark = f' class="here" style="--c:{CATEGORY_HEX[level[here]]}"' if here in n and here in level else ""
+        return f'<span{mark}>{country} <small>{continent} · #{", #".join(map(str, sorted(n)))}</small></span>'
+
     if countries:  # D152: under the map, the countries of the places shown, by continent
         st.markdown('<div class="map-countries"><b>Countries</b>' + "".join(
-            f'<span>{country} <small>{continent} · #{", #".join(map(str, sorted(n)))}</small></span>'
-            for (continent, country), n in sorted(countries.items())) + "</div>"
+            chip(continent, country, n) for (continent, country), n in sorted(countries.items())) + "</div>"
             + ('<p class="d-note">Demo places: chosen by the team to prepare for real cases; the photos were not '
                'taken there.</p>'), unsafe_allow_html=True)
     if picked and st.session_state.get("item") != picked:

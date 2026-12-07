@@ -1,6 +1,6 @@
 """D196: the wall's map with MapLibre GL instead of pydeck: one world, a globe (D198) that turns slowly by itself
-and spins by hand, or the flat 2D world from the switch at the bottom right, never zoomed out past the whole globe, CARTO's dark map with grey
-continents on a near-black sea and its names (countries, cities, streets as one zooms in). The points glow softly on
+and spins by hand, or the flat 2D world from the switch at the bottom right, never zoomed out past the whole globe, seen from far as the real Earth
+in black and white (D199: NASA's Blue Marble, lit from the top left, rings around), the dark street map close in. The points glow softly on
 and off. D197: a click on a point flies down to it in 3D, among the real buildings (OpenStreetMap heights through
 OpenFreeMap), its own building lit in cyan; a second click on the point or that building opens the crack card, and
 closing the card flies back to the flat world. The map is drawn in the page itself, not in a
@@ -19,7 +19,22 @@ MAPLIBRE = "https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl"
 
 CSS = """
 .slmap-root { position: relative; width: 100%; border-radius: 14px; overflow: hidden; background: transparent; }
-.slmap-root.flat { background: #090b0e; }
+.slmap-root.flat { background: #000; }
+.slmap-root .slshade { position: absolute; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 28% 24%, rgba(255,255,255,.10) 0%, rgba(0,0,0,0) 38%, rgba(0,0,0,.22) 64%,
+    rgba(0,0,0,.55) 88%, rgba(0,0,0,.7) 100%);
+  box-shadow: inset 7px 7px 16px -4px rgba(255,255,255,.75), inset 2px 2px 3px rgba(255,255,255,.6),
+    -14px -16px 46px -8px rgba(255,255,255,.28), 0 0 26px rgba(255,255,255,.10); }
+.slmap-root .slrings { position: absolute; left: 50%; top: 50%; width: calc(var(--gr, 400px) * 2); height: calc(var(--gr, 400px) * 2);
+  transform: translate(-50%, -50%); pointer-events: none; opacity: 0; transition: opacity .8s; z-index: 0;
+  fill: none; stroke: rgba(255,255,255,.18); stroke-width: .18; animation: slturn 240s linear infinite; }
+.slmap-root.light .slrings { stroke: rgba(0,0,0,.3); }
+.slmap-root.space .slrings { opacity: 1; }
+.slmap-root .slstars { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s; z-index: 0; }
+.slmap-root.space:not(.light) .slstars { opacity: 1; }
+.slmap-root .slmap { z-index: 1; }
+@keyframes slturn { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .slmap-root .slrings { animation: none; } }
 .slmap-root .slmap { position: absolute; inset: 0; }
 .slmap-root .slworld { position: absolute; left: 12px; top: 12px; z-index: 3; padding: 7px 12px; border-radius: 3px;
   background: #111418; color: #eef1f5; border: 1px solid rgba(255,255,255,.2); cursor: pointer;
@@ -56,13 +71,68 @@ function loadLib() {
     document.head.appendChild(s); });
   return window.__slMapLib;
 }
-function colours(map) {  // dark, but every continent clear: grey land on a near-black sea, light borders and names
+// D199: seen from far, the real Earth in black and white: NASA's Blue Marble (public domain), grey, its contrast
+// raised, lit from the top left with the night side to the bottom right and a white rim and glow; around it faint
+// rings turning slowly (white on a dark page, grey on a light one) and, on a dark page, a few stars. Closer in
+// (zoom 3.5 to 7) it turns back into the dark street map, so the fly-in to the building reads as before.
+const FAR = (far, near) => ['interpolate', ['linear'], ['zoom'], 3.5, far, 7, near];
+const EARTH = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/'
+  + 'GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg';
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+function colours(map) {
   map.getStyle().layers.forEach((l) => { try {
-    if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', '#262b31');
-    else if (l.type === 'fill' && /water|ocean|sea/.test(l.id)) map.setPaintProperty(l.id, 'fill-color', '#090b0e');
-    else if (l.type === 'line' && /boundary|admin/.test(l.id)) map.setPaintProperty(l.id, 'line-color', '#5b6470');
-    else if (l.type === 'symbol') map.setPaintProperty(l.id, 'text-color', '#aab3bf');
+    if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', FAR('#000000', '#262b31'));
+    else if (l.type === 'fill' && /water|ocean|sea/.test(l.id)) map.setPaintProperty(l.id, 'fill-color', FAR('#000000', '#090b0e'));
+    else if (l.type === 'line' && /boundary|admin/.test(l.id)) map.setPaintProperty(l.id, 'line-opacity', FAR(0, 1));
+    else if (l.type === 'symbol') {
+      map.setPaintProperty(l.id, 'text-color', '#aab3bf');
+      map.setPaintProperty(l.id, 'text-opacity', FAR(0, 1));
+      map.setPaintProperty(l.id, 'icon-opacity', FAR(0, 1));
+    }
   } catch (e) {} });
+  const under = map.getStyle().layers.find((l) => l.type === 'symbol');
+  if (!map.getSource('sl-earth')) map.addSource('sl-earth', {type: 'raster', tiles: [EARTH], tileSize: 256, maxzoom: 8,
+    attribution: 'Blue Marble: NASA Earth Observatory (GIBS)'});
+  if (!map.getLayer('sl-earth')) map.addLayer({id: 'sl-earth', type: 'raster', source: 'sl-earth',
+    paint: {'raster-saturation': -1, 'raster-contrast': 0.2, 'raster-brightness-min': 0.1,
+            'raster-opacity': FAR(1, 0), 'raster-fade-duration': 300}}, under && under.id);
+}
+function shade(root) {  // light from the top left over the globe, the night side bottom right: placed on the globe itself
+  const m = root._map, el = root.querySelector('.slshade'); if (!m || !el) return;
+  const z = m.getZoom(), k = root._flat ? 0 : Math.max(0, Math.min(1, (3.5 - z) / 1.2));
+  el.style.opacity = k; if (!k) return;
+  const c = m.getCenter(), o = m.project(c), lat = c.lat * Math.PI / 180, lon = c.lng * Math.PI / 180;
+  let r = 0;  // the globe's edge on screen: the farthest a point east of the centre goes, out to a quarter turn
+  for (let d = 40; d <= 90; d += 1) {
+    const a = d * Math.PI / 180, la = Math.asin(Math.sin(lat) * Math.cos(a));
+    const lo = lon + Math.atan2(Math.sin(a) * Math.cos(lat), Math.cos(a) - Math.sin(lat) * Math.sin(la));
+    const q = m.project([lo * 180 / Math.PI, la * 180 / Math.PI]); r = Math.max(r, Math.hypot(q.x - o.x, q.y - o.y));
+  }
+  Object.assign(el.style, {left: (o.x - r) + 'px', top: (o.y - r) + 'px', width: 2 * r + 'px', height: 2 * r + 'px'});
+  root.style.setProperty('--gr', (2 * r) + 'px');
+}
+const RINGS = '<svg class="slrings" viewBox="-100 -100 200 200" aria-hidden="true">'
+  + [1.1, 1.22, 1.38, 1.6].map((k, i) => `<circle r="${50 * k}" stroke-dasharray="${i % 2 ? '1 3' : '14 4 2 4'}"/>`).join('')
+  + Array.from({length: 72}, (_, i) => { const a = i * 5 * Math.PI / 180, r0 = 50 * 1.28, r1 = r0 + (i % 6 ? 2 : 6);
+      return `<line x1="${(r0 * Math.cos(a)).toFixed(1)}" y1="${(r0 * Math.sin(a)).toFixed(1)}" x2="${(r1 * Math.cos(a)).toFixed(1)}" y2="${(r1 * Math.sin(a)).toFixed(1)}"/>`; }).join('')
+  + '</svg>';
+function stars(root) {  // a still field of stars behind the globe, drawn once for the map's size
+  const c = root.querySelector('.slstars'), w = root.clientWidth, h = root.clientHeight;
+  if (!c || !w || (c.width === w && c.height === h)) return;
+  c.width = w; c.height = h; const g = c.getContext('2d'), r = rng(23);
+  for (let i = 0; i < w * h / 1800; i++) {
+    const a = 0.15 + 0.75 * Math.pow(r(), 3), s = r() < 0.03 ? 2 : 1;
+    g.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`; g.fillRect(Math.floor(r() * w), Math.floor(r() * h), s, s);
+  }
+}
+function lightPage() {  // the wall's own theme, read from its background: rings grey on a light page
+  const app = document.querySelector('.stApp') || document.body;
+  const m = getComputedStyle(app).backgroundColor.match(/[0-9.]+/g);
+  return !!m && (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) > 150;
+}
+function space(root) {  // the rings and stars, only while it is a globe seen from far
+  const m = root._map, far = !root._flat && m.getZoom() < 3.5;
+  root.classList.toggle('space', far); shade(root);
 }
 // D197: real buildings in 3D around the case, from OpenStreetMap (OpenFreeMap's tiles, OpenMapTiles heights)
 const BUILDINGS = 'https://tiles.openfreemap.org/planet';
@@ -87,6 +157,7 @@ function light(root, p) {  // the case's own building, in cyan, as tall as its f
     geometry: {type: 'Polygon', coordinates: [ring]}, properties: {render_height: 3 * (p.floors || 1)}}]});
 }
 function focus(root, p) {  // click 1: down into the place, in 3D
+  if (root._keep) root._keep('focus', p.number);  // D200: the wall marks its country under the map
   const map = root._map; root._focus = p.number; root.querySelector('.slworld').hidden = false;
   map.getSource('case-bld') && map.getSource('case-bld').setData({type: 'FeatureCollection', features: []});
   map.flyTo({center: [p.lon, p.lat], zoom: 17.6, pitch: 62, bearing: -28, duration: 4200, curve: 1.6, essential: true});
@@ -99,16 +170,17 @@ function worldZoom(el) {  // 3D: the globe a little less tall than the map; 2D: 
 }
 function lowest(el) { const r = el.closest('.slmap-root'); return worldZoom(el) - (r && r._flat ? 0 : 0.3); }
 function setProj(root, flat) {  // the 2D / 3D switch, bottom right
-  root._flat = flat; root.classList.toggle('flat', flat);
+  root._flat = flat; root.classList.toggle('flat', flat); if (root._map) space(root);
   root.querySelectorAll('.slproj button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.p === '2d') === flat)));
   const map = root._map; if (!map || !map.isStyleLoaded()) return;
   map.setProjection({type: flat ? 'mercator' : 'globe'});
   const el = root.querySelector('.slmap'); map.setMinZoom(lowest(el));
   if (root._focus == null) map.jumpTo({center: [10, 24], zoom: worldZoom(el), pitch: 0, bearing: 0});
 }
-const GLOBE_FIT = 0.9;
+const GLOBE_FIT = 1.6;  // the globe about 0.8 of the map's height
 function world(root) {  // back to the flat world, the whole of it
   const map = root._map; if (!map) return;
+  if (root._keep && root._focus != null) root._keep('focus', 0);
   root._focus = null; root.querySelector('.slworld').hidden = true;
   map.getSource('case-bld') && map.getSource('case-bld').setData({type: 'FeatureCollection', features: []});
   map.flyTo({center: [10, 24], zoom: worldZoom(root.querySelector('.slmap')), pitch: 0, bearing: 0,
@@ -125,9 +197,13 @@ function build(root, P) {
     map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
     map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
     new ResizeObserver(() => { map.resize(); map.setMinZoom(lowest(el)); }).observe(el);
-    map.on('style.load', () => { map.setProjection({type: root._flat ? 'mercator' : 'globe'}); colours(map); buildings3d(map); });
+    map.on('style.load', () => { map.setProjection({type: root._flat ? 'mercator' : 'globe'}); colours(map); buildings3d(map);
+      if (root._focus == null) map.jumpTo({zoom: worldZ()}); });  // the globe changes the zoom for its latitude: set it back
     root.querySelectorAll('.slproj button').forEach((b) => { b.onclick = () => setProj(root, b.dataset.p === '2d'); });
     // the globe does not always redraw by itself when its tiles arrive (a blank globe): ask for it
+    const sh = document.createElement('div'); sh.className = 'slshade';
+    map.getCanvasContainer().insertBefore(sh, map.getCanvas().nextSibling);
+    map.on('move', () => space(root)); map.on('load', () => space(root)); map.on('resize', () => space(root));
     map.on('sourcedata', (e) => { if (e.tile || e.isSourceLoaded) map.triggerRepaint(); });
     map.on('click', 'case-bld', () => { if (root._focus != null && root._send) root._send('picked', root._focus); });
     map.on('mouseenter', 'case-bld', () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -142,7 +218,7 @@ function build(root, P) {
     const spin = () => {
       if (calm && !root._flat && root._focus == null && !map.isMoving() && performance.now() - still > 4000
           && map.getZoom() < worldZ() + 0.6) {
-        const c = map.getCenter(); map.setCenter([c.lng + 0.04, c.lat]);
+        const c = map.getCenter(); map.setCenter([c.lng + 0.025, c.lat]);
       }
       if (++frames % 30 === 0 && map.getZoom() < worldZ() + 2) map.triggerRepaint();  // see 'sourcedata' above
       requestAnimationFrame(spin);
@@ -157,25 +233,26 @@ function build(root, P) {
     d.onmouseleave = () => root._pop.remove();
     d.onclick = (e) => { e.stopPropagation(); root._pop.remove();  // click 1: fly down in 3D; click 2: the crack card
       if (root._focus === p.number) { if (root._send) root._send('picked', p.number); } else focus(root, p); };
-    return new maplibregl.Marker({element: d}).setLngLat([p.lon, p.lat]).addTo(map);
+    return new maplibregl.Marker({element: d, opacityWhenCovered: '0'}).setLngLat([p.lon, p.lat]).addTo(map);
   });
 }
 export default function (component) {
-  const { data, parentElement, setTriggerValue } = component;
+  const { data, parentElement, setTriggerValue, setStateValue } = component;
   let root = parentElement.querySelector('.slmap-root');
   if (!root) {  // the parent is a shadow root: build with elements, not HTML strings
     const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = LIB + '.css';
     const style = document.createElement('style'); style.textContent = CSS;
     root = document.createElement('div'); root.className = 'slmap-root'; root.setAttribute('role', 'region');
     root.setAttribute('aria-label', 'Map of the shared places');
-    root.innerHTML = '<div class="slmap"></div><button class="slworld" type="button" hidden>&larr; World</button>'
+    root.innerHTML = '<canvas class="slstars"></canvas>' + RINGS + '<div class="slmap"></div><button class="slworld" type="button" hidden>&larr; World</button>'
       + '<div class="slproj" role="group" aria-label="Map view"><button type="button" data-p="2d" aria-pressed="false">2D</button>'
       + '<button type="button" data-p="3d" aria-pressed="true">3D</button></div>';
     root._flat = false;
     parentElement.appendChild(link); parentElement.appendChild(style); parentElement.appendChild(root);
   }
   root.style.height = data.height + 'px';
-  root._send = setTriggerValue;
+  root.classList.toggle('light', lightPage()); requestAnimationFrame(() => stars(root));
+  root._send = setTriggerValue; root._keep = setStateValue;
   const go = () => {
     if (root.dataset.key !== data.key) { root.dataset.key = data.key; build(root, data.points); }
     if (root._open && !data.open) world(root);  // the crack card closed: back to the flat world
@@ -193,14 +270,18 @@ def points(raw: list[dict]) -> list[dict]:
              "tip": str(p["tip"]), "floors": int(p.get("floors") or 0)} for p in raw]
 
 
-def show(raw: list[dict], key: str, height: int, open_item: int | None = None) -> int | None:
-    """The map; returns the number of the point just clicked, else None."""
+def show(raw: list[dict], key: str, height: int, open_item: int | None = None) -> tuple[int | None, int | None]:
+    """The map; returns (the number of the point just clicked to open, the number of the place the map is down at),
+    each None when there is none (D200: the second marks that place's country under the map)."""
     global _component
     if _component is None:
         js = _JS.replace("__LIB__", MAPLIBRE).replace("__STYLE__", STYLE_URL).replace("__CSS__", json.dumps(CSS))
         _component = components_v2.component("sl_world_map", js=js)
     pts = points(raw)
     r = _component(data={"points": pts, "key": hashlib.sha1(json.dumps(pts).encode()).hexdigest()[:16],
-                         "height": height, "open": open_item}, key=key, on_picked_change=lambda: None)
+                         "height": height, "open": open_item}, key=key, on_picked_change=lambda: None,
+                   on_focus_change=lambda: None)
     picked = getattr(r, "picked", None) if r is not None else None
-    return int(picked) if isinstance(picked, (int, float)) else None
+    focus = getattr(r, "focus", None) if r is not None else None
+    as_int = lambda v: int(v) if isinstance(v, (int, float)) and v else None  # noqa: E731
+    return as_int(picked), as_int(focus)

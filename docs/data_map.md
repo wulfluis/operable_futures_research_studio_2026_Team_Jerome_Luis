@@ -222,3 +222,10 @@ What we saw in the sample sheets: PHI-Net mixes real buildings, close-ups and la
 - Esri World Imagery [133]: used for the photo from above on the phone, not kept. Google's satellite view when a key is set.
 - Wikimedia Commons and Openverse, searched for photos of building kinds and frames: not used yet. The results were English houses, stations and frescoes, none fit for a resident in an informal neighbourhood; the slots wait for licensed or team photos (`src/app/photos/credits.json`).
 - Wikimedia Commons, categories Construction in Nepal and Peru, Brick houses, Concrete buildings, Stone houses, Steel frame buildings, Shacks, Adobe buildings (3 Dec, D174): eight photos used for "What carries it?" [134] to [141]; checked and not used: "HK Lei Yue Mun Village Stone Houses 3" (titled stone, shown for concrete walls would mislead).
+
+## Checked 6 and 7 Dec 2026: the wall's map (D196 to D199)
+- CARTO Dark Matter [143]: used, the wall's street map and names.
+- OpenFreeMap planet tiles [144]: used, the 3D buildings around a case; context only.
+- NASA Blue Marble Next Generation via GIBS [145]: used, the real Earth on the globe from far, in grey. Public domain.
+- Google Photorealistic 3D Tiles: checked, not used: needs a key and billing, and stricter terms (D197).
+- EOX Sentinel-2 cloudless 2020: checked, not used: sharper, but CC BY-NC-SA, and the map leaves the picture for the street map before its extra detail would show.
