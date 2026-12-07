@@ -37,7 +37,7 @@ Chapters 2 and 3 can be skipped. A transparent 3D model that turns and the plan 
 After the building is confirmed, the street side, the sides that touch another building and what is around are read from OpenStreetMap with written rules (`src/app/around.py`, distances illustrative until calibrated) and marked on those questions for the resident to confirm or change. What the map said is kept beside the answer (`from_map`); the engineer sees whether the resident kept it. Context only: it never lowers a level.
 
 ## The drawings (`src/app/builder_art.js`)
-Ours, drawn in code, filled, in the app's own look: its font, its cards and its colours, dark by default and light when the page is light (one table, `DARK`, turns each drawing dark). Light blue is what can be tapped, red is the crack. Two practitioners' pages the team looked at ([115], [116]) cite no studies (the second names ACI 224R once): nothing from them is used in the rules.
+Ours, drawn in code, filled, in the app's own look: its font, its cards and its colours, light by default (D202) and dark when the page is dark (one table, `DARK`, turns each drawing dark). Light blue is what can be tapped, red is the crack. Two practitioners' pages the team looked at ([115], [116]) cite no studies (the second names ACI 224R once): nothing from them is used in the rules.
 
 Since D163 the drawings are technical line drawings: thin lines, the ground as a section with its earth hatch, scale figures, "yours" in a light scan cyan, muted colours; red only for cracks.
 

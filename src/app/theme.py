@@ -441,13 +441,14 @@ def phone_css() -> str:
 MODE_JS = """
 export default function () {
   const root = document.documentElement;
-  // dark is the default: on the first visit Streamlit's own choice is set to Dark once; the menu changes it after
+  // D202: light is the default: on the first visit Streamlit's own choice is set to Light once (a browser set to Dark
+  // by the earlier default is switched once too); the menu changes it after
   try {
-    if (!localStorage.getItem('sl-mode-default')) {
-      localStorage.setItem('sl-mode-default', '1');
+    if (!localStorage.getItem('sl-mode-light')) {
+      localStorage.setItem('sl-mode-light', '1');
       const key = Object.keys(localStorage).find(function (k) { return k.indexOf('stActiveTheme') === 0; }) || 'stActiveTheme-/-v2';
-      if (JSON.parse(localStorage.getItem(key) || 'null') !== 'Dark') {
-        localStorage.setItem(key, JSON.stringify('Dark'));
+      if (JSON.parse(localStorage.getItem(key) || 'null') !== 'Light') {
+        localStorage.setItem(key, JSON.stringify('Light'));
         location.reload();
         return;
       }
