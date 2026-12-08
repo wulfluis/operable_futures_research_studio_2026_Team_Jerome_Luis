@@ -34,4 +34,4 @@ def test_only_rule_9_gives_the_direction():
     assert suggest({**shape, "angle_to_vertical_deg": 45}, "infill_wall").wall_angle_deg is None
     assert suggest({**shape, "n_loops": 3}, "infill_wall").wall_angle_deg is None
     assert suggest({**shape, "straightness": 0.3}, "infill_wall").wall_angle_deg is None
-    assert suggest(shape, "infill_wall", spalling=True).wall_angle_deg is None
+    assert suggest(shape, "infill_wall", exposed_steel=True).wall_angle_deg is None

@@ -61,11 +61,13 @@ def test_a_real_upload_gets_middle_only_from_the_linked_photos(measured):
     assert measured.triage["position"] == "middle" and measured.triage["position_reason"] == "both ends seen"
 
 
-def test_spalling_on_photo_2_makes_the_type_spalling(measured):
+def test_spalling_alone_does_not_make_the_type_spalling_with_a_bar(measured):
+    """D223: spalling seen on photo 2 (often damp or peeling paint) is not "spalling with exposed bar"; it never
+    lowers the level and is never Category 1."""
     measured.spalling, measured.spalling_p = True, 0.93
     auto_triage(measured)
-    assert measured.triage["pattern"] == "spalling_exposed_bar"
-    assert "Spalling" in measured.triage["why"] and measured.triage["level"] in ("Category 2", "Category 3")
+    assert measured.triage["pattern"] != "spalling_exposed_bar"
+    assert measured.triage["level"] != "Category 1"
 
 
 def test_no_spalling_model_raises_nothing(tmp_path):

@@ -64,14 +64,15 @@ def _pattern_for(element: str, band: str, rust_stain: bool) -> tuple[str, bool, 
 
 
 def suggest(shape: dict | None, element: str | None, *, at_joint: bool | None = None,
-            spalling: bool | None = None, rust_stain: bool = False) -> PatternSuggestion:
-    """First match wins (spec table). `shape` is CrackMeasurement.to_dict()['shape'] or None."""
+            exposed_steel: bool | None = None, rust_stain: bool = False) -> PatternSuggestion:
+    """First match wins (spec table). `shape` is CrackMeasurement.to_dict()['shape'] or None. Spalling alone no longer
+    sets the type (D223): it raises S in the score; "spalling with exposed bar" needs a bar actually seen."""
     if element is not None and element not in ELEMENTS:
         raise ValueError(f"unknown element: {element!r}")
     if not shape or shape.get("angle_to_vertical_deg") is None:
         return PatternSuggestion(None, False, 1, "No crack measured, so no pattern can be read.")
-    if spalling:
-        return PatternSuggestion("spalling_exposed_bar", True, 2, "Spalling or an exposed bar was seen.")
+    if exposed_steel:
+        return PatternSuggestion("spalling_exposed_bar", True, 2, "An exposed bar was seen.")
     loops, coh, ratio = shape.get("n_loops") or 0, shape.get("coherence"), shape.get("branch_ratio")
     if loops >= MAP_MIN_LOOPS or (coh is not None and ratio is not None and coh < MAP_MAX_COHERENCE
                                   and ratio >= MAP_MIN_BRANCH_RATIO):

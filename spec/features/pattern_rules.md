@@ -14,7 +14,7 @@ A **suggestion**: a pattern key of the risk matrix (or none), `clear` true or fa
 | Crack shape | `src/measure/crack.py` | angle to vertical (0 = vertical, 90 = horizontal, on the wall), straightness, coherence, closed loops, branch ratio |
 | Element | element model or field worker (never the resident, D25) | column, beam, slab, load_bearing_wall, infill_wall, or unknown |
 | At a beam-column joint | field worker (element photo) | yes, no, unknown |
-| Spalling or exposed bar | spalling model (PHI-Net task 3, IDEA) or field worker | yes, no, unknown |
+| Exposed bar | SAM 3.1 steel check (`src/element/steel.py`) or field worker | yes, no, unknown |
 | Rust stain | field worker, resident answer | yes, no |
 "Vertical" is the image's up-down direction carried onto the wall plane, so it assumes the **phone was held upright** (assumption). A slab photographed from below has no up-down direction.
 
@@ -25,7 +25,7 @@ Column: vertical. Beam: horizontal. Walls and slabs: no axis. The angle φ betwe
 | # | Condition | Suggestion | Clear |
 |---|---|---|---|
 | 1 | No crack measured | none | no |
-| 2 | Spalling or exposed bar seen | `spalling_exposed_bar` | yes |
+| 2 | Exposed bar seen (spalling alone does not count, D223: it raises S in the score instead) | `spalling_exposed_bar` | yes |
 | 3 | A network: at least 2 closed loops, or coherence under 0.35 with all branches at least 1.8 x the main length | `surface_map` | yes |
 | 4 | Element unknown | none | no |
 | 5 | At a beam-column joint, on a column or beam | `joint` | yes |

@@ -148,7 +148,7 @@ class MeasuredResult:
         m = self.crack.matrix_input()
         return BAND_NAMES[width_band(m["width_mm"] + m["width_uncertainty_mm"])]
 
-    def pattern(self, element=None, at_joint=None, spalling=None, rust_stain=False) -> PatternSuggestion | None:
+    def pattern(self, element=None, at_joint=None, exposed_steel=None, rust_stain=False) -> PatternSuggestion | None:
         """Draft rules (D43); never asked of the resident (D25). The crack's shape from photo 1 when measured there,
         else read in photo 1's pixels without a card (D65), else from photo 2 (D62: the same crack on the element)."""
         if self.crack is not None and self.crack.found:
@@ -162,7 +162,7 @@ class MeasuredResult:
         angle, source = axis_angle(self.location, element)
         if angle is not None:  # the element's own edges (D66), else the room's true vertical (D69)
             shape = {**shape, "angle_to_vertical_deg": round(angle, 1), "angle_source": source}
-        return suggest(shape, element, at_joint=at_joint, spalling=spalling, rust_stain=rust_stain)
+        return suggest(shape, element, at_joint=at_joint, exposed_steel=exposed_steel, rust_stain=rust_stain)
 
     def to_dict(self) -> dict:
         return {"version": MEASURE_VERSION, "test": self.test, "statement": self.statement, "reason": self.reason,
@@ -211,8 +211,8 @@ class MeasuredResult:
         from element.predict import matrix_element
         steel = bool((self.exposed_steel or {}).get("seen"))  # D107: exposed steel on the close-up
         steel = steel or bool((self.steel_element or {}).get("seen"))  # D112: or on the element photo
-        spall = bool(self.spalling_close) or bool(self.spalling_element)  # D111: on either photo
-        return self.pattern(matrix_element(self.element), spalling=self.spalling or steel or spall or None)
+        # D223: spalling alone (often damp or peeling paint) does not make the type; it raises S in the score
+        return self.pattern(matrix_element(self.element), exposed_steel=steel or None)
 
 
 def _full_mask(prob: np.ndarray, keep: np.ndarray, size: tuple[int, int]) -> np.ndarray:

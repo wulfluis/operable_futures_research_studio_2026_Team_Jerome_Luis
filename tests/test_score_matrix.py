@@ -124,3 +124,20 @@ def test_no_safe_word_in_any_reason():
 def test_version_and_risk_words():
     r = run("surface_map", "slab", 0.1)
     assert score.VERSION == "v1.1" and r.risks()["now"] == "Low" and r.risks()["quake"] == "Low"
+
+
+
+def test_a_diagonal_crack_on_any_wall_stays_m3():
+    """D224: the infill row (diagonal M 2) was tried on the checking set and gave Category 2 to three broken infill
+    walls the team rated Category 3, so a diagonal crack on a wall stays M 3 until an engineer's levels say otherwise."""
+    for frame in (None, "infill", "brick"):
+        r = assess("diagonal_shear", "load_bearing_wall", None, 0.95, True,
+                   answers={"building": {"frame": frame}} if frame else None)
+        assert r.score["M"] == [3, 3]
+
+def test_spalling_on_a_column_is_never_cosmetic():
+    """D225: a column with spalling and an unclear or map-like crack is M at least 1: with S 2 that is Category 3."""
+    for pattern in (None, "surface_map"):
+        r = assess(pattern, "column", None, 0.95, True, spalling=True)
+        assert r.score["M"][0] >= 1 and r.level == "Category 3"
+    assert assess("surface_map", "column", None, 0.95, True).score["M"] == [0, 0]  # no spalling: unchanged

@@ -142,7 +142,15 @@ def materials_for(element: str, frame: str | None, wall_from_model: bool) -> tup
 
 
 def mechanism_points(element: str, pattern: str | None, spalling: bool) -> Range:
-    """M. No pattern, or a pattern with no row for the element: "no match", best 0 and worst 3."""
+    """M. No pattern, or a pattern with no row for the element: "no match", best 0 and worst 3. D225: spalling on a
+    column is never cosmetic, so M is at least 1 there (the spall's broken edge can also hide the crack's shape)."""
+    m = _mechanism(element, pattern, spalling)
+    if element == "column" and spalling:
+        m = Range(max(m.lo, 1), max(m.hi, 1))
+    return m
+
+
+def _mechanism(element: str, pattern: str | None, spalling: bool) -> Range:
     if pattern is None:
         return Range(0, 3)
     if element == "column" and spalling and pattern in CRUSH_PATTERNS_COLUMN:

@@ -121,5 +121,6 @@ def analyse(rgb: np.ndarray, roi=None, card_corners=None, mask: np.ndarray | Non
     for f in a.crack.flags:
         (a.retake if "retake closer" in f else a.warnings).append(f)
     shape = a.crack.to_dict()["shape"] if a.crack.found else None
-    a.pattern = suggest(shape, element, at_joint=at_joint, spalling=spalling, rust_stain=rust_stain)
+    a.pattern = suggest(shape, element, at_joint=at_joint, exposed_steel=spalling,  # the field worker's "bar seen"
+                        rust_stain=rust_stain)
     return a

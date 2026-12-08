@@ -72,7 +72,7 @@ def test_margins_are_unclear():
 
 
 def test_overrides_and_unknowns():
-    assert suggest(shape(45), "beam", spalling=True).pattern == "spalling_exposed_bar"
+    assert suggest(shape(45), "beam", exposed_steel=True).pattern == "spalling_exposed_bar"
     assert suggest(shape(10), "beam", at_joint=True).pattern == "joint"
     assert suggest(shape(10), "load_bearing_wall", at_joint=True).pattern is None  # joint only for column, beam
     assert suggest(shape(45), None).pattern is None
