@@ -51,5 +51,8 @@ The costly error is a column called a wall: the column's +1 raise is lost. So th
 
 **Still true after both steps:** PHI-Net has no slab class; its images are not informal concrete homes; the element needs a photo of the whole element, not the crack close-up. The app does not use the model yet (step 3, hackathon).
 
+## When the model is unsure: SAM 3.1 settles it (D226)
+When the answer is unsure, SAM 3.1's part under the crack on photo 2 (`src/element/parts.py`) can settle it (`element_rule.with_parts`): a column at the crack, on it or along its border, gives a column; a wall or a beam only when the model leans to the same class and no column is possible. Otherwise it stays unsure. SAM's "wall" alone is not trusted: close up it also outlines columns. Test: `tests/test_element_rule.py`.
+
 ## Tests (`tests/test_element_baseline.py`)
 Class mapping and names from the PHI-Net README; the metrics on a hand-made confusion (accuracy on confident answers, coverage, recall, unsure handling); the loader on small fake arrays. No model is downloaded in the tests.
