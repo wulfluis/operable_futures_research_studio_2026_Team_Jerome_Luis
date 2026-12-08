@@ -69,7 +69,7 @@ def _entries(spec):
 
 
 @NEEDS_MODEL
-def test_wall_sorts_by_risk_and_shows_photos_only_when_a_tab_is_clicked(page, monkeypatch):
+def test_wall_sorts_by_risk_and_shows_photos_only_when_a_tab_is_clicked(page, monkeypatch, tmp_path):
     """D78: tabs by risk, highest first; no Crack found / No crack found / Retake tabs."""
     from app.core import Wall
     fake = _entries([("Crack found", "Category 3")] * 2 + [("Crack found", "Category 2")] * 3
@@ -77,26 +77,28 @@ def test_wall_sorts_by_risk_and_shows_photos_only_when_a_tab_is_clicked(page, mo
                     + [("Crack found", None), ("Expert needed", None)]  # no level yet, or unsure: Expert needed
                     + [("Retake", None), ("No crack found", None), ("Crack found", "Retake")])  # not on the tabs
     monkeypatch.setattr(Wall, "entries", lambda self: fake)
+    monkeypatch.setattr("app.confirm.FILE", tmp_path / "confirmed.jsonl")  # D227: no confirmed case
     page.query_params["wall"] = "right-key"
     at = page.run()
     assert not at.exception and not at.error
-    assert [b.label for b in at.button] == ["Category 3 `2`", "Expert needed `3`", "Category 2 `3`", "Category 1 `1`"]
+    assert [b.label for b in at.button] == ["To review `9`", "Confirmed `0`",  # D227: the two views first
+                                            "Category 3 `2`", "Expert needed `3`", "Category 2 `3`", "Category 1 `1`"]
     text = " ".join(m.value for m in at.markdown)
     assert "Crack found" not in text and "Retake" not in text
     assert not any("crack-rule" in m.value for m in at.markdown)  # GitHub's tabs, no cracked line (D76)
     assert _photos(at) == 0  # no photo until a tab is clicked
-    at.button[0].click().run()
+    at.button(key="open_Category 3").click().run()
     assert _photos(at) == 0 and _rows(at) == 2  # Category 3 opened: wide rows by waiting time (D130)
-    at.button[1].click().run()
+    at.button(key="open_Expert needed").click().run()
     assert _rows(at) == 3 and _photos(at) == 0  # Expert needed replaces it, with the two still waiting for photo 2
     assert sum(m.value.count("Waiting for photo 2") for m in at.markdown) == 2
     at.button(key="view_Cards").click().run()  # D141: the same three as cards
     assert _photos(at) == 3 and _rows(at) == 0
     assert at.session_state["wall_view"] == "Cards"
     assert sum(m.value.count("Waiting for photo 2") for m in at.markdown) == 2
-    at.button[1].click().run()
+    at.button(key="open_Expert needed").click().run()
     assert _photos(at) == 0  # a second click closes it
-    at.button[0].click().run()
+    at.button(key="open_Category 3").click().run()
     assert _photos(at) == 2 and _rows(at) == 0  # the choice holds in every tab
 
 
@@ -115,7 +117,7 @@ def _photos(at) -> int:
 
 
 @NEEDS_MODEL
-def test_a_card_opens_its_result_over_the_wall_on_the_same_page(page, monkeypatch):
+def test_a_card_opens_its_result_over_the_wall_on_the_same_page(page, monkeypatch, tmp_path):
     """D77: a click on a card keeps the wall (blurred behind) and opens the result in a window beside the crack;
     the close button brings the wall back. No new page."""
     import io
@@ -128,9 +130,10 @@ def test_a_card_opens_its_result_over_the_wall_on_the_same_page(page, monkeypatc
     fake = _entries([("Crack found", None)] * 2)  # no level yet: on the Expert needed tab
     monkeypatch.setattr(Wall, "entries", lambda self: fake)
     monkeypatch.setattr(Wall, "get", lambda self, n: next((e for e in fake if e.number == n), None))
+    monkeypatch.setattr("app.confirm.FILE", tmp_path / "confirmed.jsonl")
     page.query_params["wall"] = "right-key"
     at = page.run()
-    at.button[1].click().run()
+    at.button(key="open_Expert needed").click().run()
     assert not any('class="sl-crack"' in m.value for m in at.markdown)
     at.button(key="open-item-2").click().run()
     assert not at.exception and at.session_state["item"] == 2
@@ -169,3 +172,51 @@ def test_phone_page_shows_a_sketch_on_each_tip_and_no_loop_tag(page):
 def _rows(at) -> int:
     """The wide rows, by waiting time (D130, D141)."""
     return sum(m.value.count('class="wo-row"') for m in at.markdown)
+
+
+@NEEDS_MODEL
+def test_the_engineer_confirms_a_case_and_it_moves_to_confirmed(page, monkeypatch, tmp_path):
+    """D227: a case corrected and confirmed leaves To review and appears in Confirmed under the engineer's level;
+    Undo sends it back. The app's level is kept beside his."""
+    import io
+
+    from PIL import Image
+
+    from app import confirm
+    from app.core import Wall, WallEntry
+    fake = []
+    for i, colour in enumerate(("grey", "white"), 1):  # two different photos: two cases
+        buf = io.BytesIO()
+        Image.new("RGB", (40, 30), colour).save(buf, "JPEG")
+        fake.append(WallEntry(i, "Crack found", buf.getvalue(), buf.getvalue(),
+                              {"statement": "Crack found", "reason": f"reason {i}",
+                               "triage": {"level": "Category 3", "element_name": "wall"}}))
+    monkeypatch.setattr(Wall, "entries", lambda self: fake)
+    monkeypatch.setattr(Wall, "get", lambda self, n: next((e for e in fake if e.number == n), None))
+    monkeypatch.setattr(confirm, "FILE", tmp_path / "confirmed.jsonl")
+    page.query_params["wall"] = "right-key"
+    at = page.run()
+    at.button(key="open_Category 3").click().run()
+    at.button(key="open-item-2").click().run()
+    at.radio(key="conf_level_2").set_value("Category 2").run()
+    at.button(key="conf_go_2").click().run()
+    assert at.error and not confirm.active()  # a changed level needs a sentence
+    at.text_input(key="conf_why_2").input("Plaster only, the infill carries nothing.").run()
+    monkeypatch.setattr("element.labels.DIR", tmp_path / "labels")
+    at.radio(key="conf_element_2").set_value("Wall that carries only itself").run()
+    at.button(key="conf_go_2").click().run()
+    row = next(iter(confirm.active().values()))
+    assert row["level"] == "Category 2" and row["app_level"] == "Category 3" and row["changed"]
+    assert row["element"] == "Wall that carries only itself"
+    from element import labels
+    assert next(iter(labels.latest(tmp_path / "labels").values()))["class"] == "wall"  # D228: a training label
+    assert at.session_state["item"] is None  # the window closed: the case left To review
+    assert [b.label for b in at.button][:2] == ["To review `1`", "Confirmed `1`"]
+    at.button(key="view_confirmed").click().run()
+    assert page.query_params.get("view") == "confirmed"
+    at.button(key="open_Category 2").click().run()
+    assert _rows(at) == 1
+    at.button(key="open-item-2").click().run()
+    assert any("Confirmed: Category 2" in m.value for m in at.markdown)
+    at.button(key="undo_2").click().run()
+    assert confirm.active() == {}
