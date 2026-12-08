@@ -60,6 +60,11 @@ footer, .stApp footer, [data-testid="stFooter"], [class*="viewerBadge"], a[href*
                 border-radius: 24px; box-shadow: 0 0 80px rgba(34, 211, 238, 0.25); }  /* a QR scans on white */
 /* wall: one tab per risk level with its counter, a glowing cyan line under the opened one */
 .stApp .st-key-gh-tabs { gap: 8px; border-bottom: 1px solid var(--gh-border); margin-bottom: 16px; }
+.stApp .st-key-sl-views { justify-content: center; margin: 4px 0 14px; }  /* D227: To review, Confirmed */
+.stApp .st-key-sl-views .stButton button { border-radius: 999px; padding: 4px 18px; }
+.stApp .sl-confirmed { border: 1px solid var(--gh-border); border-left: 4px solid var(--c, #8b949e); border-radius: 8px;
+  padding: 10px 14px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 4px; }
+.stApp .sl-conf-level { font-weight: 700; font-size: 16px; }
 .stApp .st-key-gh-tabs .stButton button, .stApp .st-key-gh-tabs .stButton button[kind="primary"],
 .stApp .st-key-gh-tabs [data-testid="stBaseButton-primary"] {
     background: transparent !important; border: none !important; border-bottom: 2px solid transparent !important;
@@ -452,6 +457,40 @@ def _building_line(entry) -> str:
 
 
 def wall_entries() -> list:
+    """The cases of the wall's view (D227): To review the ones the engineer has not confirmed, Confirmed the others."""
+    from app import confirm
+    return confirm.split(_set_entries(), _case_of, _confirmed(), wall_view())
+
+
+def wall_view() -> str:
+    """D227: "review" (To review) or "confirmed" (Confirmed), kept in the link as &view=confirmed."""
+    from app.confirm import CONFIRMED, REVIEW
+    return CONFIRMED if st.query_params.get("view") == CONFIRMED else REVIEW
+
+
+def _confirmed() -> dict:
+    """D227: the engineer's confirmations, read again only when the file changed."""
+    from app import confirm
+    c = st.session_state.get("_confirmed_now")
+    if c is None or c[0] != confirm.stamp():
+        c = (confirm.stamp(), confirm.active())
+        st.session_state["_confirmed_now"] = c
+    return c[1]
+
+
+def _case_of(e) -> str:
+    from app.engineer_reading import case_id
+    return case_id(e.thumb)
+
+
+def group_of(e) -> str | None:
+    """The tab a case is on: the app's level (D78), or in Confirmed the engineer's level (D227)."""
+    if wall_view() == "confirmed":
+        return (_confirmed().get(_case_of(e)) or {}).get("level")
+    return risk_group(e.stats)
+
+
+def _set_entries() -> list:
     """The wall's results; with &set=real in the link only the real ones: residents' own photos and the team's demo
     cases, no simulated residents (D152)."""
     es = shared()[3].entries()
@@ -910,16 +949,45 @@ TAB_WORDS = {"Category 3": "An engineer must confirm, sent now",
              "Category 1": "Routine monitoring, recheck in 6 months"}
 
 
+CONFIRMED_WORDS = {"Category 3": "Confirmed by you: an engineer must act",
+                   "Expert needed": "Not used here: you give a category",
+                   "Category 2": "Confirmed by you: advice, recheck in a month",
+                   "Category 1": "Confirmed by you: recheck in 6 months"}
+
+
+@st.fragment(run_every=4)
+def view_switch() -> None:
+    """D227: under the title, above the globe: the cases to review and the ones the engineer confirmed."""
+    from app.confirm import CONFIRMED, REVIEW
+    es, done, view = _set_entries(), _confirmed(), wall_view()
+    n_done = sum(_case_of(e) in done for e in es)
+    n_review = sum(_case_of(e) not in done and risk_group(e.stats) is not None for e in es)
+    with st.container(key="sl-views", horizontal=True, gap="small"):
+        for v, name, n, icon in ((REVIEW, "To review", n_review, ":material/inbox:"),
+                                 (CONFIRMED, "Confirmed", n_done, ":material/verified:")):
+            if st.button(f"{name} `{n}`", key=f"view_{v}", icon=icon, width="content",
+                         type="primary" if view == v else "secondary") and view != v:
+                if v == CONFIRMED:
+                    st.query_params["view"] = CONFIRMED
+                else:
+                    st.query_params.pop("view", None)
+                st.session_state["opened"], st.session_state["item"] = None, None
+                st.rerun(scope="app")
+
+
 @st.fragment(run_every=4)
 def wall_grid() -> None:
     """One tab per risk level with its count, highest risk first (D78); no photo is shown until a tab opens that collection. Each card opens
     its result over the wall, without leaving the page (D77)."""
     shown = wall_entries()  # D152: &set=real keeps the real cases only
-    groups = {e.number: risk_group(e.stats) for e in shown}  # by risk, not by what the model saw (D78)
+    groups = {e.number: group_of(e) for e in shown}  # by risk (D78); in Confirmed by the engineer's level (D227)
     entries = [e for e in shown if groups[e.number] is not None]
     counts = {s: sum(groups[e.number] == s for e in entries) for s in RISK_TABS}
     st.markdown(status_strip(entries, groups), unsafe_allow_html=True)  # D155
-    if not entries:  # D161: a calm panel, not a bare page
+    if not entries and wall_view() == "confirmed":  # D227
+        st.markdown('<div class="wall-empty"><b>No confirmed cases yet</b><span>Open a case in To review, check it '
+                    'and confirm it: it appears here under your level.</span></div>', unsafe_allow_html=True)
+    elif not entries:  # D161: a calm panel, not a bare page
         st.markdown('<div class="wall-empty"><b>No cases yet</b><span>Shared photos appear here by themselves, the most '
                     'urgent first. Open the phone page to send one, or start the simulated residents.</span></div>',
                     unsafe_allow_html=True)
@@ -934,7 +1002,8 @@ def wall_grid() -> None:
                              type="primary" if opened == s else "secondary"):
                     opened = None if opened == s else s  # a second click closes it
                     st.session_state["opened"] = opened
-                st.markdown(f'<p class="tab-desc">{TAB_WORDS[s]}</p>', unsafe_allow_html=True)
+                words = (CONFIRMED_WORDS[s] if wall_view() == "confirmed" else TAB_WORDS[s])
+                st.markdown(f'<p class="tab-desc">{words}</p>', unsafe_allow_html=True)
     if opened is None:
         st.markdown('<div class="gh-blank">Choose a tab to see its results.</div>', unsafe_allow_html=True)
         return
@@ -1326,7 +1395,83 @@ def result_page(number: int) -> None:
     with left:
         entry_viewer(entry, 640)
     with right:
+        confirm_panel(entry, overlay=False)  # D227
         case_tabs(entry, number)
+
+
+def _teach(entry, case: str, element: str | None) -> str:
+    """D228: what a confirmation teaches: the engineer's crack edits retrain the crack model (behind its gate, D133),
+    and his element is saved as a label for the element model's next batch retraining. Words for the toast."""
+    from app import learning
+    from element import labels
+    words = ""
+    draft = (st.session_state.get("corr_draft") or {}).pop(entry.number, None)
+    if draft:
+        e = blocks.save_entry_corrections(entry, draft, shared()[3])
+        model, device, gpu = shared()[:3]
+        words += (" The crack model is learning from your edits." if e.get("learn") and learning.request(model, device, gpu)
+                  else " Your crack edits are kept.")
+    if element:
+        photo = entry.photo2_clean if entry.stats.get("test") else None  # rule 9: a resident's consent does not cover training
+        if labels.save(case, element, photo):
+            words += f" Element saved for training ({labels.trainable()} of {labels.MIN_TO_RETRAIN} before a retraining)."
+    return words
+
+
+def confirm_panel(entry, overlay: bool) -> None:
+    """D227: the engineer confirms the app's level, or corrects it with one sentence why; a confirmed case shows both
+    levels and can be undone. The app's level is never changed (rule 5)."""
+    from html import escape
+    from app import confirm
+    case, row = _case_of(entry), _confirmed().get(_case_of(entry))
+    app_level = (entry.stats.get("triage") or {}).get("level") or risk_group(entry.stats) or entry.statement
+
+    def leave(words: str) -> None:
+        st.toast(words)
+        st.session_state.pop("_confirmed_now", None)
+        if overlay:
+            close_result()
+        st.rerun(scope="app")
+
+    with st.container(key=f"sl-confirm-{entry.number}"):
+        if row:
+            changed = (f' · <b>changed by you</b> (the app said {escape(str(row.get("app_level")))})'
+                       if row.get("changed") else f' · the app said the same')
+            st.markdown(f'<div class="sl-confirmed" style="--c:{CATEGORY_HEX.get(row["level"], "#8b949e")}">'
+                        f'<span class="sl-conf-level">✓ Confirmed: {escape(row["level"])}'
+                        f'</span><span class="d-note">{row.get("at")}{changed}</span>'
+                        + (f'<p class="d-line">{escape(row["why"])}</p>' if row.get("why") else "")
+                        + (f'<p class="d-note">Element: {escape(row["element"])}</p>' if row.get("element") else "")
+                        + "</div>",
+                        unsafe_allow_html=True)
+            if st.button("Undo: back to To review", key=f"undo_{entry.number}", icon=":material/undo:"):
+                confirm.undo(case, entry.number)
+                leave("Back in To review.")
+            return
+        must = app_level in ("Category 3", "Expert needed")
+        st.markdown(f'<p class="gh-h">Confirm · the app says <b>{escape(str(app_level))}</b>'
+                    + (" · you must confirm it" if must else "") + "</p>", unsafe_allow_html=True)
+        opts = list(confirm.LEVELS)
+        level = st.radio("Your level", opts, index=opts.index(app_level) if app_level in opts else None,
+                         horizontal=True, key=f"conf_level_{entry.number}")
+        why = st.text_input("Why, in one sentence", key=f"conf_why_{entry.number}",
+                            placeholder="Needed when your level differs from the app's")
+        from element import labels
+        element = st.radio("Which element is it? (teaches the element model)", list(labels.CHOICES),
+                           index=None, horizontal=True, key=f"conf_element_{entry.number}")
+        draft = (st.session_state.get("corr_draft") or {}).get(entry.number)
+        if draft:
+            st.caption(f"Your crack edits ({len(draft.get('removed') or [])} removed, "
+                       f"{len(draft.get('added') or [])} drawn) are saved with it, and the crack model learns.")
+        label = "Confirm" if level == app_level else "Correct and confirm"
+        if st.button(label, key=f"conf_go_{entry.number}", type="primary", icon=":material/verified:",
+                     disabled=level is None):
+            err = confirm.problem(app_level, level, why)
+            if err:
+                st.error(err)
+            else:
+                confirm.save(case, entry.number, app_level, level, why, element=element)
+                leave(f"Confirmed: {level}. It is now in Confirmed." + _teach(entry, case, element))
 
 
 def close_result() -> None:
@@ -1352,6 +1497,7 @@ def result_overlay(number: int) -> None:
                 learning_line()
                 with st.container(key="sl-casehead"):  # D195: pinned at the top of the panel, with the tab names
                     st.markdown(_head_html(entry), unsafe_allow_html=True)
+                confirm_panel(entry, overlay=True)  # D227
                 case_tabs(entry, number)
 
 
@@ -1372,6 +1518,11 @@ def entry_viewer(entry, height: int) -> None:
     seen = st.session_state.setdefault("wall_corr_seen", {})
     if corr and seen.get(entry.number) != json.dumps(corr, sort_keys=True):
         seen[entry.number] = json.dumps(corr, sort_keys=True)
+        drafts = st.session_state.setdefault("corr_draft", {})
+        if corr.get("draft"):  # D227: kept until "Confirm" (or "Done") saves it
+            drafts[entry.number] = corr
+            return
+        drafts.pop(entry.number, None)
         e = blocks.save_entry_corrections(entry, corr, shared()[3])
         from app import learning
         model, device, gpu = shared()[:3]
@@ -1471,6 +1622,7 @@ def wall_page() -> None:
     st.markdown(f"<style>{REVEAL_CSS}</style>", unsafe_allow_html=True)
     _reveal()(key="sl_reveal")
     wall_head()
+    view_switch()  # D227: To review or Confirmed
     wall_map()  # D192: the map first, open, right under the name; then the queue
     wall_grid()
     learned = ", retrained on the engineer's corrections" if current_model() != MODEL else ""
@@ -1494,7 +1646,7 @@ def wall_map() -> None:
     from app.place import valid
     pts, countries = [], {}
     for e in wall_entries():
-        p, g = e.stats.get("place") or {}, risk_group(e.stats)
+        p, g = e.stats.get("place") or {}, group_of(e)
         if g and valid(p.get("lat"), p.get("lon")):
             demo = getattr(e, "demo", None) or {}
             floors = (getattr(e, "building", None) or {}).get("floors")  # D197: the lit building's height
