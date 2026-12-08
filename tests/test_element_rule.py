@@ -59,3 +59,21 @@ def test_choose_column_doubt_meets_the_target_with_the_least_doubt():
     answers = [element_answer(p, c).element for p in probs]
     assert column_wrong_share(truth, answers) == 0.0
     assert answers[4:] == ["wall", "wall", "wall", "wall"]  # walls without a real column chance stay answered
+
+
+def test_sam_settles_an_unsure_element_only_safely():
+    """D226: SAM 3.1's part under the crack settles an unsure element: a column at the crack always, a wall or a beam
+    only when the model leans the same way and no column is possible; a sure answer is never changed."""
+    from triage.element_rule import with_parts
+    unsure_wall = element_answer({"wall": 0.69, "beam": 0.17, "column": 0.06, "others": 0.08})
+    assert unsure_wall.element == "unsure" and unsure_wall.leans == "wall"
+    wall = {"on": "wall", "border_with": None, "confidence": 0.88, "reason": "on the wall"}
+    a = with_parts(unsure_wall, wall)
+    assert a.element == "wall" and a.probability == 0.88
+    assert with_parts(unsure_wall, {**wall, "on": "beam"}).element == "unsure"  # the two disagree
+    assert with_parts(unsure_wall, {**wall, "border_with": "column"}).element == "column"  # along a column
+    assert with_parts(unsure_wall, {"on": None, "border_with": None, "reason": "none"}).element == "unsure"
+    doubt = element_answer({"wall": 0.6, "column": 0.35, "beam": 0.0, "others": 0.05}, column_doubt=0.3)
+    assert doubt.could_be_column and with_parts(doubt, wall).element == "unsure"  # a column is possible
+    sure = element_answer({"column": 0.9, "wall": 0.1})
+    assert with_parts(sure, wall) is sure
