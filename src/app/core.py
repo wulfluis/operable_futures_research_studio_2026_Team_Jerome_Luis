@@ -701,6 +701,7 @@ class WallEntry:
     large: bytes  # JPEG, long side WALL_LARGE, for the result's own page
     stats: dict  # MeasuredResult.to_dict()
     photo2: bytes | None = None  # JPEG of photo 2 (the whole element) with the crack in red (D62)
+    photo2_clean: bytes | None = None  # photo 2 without marks: the engineer's element label (D228); memory only
     views: dict = field(default_factory=dict)  # name -> JPEG: heatmaps and enhanced view of photo 1 (D81)
     parts_img: bytes | None = None  # JPEG of photo 2 with SAM 3.1's parts in colour (D74); in memory only
     zoom: bytes | None = None  # JPEG of photo 1, long side 2000, without marks, for the crack viewer (D83); memory only
@@ -892,6 +893,8 @@ def analyse_element(data: bytes, result: MeasuredResult, wall: Wall, model, devi
     crack_from_link(result, photo)
     if parts_model is not None:
         find_parts_for(result, photo, parts_model, gpu)
+        from triage.element_rule import with_parts
+        result.element = with_parts(result.element, result.parts)  # D226: SAM settles an unsure element
         frame_from_parts(result)
         estimate_scale(result, ImageOps.exif_transpose(photo).size)  # D116: a door, when there is no card
     # D62 for drawn test photos only; D113: never for real photos, where the damage on photo 2 is not the crack's width
@@ -900,6 +903,8 @@ def analyse_element(data: bytes, result: MeasuredResult, wall: Wall, model, devi
         wall.set_photo2(result.wall_number, photo2_picture(result))
     if result.wall_number is not None and result.parts_preview is not None:
         wall.set_photo2(result.wall_number, result.parts_preview, "parts_img")
+    if result.wall_number is not None:  # D228: the clean photo 2, for the engineer's element label
+        wall.set_photo2(result.wall_number, ImageOps.exif_transpose(photo), "photo2_clean")
     auto_triage(result, wall)
     if result.wall_number is not None:  # the wall's viewer reads the angles and the scale from photo 2 too
         from app.crack_view import view_data
@@ -1073,8 +1078,8 @@ PARTS_SIDE = 1600  # the element photo's long side for SAM 3.1 (it reads 644 px 
 
 
 def find_parts_for(result: MeasuredResult, photo: Image.Image, segment, gpu: threading.Lock | None = None) -> None:
-    """Which part the crack lies on, from SAM 3.1's masks (D70). Shown only: the level, the element it uses, the
-    position and the angle stay as they are (rule 5). If SAM fails (memory), the app goes on without it."""
+    """Which part the crack lies on, from SAM 3.1's masks (D70). Since D226 it can settle an element the element
+    model is unsure of (`element_rule.with_parts`); the position and the angle stay as they are (rule 5). If SAM fails (memory), the app goes on without it."""
     from element.parts import find_parts
     rgb = np.asarray(ImageOps.exif_transpose(photo).convert("RGB"))
     k = min(1.0, PARTS_SIDE / max(rgb.shape[:2]))
