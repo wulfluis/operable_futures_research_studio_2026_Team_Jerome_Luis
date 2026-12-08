@@ -22,6 +22,7 @@ class ElementAnswer:
     could_be_column: bool  # unsure because a column is possible: a person decides, or Expert needed
     probability: float  # of the answer's class; of the column when could_be_column
     reason: str
+    leans: str | None = None  # unsure: the class the model leans to (D226)
 
 
 def element_answer(probs: dict[str, float], column_doubt: float = COLUMN_DOUBT_DEFAULT,
@@ -40,7 +41,27 @@ def element_answer(probs: dict[str, float], column_doubt: float = COLUMN_DOUBT_D
     if probs[best] >= threshold:
         return ElementAnswer(best, False, probs[best], f"The model reads a {best} ({probs[best]:.0%}).")
     return ElementAnswer(UNSURE, False, probs[best], f"The model is unsure ({best}, {probs[best]:.0%}): a person "
-                                                     "decides.")
+                                                     "decides.", best)
+
+
+SAM_PARTS = {"column": COLUMN, "wall": "wall", "beam": "beam"}  # SAM 3.1's parts that are element classes
+
+
+def with_parts(answer: ElementAnswer, parts: dict | None) -> ElementAnswer:
+    """D226: when the element model is unsure, SAM 3.1's part under the crack on photo 2 can settle it, still "doubt
+    means column": a column at the crack (on it, or along its border) gives a column; a wall or a beam only when the
+    model leans to the same class and no column is possible. Otherwise the answer stays unsure."""
+    if answer.element != UNSURE or not parts:
+        return answer
+    on, border, score = parts.get("on"), parts.get("border_with"), parts.get("confidence") or 0.0
+    if COLUMN in (on, border):
+        return ElementAnswer(COLUMN, False, answer.probability,
+                             f"The model is unsure; SAM 3.1 sees a column at the crack: read as a column ({parts.get('reason')})")
+    if (on in SAM_PARTS and border is None and not answer.could_be_column and answer.leans == SAM_PARTS[on]):
+        return ElementAnswer(on, False, max(answer.probability, score),
+                             f"The model leans to a {on} ({answer.probability:.0%}) and SAM 3.1 finds the crack on a "
+                             f"{on} ({parts.get('reason')})")
+    return answer
 
 
 def column_wrong_share(truth: list[str], answers: list[str]) -> float:
