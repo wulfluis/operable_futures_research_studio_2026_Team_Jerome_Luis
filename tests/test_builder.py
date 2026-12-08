@@ -2,6 +2,7 @@
 
 import math
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 from app import builder, building_view
@@ -37,11 +38,12 @@ def test_rooms_are_known_options_and_the_building_never_answers_for_the_rules():
     # what is around and how it is now are for the engineer: no answer. Since D165 and D168 the use and what happened
     # reach the written rules as building facts (a consequence raise, the earthquake risk), never as an answer
     a = builder.answers({"near": ["river"], "past": ["quake"], "state": ["leans"], "soil": "clay", "use": "mall"})
-    assert a == {"building": {"use": "mall", "past": ["quake"]}}
+    # D219: the score reads the soil and the state; "it leans" (A19) is the red flag D1
+    assert a == {"red_flags": ["lean"], "building": {"use": "mall", "soil": "clay", "past": ["quake"], "state": ["leans"]}}
 
 
 def test_the_element_and_the_crack_come_from_the_photos():
-    js = builder.source()
+    js = builder.source()[len(builder.three()):]  # our own code, not the Three.js library (D211)
     assert "Which one looks like your crack" not in js and "S.shape" not in js
     # D169: "What is the crack on?" is asked in the drawing now, as it was after the photo: context only, it never
     # sets the element the rules read (that comes from photo 2)
@@ -136,8 +138,8 @@ def test_photos_replace_drawings_only_with_a_credit(tmp_path, monkeypatch):
 def test_the_short_path_of_3_december():
     js = builder.source()
     short = re.search(r"const SHORT = new Set\(\[([^\]]*)\]\)", js).group(1)
-    assert [k.strip(" '") for k in short.split(",")] == ["where", "pick", "floors", "flats", "frame", "stairsn",
-                                                        "past", "shaking", "state", "level", "end"]  # D174: made out; D180: kind out
+    assert [k.strip(" '") for k in short.split(",")] == ["where", "pick", "alarm", "floors", "flats", "frame", "stairsn",
+                                                        "past", "state", "level", "end"]  # D174: made out; D180: kind out; D216: alarm; D219: short, shaking out
     assert "Hit by a car or truck" not in js and "Where is the crack?" in js
     assert "counter('How many flats or homes" in js  # D174: a number; D189: the stairs question deleted
 
@@ -163,8 +165,11 @@ def test_the_people_and_stairs_reach_the_wall_as_numbers():  # D174
 
 
 def test_the_drawing_itself_calls_nobody():
-    js = builder.source()
-    assert "fetch(" not in js and "http" not in js
+    js = builder.source()[len(builder.three()):]  # our own code; Three.js is only used to draw (D211)
+    maps = [(builder.HERE / f).read_text(encoding="utf-8") for f in ("builder_globe.js", "builder_geo.js")]
+    assert "fetch(" not in js
+    assert "http" not in js.replace(maps[0], "").replace(maps[1], "")  # D219, D221: only the maps load tiles
+    assert "Loader(" not in js  # none of Three.js's loaders, which would fetch
     assert js.count("I don't know") >= 1
 
 
@@ -275,6 +280,109 @@ def test_d189_questions_deleted_and_more_cracks_first():
     for t in ("What is around the building? Tap all", "How many stairs does the building have?", "What is the crack on?",
               "Since you first saw the crack", "Tap each post you can see"):
         assert t not in js, t
-    assert "Where exactly is the crack, and what do you see near it?" in js and "Are there more cracks? Where?" in js
+    assert "Are there more cracks? Where?" in js  # D213: "where exactly" deleted
     for k in ("col_end", "joint", "beam_mid", "beam_end", "slab", "wall_x", "opening", "wall_edge", "corner", "wall_mid"):
         assert f"  {k}: ['" in js, k
+
+
+def test_the_way_in_flies_into_the_crack_once_and_can_be_skipped():
+    js = builder.source()  # D207
+    assert "function intro(" in js and "!intro(el, globe)) globe();" in js  # D220: the film first, then the globe
+    assert "prefers-reduced-motion" in js.split("function intro(")[1][:400]  # never with "reduce motion"
+    assert "sessionStorage.setItem(INTRO_KEY" in js and "Skip →" in js  # once a session, and skippable
+    assert "A drawing, not your building" in js
+
+
+def test_the_film_uses_the_logo_crack_and_bracket_and_the_app_cyan():
+    from app import logo
+    js = builder.source()  # D209
+    assert f"LOGO_FRAME = '{logo.FRAME}'" in js and f"LOGO_CRACK = '{logo.CRACK}'" in js
+    assert "#ff4d00" not in js and "const CYAN = '#22d3ee'" in js
+    assert "className = 'bb framed'" in js  # the questions sit inside the bracket
+
+
+def test_the_way_in_waits_for_the_first_tap():
+    js = builder.source()  # D208
+    assert "started = true" in js and "if (!started) t0 = now;" in js and ">SCROLL<" in js
+
+
+def test_the_film_starts_outside_like_a_drone():
+    js = builder.source()  # D210: from above the building, in through the open ground floor
+    assert "const DRONE = [[-16, 17, -20]" in js and "the neighbours" in js
+
+
+def test_the_film_in_3d_carries_three_js_inside_and_keeps_a_fallback():
+    js = builder.source()  # D211
+    assert js.startswith("let THREE_ = null;\nfunction loadThree()") and "export{" not in js  # no module export left
+    assert "WebGLRenderer:" in js and "function film3d(" in js and "const G = film3d(box, cv)" in js
+    assert "const P = G ? [] : hallScene()" in js  # the canvas film when WebGL fails
+    assert "scramble(q.querySelector('h2'), 450)" in js and "prefers-reduced-motion" in js.split("function scramble(")[1][:200]
+    assert (builder.HERE / "vendor" / "three.LICENSE").read_text().startswith("The MIT License")
+
+
+def test_the_street_side_is_not_asked_the_map_gives_it():
+    """D212: no question for the street side; OpenStreetMap answers it."""
+    js = (Path(builder.__file__).parent / "builder.js").read_text()
+    assert "['street']" not in js and "Tap the side of the street" not in js
+    assert "S.street = S.fromMap.street" in js  # D217
+
+
+def test_inside_or_outside_replaces_the_room_and_where_exactly():
+    """D213: the room and "where exactly is the crack" are not asked; inside or outside is, and reaches the answers."""
+    js = builder.source()
+    assert "['side']" in js and "['room']" not in js and "['nearby']" not in js
+    assert "Is the crack inside or outside?" in js and "const SIDES" in js
+    for k in ("inside", "outside", "both"):
+        assert builder.answers({"side": k})["side"] == k
+    assert builder.answers({"side": "<x>"}) == {}
+    a = builder.answers({"side": "inside"})  # where exactly stays unasked, so it is asked after the photo
+    assert not {"on", "near_opening", "near_joint", "sticking", "water", "sagging"} & set(a)
+
+
+def test_the_place_on_the_plan_follows_inside_or_outside():
+    """D214: outside lands only on the outer walls (not a side that touches), inside only inside the building."""
+    js = builder.source()
+    assert "nearEdge(x, y, poly, only === 'outside' ? S.touch : [])" in js
+    assert "if (only === 'inside' && !inBuilding)" in js
+    assert "Only the outside walls can be tapped." in js and "Only the inside of the building can be tapped." in js
+
+
+def test_the_sides_that_touch_are_not_asked_the_map_gives_them():
+    """D217: no question for the sides that touch another building, nor for the street side; OpenStreetMap answers."""
+    js = builder.source()
+    assert "['touch']" not in js and "Tap the sides that touch another building" not in js
+    assert "S.street = S.fromMap.street;" in js and "S.touchSaid = true;" in js
+
+
+def test_the_way_in_is_the_globe_with_a_location_button():
+    """D219: the wall's globe, a white "Share my location" button with a moving arrow, a ring while the phone looks,
+    then the flight down to the place; the globe gives way when the map answers."""
+    js = builder.source()
+    assert "function globeStart(el, h)" in js and "Share my location" in js and "gsnudge" in js
+    assert "class=\"gsload\"" in js and ".gs.seeking .gsload{opacity:1}" in js
+    assert "map.flyTo({center: [lon, lat]" in js and "setProjection({type: 'globe'})" in js
+    assert "GS = globeStart(el," in js and "GS.stop()" in js
+    assert "prefers-reduced-motion" in js
+
+
+def test_a_typed_address_flies_in_from_the_globe_too():
+    """D219: the address is typed on the globe; the ring turns while the map looks, then it flies there."""
+    js = builder.source()
+    assert 'class="gsaddr"' in js and "h.find(t)" in js and "ask('place', {text})" in js
+    assert "g.land(r.lat, r.lon, () => placed(r))" in js and "g.say(" in js
+
+
+def test_the_film_starts_on_a_scroll_or_a_double_tap_then_the_globe():
+    """D220: the Second Look film stays, started by a try to scroll or two taps; when it ends, the globe."""
+    js = builder.source()
+    assert "['wheel', 'touchmove']" in js and "addEventListener('dblclick', go)" in js and "t - lastTap < 450" in js
+    assert "Scroll or tap twice" in js and "unhook()" in js
+
+
+def test_the_views_at_the_top_show_the_real_place_once_the_building_is_on_the_map():
+    """D221: an aerial photo in 3D and from above, the resident's building drawn on it in colour; shown only."""
+    js = builder.source()
+    assert "function geoStage(el)" in js and "GEO.update(S)" in js and "S.formFrom === 'map'" in js
+    assert "World_Imagery" in js and "Esri, Maxar, Earthstar Geographics" in js  # the photo's credit is always shown
+    assert "S.level === i ? '#e0112b' : '#22d3ee'" in js  # the floor with the crack in red, the others cyan
+    assert "geo: S.lat !== null ?" in js and "{geo: null, hole: null," in js  # a drawn shape has no place on the map

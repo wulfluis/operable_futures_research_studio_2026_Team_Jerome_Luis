@@ -120,9 +120,9 @@ html, body {{ background: var(--gh-page); }}
 /* the page header: the word mark, a live note on the right */
 .gh-header {{ display: flex; align-items: center; column-gap: 16px; row-gap: 8px; flex-wrap: wrap; padding: 4px 0 20px;
               border-bottom: 1px solid var(--gh-border); margin: 0 0 24px; }}
-.gh-header .logo {{ font-family: {DISPLAY}; font-size: 34px; font-weight: 700; letter-spacing: -0.01em;
+.gh-header .logo {{ font-family: {DISPLAY}; font-size: 24px; font-weight: 700; letter-spacing: -0.01em;
                     color: var(--gh-fg); white-space: nowrap; line-height: 1.1; }}
-.gh-header.gh-large .logo {{ font-size: 60px; letter-spacing: -0.025em; }}
+.gh-header.gh-large .logo {{ font-size: 36px; letter-spacing: -0.02em; }}  /* D208: smaller, was 60px */
 .gh-header .gh-right {{ margin-left: auto; font-family: {MONO}; font-size: 12px; letter-spacing: 0.04em;
                         color: var(--gh-muted); }}
 .gh-dot {{ display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gh-accent);
@@ -306,6 +306,10 @@ html, body {{ background: {t['page']}; }}
 .stApp .block-container {{ padding-top: 28px; padding-bottom: 48px; max-width: 640px; }}
 .stApp p, .stApp li, .stApp label, .stApp span, .stApp small, .stApp b, .stApp strong {{ color: inherit; }}
 .stApp .gh-header {{ padding: 4px 0 6px; }}
+/* D208: the name stays at the top left while the phone page scrolls, on the page's own colour, frosted */
+.stApp [data-testid="stElementContainer"]:has(.gh-header) {{ position: sticky; top: 0; z-index: 60;
+    background: rgba({_hex_rgb(t['page'])}, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    margin: 0 -12px; padding: 0 12px; width: calc(100% + 24px) !important; }}
 .stApp .gh-header .logo, .stApp .gh-header .logo * {{ color: {t['fg']} !important; }}
 .stApp .logo-oo .oo-frame {{ stroke: {a} !important; }}
 .stApp .st-key-ph-intro, .stApp .st-key-ph-photo, .stApp .st-key-ph-options, .stApp .st-key-ph-result,

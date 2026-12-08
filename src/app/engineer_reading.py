@@ -120,7 +120,7 @@ def app_risks_of(entry) -> dict:
     from triage.two_risks import risks
     t = entry.stats.get("triage") or {}
     return t.get("risks") or risks(t.get("level") or entry.statement, t.get("pattern"), t.get("element"),
-                                   (entry.stats.get("answers") or {}).get("building"))
+                                   (entry.stats.get("answers") or {}).get("building"), entry.stats.get("seismic"))
 
 
 def app_side_html(entry) -> str:

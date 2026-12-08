@@ -14,6 +14,7 @@ Status on 10 Nov 2026: partly built; each line says what runs now. Full pipeline
 - Monitoring: crack IDs, marker stickers and repeat photos (`spec/features/monitoring.md`).
 - Interfaces: resident app and engineer review screen (Streamlit prototype). The class demo runs now (`src/app/`: phone page, live wall, a page per result) on a fixed ngrok link (D40).
 - Learning loop: engineer corrections stored as labels; batch retraining of the learned models, checked on held-out data before use (human-in-the-loop learning).
+- Phone page's way in: Three.js r170 (MIT, vendored in `src/app/vendor/`, source [146], D211), with a canvas fallback.
 - Tests: pytest.
 
 ## Data

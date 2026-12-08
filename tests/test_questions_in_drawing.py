@@ -7,8 +7,9 @@ def test_every_question_after_the_photo_has_a_place_in_the_drawing():
     full = {"level": 1, "floors": 3, "added_said": "no", "room": "living", "part": "post", "start": "joint",
             "nearby": ["damp"], "since": ["quake"]}
     a = builder.answers(full)
-    assert next_question(a) is None  # all twelve answered before the photo
-    assert {k for k in a if k in BY_KEY} == set(BY_KEY)
+    # all but D219's two (the offset and cracking sounds, C5 and C10) answered before the photo
+    assert next_question(a)["key"] == "offset"
+    assert {k for k in a if k in BY_KEY} == set(BY_KEY) - {"offset", "sounds"}
 
 
 def test_the_taps_map_to_the_questions_words():
@@ -35,8 +36,7 @@ def test_the_four_steps_left_the_short_path_but_stay_in_tell_us_more():
     """D172 (review of 3 Dec 2026) takes D169's four steps off the short path: they stay in "Tell us more" and, when
     not reached, are asked after the photo (crack_answers leaves them unasked)."""
     js = builder.source()
-    for step in ("nearby()",):  # D186: start() deleted; D189: part(), since() deleted
-        assert step in js
+    assert "nearby()" not in js and "room()" not in js  # D213: deleted, asked after the photo instead
     short = js[js.index("const SHORT = new Set(["):].split("\n", 1)[0]
     for k in ("'part'", "'start'", "'nearby'", "'since'", "'others'", "'room'", "'spot'"):
         assert k not in short
@@ -50,4 +50,4 @@ def test_the_block_after_the_photo_hides_when_the_drawing_answered_all():
     from app import result_blocks
     src = inspect.getsource(result_blocks.ask)
     assert "drawn_keys" in src and "already answered in your drawing" in src
-    assert len(questions.QUESTIONS) == 12
+    assert len(questions.QUESTIONS) == 14  # D219: + offset (C5), cracking sounds (C10)

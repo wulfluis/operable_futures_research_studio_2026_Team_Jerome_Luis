@@ -51,9 +51,13 @@ def advice(level: str | None, *, steel: bool = False, causes: tuple[str, ...] = 
     """The steps for this result, most urgent first, without repeats. level None: no level yet."""
     a = answers or {}
     out: list[str] = []
+    from triage.red_flags import FLAGS, flags_of
+    for k in flags_of(a):  # D216: a red flag's own step comes first of all
+        do = FLAGS[k][2]
+        out.append(f"{do[0].upper()}{do[1:]} now: {FLAGS[k][1]} ({FLAGS[k][0]}).")
     if steel:
         out += BY_SIGN["steel"]
-    if level in ("Category 3", "Expert needed") or steel or a.get("sagging") == "yes":
+    if (level in ("Category 3", "Expert needed") or steel or a.get("sagging") == "yes") and not any(FLAGS[k][2].startswith("leave") for k in flags_of(a)):
         out.append(LEAVE)
     if a.get("sagging") == "yes":
         out += BY_SIGN["sagging"]

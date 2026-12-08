@@ -29,25 +29,26 @@ def test_the_shape_in_pixels_agrees_with_the_shape_measured_with_the_card():
     assert no_card["n_loops"] == card["n_loops"] and "no bank card" in no_card["source"]
 
 
-def test_a_horizontal_crack_in_a_column_gets_its_type_but_no_category():
+def test_a_horizontal_crack_in_a_column_gets_its_type_and_an_estimated_category():
     r = run_measured(_plain_wall_with_line(), FakeModel())
     assert r.statement == "Crack found" and r.pixel_shape["angle_to_vertical_deg"] > 80
     r.element = ElementAnswer("column", False, 0.95, "")
     s = r.suggested_pattern()
     assert s.pattern == "column_horizontal" and s.clear
     level = auto_triage(r)
-    assert level.level == "Expert needed" and "width" in level.reason.lower()  # the matrix needs the width
+    # D220: no card: S = 1 estimated (matrix v1.1), 3 + 1 + 1 = 5, Category 2, marked as estimated
+    assert level.level == "Category 2" and "estimated" in level.reason and r.triage["estimated"]
     assert r.triage["pattern"] == "column_horizontal" and "bank card" in r.triage["why"]
     assert "not clear" not in r.triage["why"]
 
 
-def test_without_a_card_the_level_is_never_a_category():
+def test_without_a_card_the_level_is_estimated_and_never_category_1():
     for element in ("column", "beam", "load_bearing_wall"):
         for photo, model in ((_plain_wall_with_line(), FakeModel()), (_demo(1.0)[0], DEMO_MODEL)):
             r = run_measured(photo, model)
             r.element = ElementAnswer(element.replace("load_bearing_", ""), False, 0.99, "")
             level = auto_triage(r)
-            assert level.level == "Expert needed" and level.engineer_review
+            assert level.level != "Category 1" and level.estimated and "estimated" in level.reason  # D220
 
 
 def test_no_shape_without_a_crack():

@@ -22,3 +22,11 @@ def test_mark_is_valid_svg_with_two_frames_and_a_crack_in_the_second():
 
 def test_the_logo_stands_still():
     assert "animation" not in LOGO_CSS and "@keyframes" not in LOGO_CSS  # GitHub's look: nothing moves (D76)
+
+
+def test_the_frames_are_larger_than_a_small_o_and_the_name_stays_on_top():
+    import re
+    from app.theme import phone_css
+    w = float(re.search(r"\.logo-oo \{[^}]*width: ([\d.]+)em", LOGO_CSS).group(1))
+    assert w > 1.1  # D208: larger than D193's small o
+    assert "position: sticky" in phone_css() and ":has(.gh-header)" in phone_css()  # D208: top left, always

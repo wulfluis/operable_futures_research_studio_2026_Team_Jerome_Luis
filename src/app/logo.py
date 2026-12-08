@@ -1,19 +1,21 @@
 """The Second Look word mark, as on the cover of the midterm deck: the two O's of "Look" are scan frames, side by side
 (D38). Since 12 Nov (D76): nothing moves. Since 18 Nov (D82): one O in white, one in the scan cyan, on the dark
-concrete page. Since 3 Dec (D177): a still crack, in the app's crack magenta, inside the second frame.
-Since 6 Dec (D193): the frames are a small o's height, not a capital's. Spec: spec/features/class_demo.md."""
+concrete page. Since 3 Dec (D177): a still crack inside the second frame; since 7 Dec (D206) black, from top to bottom.
+Since 6 Dec (D193): the frames are a small o's height, not a capital's; since 7 Dec (D208) larger again, the
+name smaller. Spec: spec/features/class_demo.md."""
 
 import html
 
 FRAME = "M5 18 L5 5 L18 5 M32 5 L45 5 L45 18 M45 32 L45 45 L32 45 M18 45 L5 45 L5 32"  # four corners of a scan frame
 GREY, INK = "#22d3ee", "#eef1f5"  # GREY is the second frame: the scan cyan since D82
-CRACK = "M17 11 L22 19 L19 24 L27 31 L25 36 L33 41"  # D177: the crack in the second frame, drawn, not a real one
-MAGENTA = "#ff2d95"  # the crack colour of the app (segmentation.predict.RED, D161)
+CRACK = "M25 2 L22 10 L27 17 L23 25 L28 33 L24 40 L26 48"  # D206: top to bottom through the second frame, drawn
+CRACK_INK = "#000000"  # D206: black (was the app's crack magenta, D177)
 
 # Sizes in em of the title (264 x 136 px mark). D193 (6 Dec): the frames span a small o's height, no longer the
-# capital height, so "Look" reads as a word; same proportions, on the baseline.
+# capital height, so "Look" reads as a word; same proportions, on the baseline. D208 (7 Dec): the frames larger against
+# the letters (1.1em to 1.35em wide), between a small o and a capital, while the whole name is set smaller.
 LOGO_CSS = f"""
-.logo-oo {{ display: inline-block; width: 1.1em; height: 0.567em; vertical-align: -0.02em; margin: 0 0.02em 0 0.03em; }}
+.logo-oo {{ display: inline-block; width: 1.35em; height: 0.695em; vertical-align: -0.03em; margin: 0 0.02em 0 0.03em; }}
 .logo-oo .oo-frame {{ fill: none; stroke-width: 10; }}  /* the letters' own weight: one font across the name */
 .logo-oo .oo-a {{ transform: translate(13px, 10px) scale(2.28); }}
 .logo-oo .oo-b {{ transform: translate(139px, 10px) scale(2.28); }}
@@ -25,7 +27,7 @@ def logo_oo() -> str:
     """The two O's: one in white, one in cyan, side by side; a crack in the second (D177)."""
     return (f'<svg class="logo-oo" viewBox="0 0 264 136" aria-hidden="true">'
             f'<g class="oo-b"><path class="oo-frame" stroke="{INK}" d="{FRAME}"/>'
-            f'<path class="oo-crack" stroke="{MAGENTA}" d="{CRACK}"/></g>'
+            f'<path class="oo-crack" stroke="{CRACK_INK}" d="{CRACK}"/></g>'
             f'<g class="oo-a"><path class="oo-frame" stroke="{GREY}" d="{FRAME}"/></g></svg>')
 
 

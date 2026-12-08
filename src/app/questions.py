@@ -34,8 +34,12 @@ QUESTIONS = [
      "options": [("yes", "Yes"), ("no", "No")], "sign": None},
     {"key": "near_joint", "text": "Is it where a wall meets the floor, the ceiling or a column?",
      "options": [("yes", "Yes"), ("no", "No")], "sign": None},
+    {"key": "offset", "text": "Has one side of the crack moved against the other, so the two edges no longer line up?",
+     "options": [("no", "No"), ("little", "A little"), ("clear", "Clearly")], "sign": None},  # D219: C5, S +1 or +2
     {"key": "sticking", "text": "Do doors or windows near it stick, or no longer close?",
      "options": [("yes", "Yes"), ("no", "No")], "sign": "sticking_openings"},
+    {"key": "sounds", "text": "Have you heard cracking sounds from the walls or the ceiling?",
+     "options": [("yes", "Yes"), ("no", "No")], "sign": None},  # D219: C10, +1
     {"key": "earthquake", "text": "Was there an earthquake since you first saw the crack?",
      "options": [("yes", "Yes"), ("no", "No")], "sign": "recent_earthquake"},
     {"key": "added_floors", "text": "Were floors added on top of the building?",

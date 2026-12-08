@@ -26,6 +26,7 @@ from measure.crack import BACKGROUND_PX, CrackMeasurement, measure, segment
 from measure.reference import from_rectangle
 from quality.gate import check
 from quality import scene as scene_mod
+from triage.red_flags import flags_of
 from segmentation.decide import CRACK, LOW_THRESHOLD, NO_CRACK, PIXEL_THRESHOLD, UNSURE, Decision, decide
 from segmentation.predict import draw_overlay, probability, working_image
 from triage.element_rule import ElementAnswer
@@ -135,6 +136,7 @@ class MeasuredResult:
     received_at: float | None = None  # when the photo arrived (seconds), for the growth per day (D122)
     taken_at: str | None = None  # when the photo was taken, from its own record (engineer's map)
     place: dict | None = None  # where, only when the resident shares it: {lat, lon, source, accuracy_m}
+    seismic: dict | None = None  # D215: the earthquake at the place and date, from GEM and USGS; context only
 
     @property
     def measured(self) -> bool:
@@ -186,6 +188,7 @@ class MeasuredResult:
                 "received_at": self.received_at,
                 "taken_at": self.taken_at,
                 "place": self.place,
+                "seismic": self.seismic,
                 "exposed_steel": None if self.exposed_steel is None else {
                     **{k: self.exposed_steel.get(k) for k in ("seen", "score", "prompt")},
                     "causes": [{"kind": c["kind"], "score": c["score"]} for c in self.exposed_steel.get("causes") or []]},
@@ -389,7 +392,7 @@ def told(r: MeasuredResult) -> list[str]:
     """What the resident reads under "What to do now" (D121), the same list for the engineer's wall (D142)."""
     from element.predict import matrix_element
     from triage.advice import advice
-    if r.statement not in ("Crack found", "Expert needed"):
+    if r.statement not in ("Crack found", "Expert needed") and not flags_of(r.answers):  # D216: red flags always
         return []
     t = r.triage or {}
     el = t.get("element") or (matrix_element(r.element) if r.element is not None else None)
@@ -399,6 +402,45 @@ def told(r: MeasuredResult) -> list[str]:
 def causes_seen(r: MeasuredResult) -> list[str]:
     """The possible causes before the crack on the close-up (D115): 'roots', 'pipe'."""
     return [c["kind"] for c in (r.exposed_steel or {}).get("causes") or []]
+
+
+def seismic_of(result: MeasuredResult) -> dict | None:
+    """D215: the earthquake at the shared place and the photo's date (hazard, the event, aftershocks, history), looked
+    up once per result. None without a shared place, or when SECOND_LOOK_NO_SEISMIC is set (the tests: no network).
+    Context only: it may raise the risk in the next earthquake, never the level (rule 8)."""
+    import os
+    if result.seismic is not None or not result.place or os.environ.get("SECOND_LOOK_NO_SEISMIC"):
+        return result.seismic
+    from datetime import datetime, timezone
+    from mcp_osm.seismic import context
+    if result.taken_at:  # the photo's own date, else when it arrived, else today
+        when = result.taken_at[:10]
+    elif result.received_at:
+        when = datetime.fromtimestamp(result.received_at, timezone.utc).strftime("%Y-%m-%d")
+    else:
+        when = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    result.seismic = context(result.place.get("lat"), result.place.get("lon"), when)
+    return result.seismic
+
+
+def red_flag_first(result: MeasuredResult, wall: Wall | None = None) -> LevelResult | None:
+    """D216: a red flag the resident tapped before the photo is Category 3 at once, whatever the photo shows (even a
+    Retake or no crack), with what to do now in its reason. None when no red flag was tapped."""
+    flags = flags_of(result.answers)
+    if not flags or (result.triage or {}).get("red_flag_first"):
+        return None
+    level = assess("none", "unknown", float("nan"), float("nan"), False, red_flags=flags)
+    result.triage = {"source": "written rule: red flags (D216)", "element": None, "element_name": None,
+                     "element_probability": None, "position": "unknown", "position_name": POSITION_NAMES["unknown"],
+                     "position_reason": None, "pattern": None, "pattern_name": None, "pattern_suggested": None,
+                     "confidence": None, "level": level.level, "reason": level.reason, "why": level.reason,
+                     "engineer_review": level.engineer_review, "next_step": level.next_step, "red_flag_first": True,
+                     "red_flags": list(flags),
+                     "risks": risks(level.level, None, None, (result.answers or {}).get("building"),
+                                    seismic_of(result))}
+    if wall is not None and result.wall_number is not None:
+        wall.update(result.wall_number, result.to_dict())
+    return level
 
 
 def steel_first(result: MeasuredResult, wall: Wall | None = None) -> LevelResult | None:
@@ -415,7 +457,7 @@ def steel_first(result: MeasuredResult, wall: Wall | None = None) -> LevelResult
                      "why": "SAM 3.1 sees possible exposed steel on the close-up.",
                      "engineer_review": level.engineer_review, "next_step": level.next_step, "steel_first": True,
                      "risks": risks(level.level, "spalling_exposed_bar", None,
-                                    (result.answers or {}).get("building"))}  # D165
+                                    (result.answers or {}).get("building"), seismic_of(result))}  # D165, D215
     if wall is not None and result.wall_number is not None:
         wall.update(result.wall_number, result.to_dict())
     return level
@@ -1243,8 +1285,9 @@ def _cut_lines(nets: list, cut: np.ndarray) -> list:
 def level_for(result: MeasuredResult, element: str | None, position: str, pattern: str | None,
               rust_stain: bool = False, confidence: float | None = None,
               wall_angle_deg: float | None = None) -> LevelResult:
-    """The written risk matrix's level for these inputs (rule 5). No width (no bank card, or too few pixels) gives
-    Expert needed in the matrix itself; never a "safe" answer. confidence: the crack model's when not given."""
+    """The level for these inputs from the written score of the matrix v1.1 (rule 5, D219, src/triage/score.py). No
+    width (no bank card, or too few pixels) gives Expert needed; never a "safe" answer. confidence: the crack model's
+    when not given. position and wall_angle_deg are kept for the engineer's page; the score does not read them."""
     c = result.crack.matrix_input() if result.measured else None
     estimated = False
     if c is None and result.test and result.estimate:  # D62: test cases only, labelled as an estimate
@@ -1254,24 +1297,20 @@ def level_for(result: MeasuredResult, element: str | None, position: str, patter
         c, estimated = {"width_mm": est["width_max_mm"], "width_uncertainty_mm": est["uncertainty_mm"]}, True
     conf = confidence if confidence is not None else result.confidence
     conf = conf if conf is not None else float("nan")
-    signs = (("rust_stain",) if rust_stain else ()) + (
-        ("growing",) if (result.growth or {}).get("grown") is True else ())  # D103: grown beyond the error ([46], D23)
-    signs += tuple(s for s in answer_signs(result.answers) if s not in signs)  # D120: the resident's answers
-    from triage.consequence import consequences
-    out = assess(pattern or "none", element or "unknown", c["width_mm"] if c else float("nan"), conf,
-                 result.statement != "Retake", width_uncertainty_mm=c["width_uncertainty_mm"] if c else 0.0,
-                 escalators=signs,  # D191: a joint the resident tapped makes "middle" an end zone
-                 location=location_with_answers(POSITIONS[position], (result.answers or {}).get("near_joint")),
-                 consequences=consequences((result.answers or {}).get("building")),  # D168: the drawing only
-                 exposed_steel=steel_seen(result),  # D112: steel on either photo is Category 3
-                 wall_angle_deg=wall_angle_deg if result.measured else None,  # D136: only measured with a card
-                 place={k: (result.answers or {}).get(k) for k in PLACE_KEYS})  # D190: low, outside or unknown: +1
-    if estimated and out.level == "Category 1":  # rule 3: Category 1 is earned, never from an assumed door height
-        from triage.matrix import NEXT_STEPS
-        return LevelResult("Expert needed", "The width is estimated from a door in photo 2, not measured: Category 1 "
-                           "needs a bank card next to the crack, so an engineer decides.", True,
-                           NEXT_STEPS["Expert needed"])
-    return out
+    # D219: the category is the score of the matrix v1.1, E + M + S + C (src/triage/score.py); the gates stay first
+    from triage import score
+    a = result.answers or {}
+    flags = flags_of(a) + (("collapse",) if a.get("sagging") == "yes" and "collapse" not in flags_of(a) else ())
+    model_wall = getattr(getattr(result, "element", None), "element", None) == "wall"  # infill or not: unknown
+    return score.assess(pattern, element, c["width_mm"] if c else None, conf, result.statement != "Retake",
+                        width_uncertainty_mm=c["width_uncertainty_mm"] if c else 0.0, width_estimated=estimated,
+                        exposed_steel=steel_seen(result),  # D112: steel on either photo is Category 3
+                        spalling=any(getattr(result, k, None) for k in ("spalling", "spalling_close", "spalling_element")),
+                        rust_stain=rust_stain,
+                        growing=(result.growth or {}).get("grown") is True,  # D103: grown beyond the error
+                        red_flags=flags,  # D216; a sagging beam or ceiling after the photo is D2
+                        answers=a, seismic=seismic_of(result) if hasattr(result, "place") else None,
+                        wall_from_model=model_wall)
 
 
 def answer_signs(answers: dict | None) -> tuple[str, ...]:
@@ -1358,7 +1397,9 @@ def auto_triage(result: MeasuredResult, wall: Wall | None = None) -> LevelResult
                      "role": ROLE.get(element) if element else None,  # D164: main or secondary
                      "role_name": ROLE_NAMES.get(element) if element else None,
                      "mode": MODES.get(pattern) if pattern else None,  # D167
-                     "risks": risks(level.level, pattern, element, (result.answers or {}).get("building"))}  # D165
+                     "score": level.score,  # D219: E, M, S, C, best and worst
+                     "estimated": getattr(level, "estimated", False),  # D220: the width, so S, is estimated
+                     "risks": level.risks()}  # D219: risk now without the hazard, the next earthquake the full score
     if wall is not None and result.wall_number is not None:
         wall.update(result.wall_number, result.to_dict())
     return level

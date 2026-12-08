@@ -87,7 +87,7 @@ def test_reply_reads_the_map_for_the_chosen_building():
 def test_the_phone_ticks_it_and_the_engineer_sees_who_said_it():
     js = builder.source()
     assert "function fromMap(m)" in js and "Already marked from the map" in js and "from_map: S.fromMap" in js
-    assert "S.street === null && side(m.street)" in js  # never over what the resident said
+    assert "S.street = S.fromMap.street;" in js  # D217: the map answers, the resident is not asked
     case = (builder.HERE / "builder_case.js").read_text(encoding="utf-8")
     assert "From the map (OpenStreetMap)" in case
 

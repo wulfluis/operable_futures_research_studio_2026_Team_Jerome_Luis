@@ -41,7 +41,8 @@ def test_the_width_is_estimated_only_for_test_cases():
     real.estimate = estimate_from_photo2(real) if real.test else None
     assert real.estimate is None
     level = auto_triage(real)
-    assert level.level == "Expert needed" and "bank card" in real.triage["why"]  # a real upload needs the card
+    # D220: a real upload without a card gets S estimated, marked so, never Category 1; the card is still asked for
+    assert level.level != "Category 1" and level.estimated and "bank card" in real.triage["why"]
 
 
 def test_the_estimate_scales_with_the_assumed_element_and_says_so():

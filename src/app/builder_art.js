@@ -189,6 +189,12 @@ const ROOMS = {
   outside: ['Outside, on the front', LAND + rc(54, 4, 86, 100, K.t) + win(64, 14, 14, 14, 4, 18) + win(64, 44, 14, 14, 4, 18) + rc(88, 78, 18, 26, '#8e6b43') + man(24, 110, 1.2) + arrow('M36 76h14m-6-5l6 5-6 5')],
   rooft: ['On the roof', E.roof.b() + man(80, 90, 1.1)],
 };
+// D213: where the crack is seen, instead of the room
+const SIDES = {
+  inside: ['Inside', ROOMS.living[1]],
+  outside: ['Outside', ROOMS.outside[1]],
+  both: ['Both sides of the wall', rc(0, 0, 160, 120, K.room, 'stroke="none"') + rc(68, 0, 24, 120, K.t) + cr('M82 8l-6 32 8 30-6 42') + man(34, 110, 1) + man(126, 110, 1)],
+};
 const AGES = {
   fresh: ['Still new', LAND + rc(50, 26, 60, 78, '#fff') + [36, 60].map((y) => win(60, y, 14, 14, 2, 26)).join('') + rc(72, 82, 16, 22, '#8e6b43') + ln('M126 18l3 9 9 3-9 3-3 9-3-9-9-3 9-3z', C.amb, 2.5, `fill="${C.amb}"`) + ln('M30 34l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', C.amb, 2.5, `fill="${C.amb}"`)],
   me: ['About as old as me', LAND + rc(60, 20, 70, 84, K.t) + [30, 54].map((y) => win(72, y, 14, 14, 2, 30)).join('') + man(30, 106, 1.7)],
@@ -276,6 +282,7 @@ const PAST = {
   blast: ['Explosion, war', SEC() + BLD(44, 72, 4) + hole('M86 52l10-4 8 6 2 10-6 8-12-2-6-8z') + pl('112 104l6-6 6 4-4 6', K.d) + pl('124 104l4-4 5 2-2 2', K.d) + ln('M96 44l6-10M108 50l10-4M108 66l12 2', C.amb, 2)],
   repair: ['It was repaired', SEC() + BLD(44, 64, 4) + rc(60, 52, 26, 20, K.d, 'stroke-dasharray="3 2"') + ln('M60 72l26-20M64 72l22-17M70 72l16-12', C.mut, .8) + ln('M116 104V30M132 104V30M116 48h16M116 68h16M116 88h16M116 48l16 20M116 68l16 20', C.mut, 1.3)],
   heavier: ['Its use changed, more weight', SEC() + BLD(48, 64, 3) + rc(56, 38, 18, 14, K.d) + rc(78, 32, 26, 20, K.wet, 'fill-opacity=".7"') + arrow('M40 30v22m-6-7l6 7 6-7M120 30v22m-6-7l6 7 6-7')],
+  damaged: ['It was damaged before: cracks or worse', SEC() + BLD(44, 72, 4) + cr('M58 52l8 10-3 6 8 10', 2.6) + rc(92, 66, 18, 14, K.d, 'stroke-dasharray="3 2"') + ln('M120 30h24M132 18v24', C.mut, 1.6)],  // D216: earlier damage
   opened: ['A wall was removed or cut', rc(0, 0, 160, 120, K.room, 'stroke="none"') + rc(8, 8, 144, 10, C.ink, 'fill-opacity=".85"') + rc(8, 102, 144, 10, C.ink, 'fill-opacity=".85"') + rc(18, 18, 14, 84, K.d) + rc(128, 18, 14, 84, K.d) + `<rect x="62" y="18" width="36" height="84" stroke="${C.red}" stroke-width="2" stroke-dasharray="6 4"/>` + ln('M62 18L98 102M98 18L62 102', C.red, 2.6) + arrow('M80 30v18m-6-6l6 6 6-6')],
 };
 const STATES = {
@@ -288,11 +295,23 @@ const STATES = {
   shakes: ['It shakes when trucks pass', SEC() + BLD(70, 52, 4) + CAR(16, 104, K.d) + ln('M62 40q-5 6 0 12t0 12M130 40q5 6 0 12t0 12M60 96q-4 4 0 8', C.red, 1.6)],
   pieces: ['Pieces fall off', SEC() + BLD(40, 64, 4) + hole('M82 58l10-2 4 8-6 6-8-4z') + bars('M82 62h16') + pl('112 74l6-2 2 6-6 2', K.d) + pl('118 90l5-1 1 5-5 1', K.d) + ln('M114 80v6M120 96v5', C.red, 1.6)],
 };
+// ---------- D216: Enrique's red flags (D1 to D8), one question; any one tapped is Category 3 (src/triage/red_flags.py) ----------
+const POSTX = (x, y, h, f = K.f) => rc(x, y, 18, h, f);
+const ALARMS = {
+  lean: ['The building or one floor leans', SEC() + `<g transform="rotate(7 60 104)">${BLD(60, 50, 5)}</g>` + ln('M60 104V10', C.red, 1.4, 'stroke-dasharray="4 4"')],  // D1
+  collapse: ['Part fell down, or a floor or ceiling sags', SEC() + BLD(30, 50, 4) + pl('80 104L84 70L104 62L128 80L132 104', K.d) + ln('M30 52Q55 66 80 52', C.red, 3)],  // D2
+  bars: ['A post or wall: bent bars, or crushed concrete', ROOM + POSTX(64, 8, 104, K.f) + hole('M62 46l22-4 2 30-24 4z') + ln('M68 42q8 18 0 34M78 42q-8 18 0 34', K.steel, 4)],  // D3
+  xcol: ['A post with an X crack, pieces falling off', ROOM + POSTX(64, 8, 104, K.f) + cr('M66 30L82 74M82 30L66 74', 2.6) + pl('100 88l6-2 2 6-6 2', K.d) + pl('108 102l5-1 1 5-5 1', K.d) + ln('M104 76v8', C.red, 1.6)],  // D4
+  stairs: ['The stairs came away from the floor or wall', ROOM + rc(14, 16, 18, 88, K.d) + `<path d="M44 104h18v-14h18v-14h18v-14h18v-14h18v-12" stroke="${C.ink}" stroke-width="2.4" fill="${K.t}"/>` + ln('M134 36l6 4-4 6 6 6', C.red, 3)],  // D5
+  ground: ['Cracks in the ground, the slope moves, it sinks', rc(0, 0, 160, 120, K.sky, 'stroke="none"') + BLD(30, 50, 4) + `<path d="M0 104H90L160 74V120H0z" fill="${K.soil}" fill-opacity=".35" stroke="${C.ink}" stroke-width="1.6"/>` + cr('M96 102l8 6-4 6', 2.4) + cr('M122 90l6 8-3 8', 2.4) + arrow('M140 66l10 10m-9 1l9-1 -1-9')],  // D6
+  loose: ['Loose parapet, chimney, gable or wall panel', SEC() + BLD(40, 70, 4) + rc(40, 34, 70, 10, K.d) + `<g transform="rotate(14 110 40)">${rc(96, 22, 14, 22, K.d)}</g>` + ln('M118 50v10M124 58v8', C.red, 2) + man(132, 104, .8)],  // D7: that area is red
+  danger: ['Gas smell, live wires, or flooding', rc(0, 0, 160, 120, K.room, 'stroke="none"') + rc(0, 88, 160, 32, K.wood) + wet('M0 94q10-4 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0V120H0z') + ln('M30 10v30l-8 10m8-10l8 10', C.ink, 2) + ln('M18 54l-6 6M42 54l6 6M30 58v8', C.amb, 2.4) + `<path d="M104 30q-8 10 0 20t0 20" stroke="${C.mut}" stroke-width="3" fill="none"/><path d="M120 26q-8 10 0 20t0 20" stroke="${C.mut}" stroke-width="3" fill="none"/>`],  // D8: emergency advice
+};
 const FUSES = {home: ['Homes', '#f6c453'], shop: ['Shops', '#5aa9e6'], work: ['Work, school', '#9b8cd9'], crowd: ['Many people', '#e57a9a'], park: ['Cars', '#a3adb8'], store: ['Storage', '#cf9d66'], void: ['Empty', '#ffffff']};
 
 // ---------- D158: Enrique Corres Sojo's context (call of 30 Nov 2026), asked as drawings ----------
 // What kind of building, how big (in steps), who built it, how many people, the stairs' box, what the cracked part is made
-// of, other cracks, how strong the shaking was. Context for the engineer: none of it moves a level (rule 8).
+// of, other cracks (the shaking comes from the place and the date since D219). Context for the engineer; since D219 some of it counts in the score (src/triage/score.py) (rule 8).
 const panes = (x, y, w, h, n, m) => { let s = ''; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) s += rc(x + 6 + i * (w - 12) / n, y + 5 + j * (h - 6) / m, (w - 12) / n - 6, h / m - 9, K.glass); return s; };
 // ---------- D170: isometric line drawings, as on sui.io: boxes on a dashed plan grid ----------
 // x runs right and down, y left and down, z up; the visible faces are the top, x = max (right) and y = max (left).
@@ -399,12 +418,6 @@ const OTHERS = {
   floors: ['On other floors too', LAND + rc(46, 8, 68, 96, K.t) + ln('M46 40H114M46 72H114', C.ink, 2) + cr('M60 14l6 20') + cr('M96 48l-4 18') + cr('M70 80l8 18')],
   outside: ['On the outside walls too', LAND + rc(40, 20, 80, 84, K.hi) + cr('M56 28l10 30-6 34') + cr('M102 40l-8 26')],
 };
-const SHAKES = {
-  felt: ['We felt it; nothing fell', LAND + rc(50, 30, 60, 74, K.t) + ln('M36 50q-6 8 0 16M124 50q6 8 0 16', C.red, 3)],
-  fell: ['Things fell off shelves', rc(0, 0, 160, 120, K.room, 'stroke="none"') + rc(20, 30, 70, 6, K.wood) + rc(26, 14, 14, 16, K.glass) + rc(60, 70, 14, 16, K.glass, 'transform="rotate(30 67 78)"') + ln('M64 44v14', C.red, 3) + rc(0, 104, 160, 16, K.wood)],
-  hard: ['Hard to stand; plaster fell', rc(0, 0, 160, 120, K.room, 'stroke="none"') + man(80, 104, 1) + pl('30 30l14-4 4 12-12 6', K.d) + pl('120 50l12-2 2 10-12 4', K.d) + ln('M58 60q-8 8 0 16M102 60q8 8 0 16', C.red, 3)],
-  ruin: ['Buildings near us were badly damaged', LAND + rc(14, 40, 50, 64, K.t) + pl('86 104L90 60L120 46L146 70L150 104', K.d) + cr('M30 50l10 20-4 24')],
-};
 
 // ---------- D169: the questions after the photo, asked here as drawings instead (questions.py keys) ----------
 const PARTS = {wall: [E.wall.w, E.wall.b()], post: [E.post.w, E.post.b()], beam: [E.beam.w, E.beam.b()], ceil: [E.ceil.w, E.ceil.b()]};
@@ -442,7 +455,7 @@ const SINCE = {
 // D170: the building types, the frames and the stairs as isometric line drawings (the words stay)
 for (const [set, iso] of [[KINDS, ISOKINDS], [FRAMES, ISOFRAMES], [CORES, ISOCORES]]) for (const k in iso) if (set[k]) set[k][1] = iso[k]();
 
-// D170: the events, the state now, the shaking and the builders, isometric too
+// D170: the events, the state now and the builders, isometric too
 // a block from its 4 bottom and 4 top corners (x0y0, x1y0, x1y1, x0y1): leaning or sinking shapes
 const iblock = (b, t, o, f = {}) => { const [T, L, R] = f.acc ? [K.hi, K.hi, K.hi] : [K.t, K.f, K.d];
   return iface([b[3], b[2], t[2], t[3]], L, o) + iface([b[1], b[2], t[2], t[1]], R, o) + iface(t, T, o); };
@@ -451,12 +464,6 @@ const iwave = (o, y, c = C.red) => iline(Array.from({length: 11}, (_, i) => [-1.
 const imen = (pts, o, s = .55) => pts.map(([x, y]) => { const p = ip(x, y, 0, o); return man(p[0], p[1], s); }).join('');
 const ibits = (pts, o) => pts.map(([x, y, z]) => ibox(x, y, z, .7, .7, .7, o)).join('');
 const B0 = (o, h = 5, f = {}) => ibox(-3, -3, 0, 6, 6, h, o, f) + ifloors(-3, -3, 0, 6, 6, h, Math.round(h / 2.5), o);
-const ISOSHAKES = {
-  felt: () => { const o = IO(7, 6); return igrid(o, 8) + B0(o) + iwave(o, 5.4, C.mut); },
-  fell: () => { const o = IO(7, 6.6); return igrid(o, 8) + B0(o) + iwave(o, 5.4, C.amb) + ibits([[3.8, 1, 0], [3.6, -1.6, 0]], o); },
-  hard: () => { const o = IO(7, 6); return igrid(o, 8) + iwave(o, 5.4) + iwave(o, -5.6) + iblock(sq(-3, -3, 6, 6, 0), sq(-2.2, -3, 6, 6, 5), o) + ibits([[3.8, 1, 0]], o); },
-  ruin: () => { const o = IO(6.4, 7); return igrid(o, 8) + ibox(-6.5, -3, 0, 4.5, 5, 5, o) + iblock([[-1, -3, 0], [4, -3, 0], [4, 2, 0], [-1, 2, 0]], [[-1, -3, 2.6], [4, -3, 1], [4, 2, .6], [-1, 2, 2.2]], o) + ibits([[4.6, 3, 0], [2, 3.4, 0], [5, .6, 0]], o); },
-};
 const ISOBUILDERS = {
   firm: () => { const o = IO(6.8, 6.6); return igrid(o, 8) + B0(o, 6) + iface([[-6, 3.4, 0], [-3.8, 3.4, 0], [-3.8, 3.4, 1.6], [-6, 3.4, 1.6]], K.t, o) + [.4, .8, 1.2].map((z) => iline([[-5.6, 3.4, z], [-4.2, 3.4, z]], o, '#22d3ee', .8)).join('') + imen([[4.4, 4.4]], o); },
   mason: () => { const o = IO(7, 6.6); let c = ''; for (let z = .6; z < 3; z += .6) c += iline([[-3, 3, z], [3, 3, z], [3, -3, z]], o, C.mut, .6); return igrid(o, 8) + ibox(-3, -3, 0, 6, 6, 3, o, {t: K.t, l: '#c98f6b', r: '#8c5c3c'}) + c + ibits([[3.8, 2.6, 0], [3.8, 3.4, 0], [3.8, 3, .7]], o) + imen([[5, 5]], o); },
@@ -464,7 +471,7 @@ const ISOBUILDERS = {
   aid: () => { const o = IO(6.6, 7); return igrid(o, 8) + [[-6, -3], [-1.5, -3], [3, -3]].map(([x, y]) => ibox(x, y, 0, 3.6, 5, 2.6, o, x === -1.5 ? {acc: 1} : {})).join('') + iline([[-6, 2.4, 2.6], [-6, 2.4, 5]], o, C.ink, 1) + iface([[-6, 2.4, 4.2], [-6, .8, 4.6], [-6, 2.4, 5]], C.amb, o, 'stroke="none"'); },
 };
 // D174: what happened and how it is now keep their elevations (above), not the isometric boxes
-for (const [set, iso] of [[SHAKES, ISOSHAKES], [BUILDERS, ISOBUILDERS]]) for (const k in iso) if (set[k]) set[k][1] = iso[k]();
+for (const [set, iso] of [[BUILDERS, ISOBUILDERS]]) for (const k in iso) if (set[k]) set[k][1] = iso[k]();
 SINCE.quake[1] = PAST.quake[1];
 
 // D170: where in the room, in 3D: a room corner (floor and two walls) with the element in question in the accent

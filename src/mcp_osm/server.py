@@ -11,7 +11,7 @@ from mcp.server.mcpserver import MCPServer
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from mcp_osm import osm
+from mcp_osm import osm, seismic
 
 server = MCPServer(
     "second-look-osm",
@@ -45,6 +45,20 @@ def country_at(lat: float, lon: float) -> dict:
 def around_features(lat: float, lon: float, radius_m: int = osm.AROUND_RADIUS_M) -> dict:
     """Streets, water, railways, land uses and trees around a place, in metres from it, as kinds only (D181)."""
     return osm.around_features(lat, lon, radius_m)
+
+
+@server.tool()
+def seismic_hazard_at(lat: float, lon: float) -> dict:
+    """D215: the earthquake hazard at a place, from the GEM Global Seismic Hazard Map 2023: PGA on rock with a 10%
+    chance of being exceeded in 50 years, in g, and a band (low, moderate, high, very high; illustrative)."""
+    return seismic.hazard_at(lat, lon)
+
+
+@server.tool()
+def earthquakes_near(lat: float, lon: float, date: str) -> dict:
+    """D215: from the USGS catalogue, the earthquake before the date (YYYY-MM-DD) near the place, the aftershocks
+    around the date and the earthquakes of M5 or more within 100 km since 1900. Numbers only."""
+    return seismic.earthquakes_near(lat, lon, date)
 
 
 @server.tool()

@@ -89,6 +89,8 @@ def card_html(statement: str, level: str | None, reason: str = "", todo: list[st
     w = width_words(width_mm)
     if w and estimated:
         w = w.replace("about", "roughly") + " (estimated)"
+    elif estimated and level:  # D220: no width at all, the level rests on an estimated severity
+        w = "Width estimated, not measured: no bank card"
     parts = [f'<div class="verdict verdict--{kind}" role="status">',
              f'<div class="verdict-top"><span class="verdict-sign" aria-hidden="true">{ICONS.get(key, "●")}</span>'
              f'<span class="verdict-level">{esc(key)}</span></div>']

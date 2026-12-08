@@ -38,10 +38,22 @@ def photos() -> dict:
     return out
 
 
+def three() -> str:
+    """Three.js r170 (MIT, vendor/three.module.min.js, D211) as a function, `loadThree()`, that returns the library: the
+    module's last `export{a as B,...}` becomes `return {B: a, ...}`, so it travels inside the component's one script,
+    with no network and no static server. It runs only when the way in plays."""
+    import re
+    code = (HERE / "vendor" / "three.module.min.js").read_text(encoding="utf-8")
+    i = code.rindex("export{")
+    pairs = re.findall(r"([\w$]+) as ([\w$]+)", code[i:])
+    return "let THREE_ = null;\nfunction loadThree() { if (!THREE_) THREE_ = (function () {\n" + code[:i] + "\nreturn {" + \
+        ",".join(f"{b}:{a}" for a, b in pairs) + "};\n})(); return THREE_; }"
+
+
 def source() -> str:
-    """The drawings (builder_art.js) and the chain (builder.js) as one script, with the photos that replace drawings."""
+    """The drawings (builder_art.js), the way in (builder_intro.js, D207) and the chain (builder.js) as one script, with the photos that replace drawings."""
     import json
-    js = "\n".join((HERE / f).read_text(encoding="utf-8") for f in ("builder_art.js", "builder.js"))
+    js = "\n".join([three()] + [(HERE / f).read_text(encoding="utf-8") for f in ("builder_art.js", "builder_three.js", "builder_intro.js", "builder_globe.js", "builder_geo.js", "builder.js")])
     put = "".join(f"usePhotos({name}, PHOTOS.{group} || {{}});" for group, name in PHOTO_SETS.items())
     return js.replace("/*PHOTOS*/", f"const PHOTOS = {json.dumps(photos())};{put}", 1)
 
@@ -121,11 +133,19 @@ def answers(b: dict | None) -> dict:
         out["floors_above"] = "3+" if above >= 3 else str(max(0, above))
     if b.get("added_said") in ("yes", "no"):
         out["added_floors"] = b["added_said"]
-    if b.get("room") in OUTSIDE_ROOMS:
+    if b.get("side") in ("inside", "outside", "both"):  # D213: asked straight
+        out["side"] = b["side"]
+    elif b.get("room") in OUTSIDE_ROOMS:  # older drawings
         out["side"] = "outside"
     elif b.get("room") in INSIDE_ROOMS:
         out["side"] = "inside"
     out.update(crack_answers(b))
+    from triage.red_flags import FLAGS
+    if isinstance(b.get("alarm"), list) or isinstance(b.get("state"), list):  # D216: none tapped says nothing
+        said = set(b.get("alarm") or []) | {STATE_FLAGS[s] for s in b.get("state") or [] if s in STATE_FLAGS}  # D219
+        flags = [k for k in FLAGS if k in said]
+        if flags:
+            out["red_flags"] = flags
     facts = building_facts(b)
     if facts:
         out["building"] = facts
@@ -177,7 +197,12 @@ def crack_answers(b: dict) -> dict:
     return out
 
 
-FACT_KEYS = ("use", "people", "floors", "under", "kind", "base", "built", "frame", "added_said", "flats", "stairsn")
+FACT_KEYS = ("use", "people", "floors", "under", "kind", "base", "built", "frame", "added_said", "flats",
+             "stairsn", "age", "upper", "ground", "soil", "floors_map", "year_map")  # D219: what the score reads
+DUNNO_KEYS = ("age", "built", "upper", "frame", "flats", "floors", "ground", "past", "others", "state")  # D219
+# D219: the state now (A19) that the matrix v1.1 reads as a red flag: leans D1, the ground or one side went down D6,
+# pieces fall off D7
+STATE_FLAGS = {"leans": "lean", "sunk": "ground", "half": "ground", "pieces": "loose"}
 
 
 def building_facts(b: dict | None) -> dict:
@@ -187,8 +212,14 @@ def building_facts(b: dict | None) -> dict:
         return {}
     out = {k: b[k] for k in FACT_KEYS if isinstance(b.get(k), (str, int)) and not isinstance(b.get(k), bool)
            and (isinstance(b[k], int) or (len(b[k]) <= 12 and b[k] != "unknown"))}  # "I don't know" says nothing
-    if isinstance(b.get("past"), list):
-        out["past"] = [p for p in b["past"] if isinstance(p, str) and len(p) <= 12][:10]
+    for k in ("past", "others", "state"):  # D219: tap-all answers; None when not said
+        if isinstance(b.get(k), list):
+            out[k] = [p for p in b[k] if isinstance(p, str) and len(p) <= 12][:10]
+    # D219: "I don't know", by name: the score reads these at their best and their worst
+    dunno = {k for k in (b.get("dunno") or []) if k in DUNNO_KEYS} if isinstance(b.get("dunno"), list) else set()
+    dunno |= {k for k in DUNNO_KEYS if b.get(k) == "unknown"}
+    if dunno:
+        out["dunno"] = sorted(dunno)
     # D172: the people from the homes and the country's household size; the larger of this and what was told
     est = household_people(b)
     if est is not None:

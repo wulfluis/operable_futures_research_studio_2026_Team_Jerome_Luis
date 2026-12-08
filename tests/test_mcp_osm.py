@@ -208,7 +208,8 @@ def test_the_server_lists_the_tool_and_answers_through_mcp(monkeypatch):
         res = await server.call_tool("building_at", {"lat": LAT, "lon": LON, "radius_m": 30})
         return tools, res
     tools, res = asyncio.run(ask())
-    assert [t.name for t in tools] == ["building_at", "buildings_near", "country_at", "around_features", "find_place"]  # country_at: D172; around_features: D181
+    assert [t.name for t in tools] == ["building_at", "buildings_near", "country_at", "around_features", "seismic_hazard_at",
+                                       "earthquakes_near", "find_place"]  # country_at: D172; around_features: D181; D215
     assert set(tools[0].input_schema["properties"]) == {"lat", "lon", "radius_m"}
     assert not res.is_error
     answer = json.loads(res.content[0].text)

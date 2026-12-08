@@ -34,6 +34,8 @@ def building_signs(b: dict | None) -> list[str]:
         out.append("floors were added")
     if isinstance(b.get("past"), list) and "quake" in b["past"]:
         out.append("an earthquake already hit it")
+    if isinstance(b.get("past"), list) and "damaged" in b["past"]:  # D216: earlier damage, told by the resident
+        out.append("it was damaged before")
     return out
 
 
@@ -41,9 +43,21 @@ def _up(r: str, n: int = 1) -> str:
     return RISKS[min(len(RISKS) - 1, RISKS.index(r) + n)]
 
 
+def place_signs(seismic: dict | None) -> tuple[list[str], list[str]]:
+    """D215: from the place and the date (mcp_osm.seismic.context), context only: (hazard words, building-sign words).
+    A high hazard raises the earthquake risk once; a strong earthquake near the place before the photo counts as the
+    building sign "an earthquake already hit it". Low hazard, no earthquake and not known add nothing."""
+    from mcp_osm.seismic import high_hazard, strong_event
+    h, e = high_hazard(seismic), strong_event(seismic)
+    hazard = [f'the hazard at this place is {h["band"]} (PGA {h["pga_g"]:.2f} g, GEM 2023)'] if h else []
+    sign = [f'an M{e["mag"]:.1f} earthquake struck {e["km"]:.0f} km away on {e["date"]}'] if e else []
+    return hazard, sign
+
+
 def risks(level: str | None, pattern: str | None = None, element: str | None = None,
-          building: dict | None = None) -> dict:
-    """{"now": risk, "quake": risk, "why_now": words, "why_quake": words}; a risk is Low, Medium, High or Not known."""
+          building: dict | None = None, seismic: dict | None = None) -> dict:
+    """{"now": risk, "quake": risk, "why_now": words, "why_quake": words}; a risk is Low, Medium, High or Not known.
+    seismic: the place's earthquake context (D215); it may only raise the risk in the next earthquake."""
     now = FROM_LEVEL.get(level or "")
     if now is None:
         why = "the photo must be taken again" if level == "Retake" else "the app is not sure"
@@ -56,7 +70,13 @@ def risks(level: str | None, pattern: str | None = None, element: str | None = N
     if element == "column":
         quake = _up(quake)
         why.append("it is on a column")
+    hazard, quake_sign = place_signs(seismic)
+    if hazard:
+        quake = _up(quake)
+        why += hazard
     signs = building_signs(building)
+    if quake_sign and "an earthquake already hit it" not in signs:
+        signs += quake_sign
     if signs:
         quake = _up(quake)
         why += signs

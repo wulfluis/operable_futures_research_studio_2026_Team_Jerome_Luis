@@ -13,11 +13,11 @@ from app import builder
 
 FILES = ("builder_art.js", "builder_case.js", "builder.js")
 KEY = re.compile(r"^[a-z]{2,12}$")
-ONE = ("from", "ground", "soil", "use", "blocks", "age", "base", "upper", "roof", "frame", "room", "nexts", "added_said",
-       "outline_from", "kind", "built", "front", "deep", "people", "core", "shaking", "made",  # D158
+ONE = ("from", "ground", "soil", "use", "blocks", "age", "base", "upper", "roof", "frame", "room", "side", "nexts", "added_said",
+       "outline_from", "kind", "built", "front", "deep", "people", "core", "made",  # D158
        "part", "start",  # D169
        "floors_from")  # D172
-MANY = ("has", "past", "state", "near", "others", "nearby", "since")  # nearby, since: D169
+MANY = ("has", "past", "state", "alarm", "near", "others", "nearby", "since")  # nearby, since: D169; alarm: D216
 LEVELS = ("tall", "added")
 USE_WORDS = {"house": "House", "flats": "Flats", "mixed": "Shops and homes", "market": "Market", "mall": "Mall",
              "office": "Offices", "school": "School", "clinic": "Hospital, clinic", "prayer": "Place of prayer",
@@ -150,7 +150,6 @@ WORSE = (
     ("floors", "floors: read as many floors above the crack"),
     ("core", "stairs: read as without a solid concrete box around them"),
     ("others", "other cracks: read as there may be more"),
-    ("shaking", "the earthquake: read as weak, so its cracks say more about the building"),
 )
 
 
@@ -162,17 +161,23 @@ def worse_side(b: dict | None) -> list[str]:
     asked_core = (b.get("floors") or 1) + (b.get("under") or 0) > 1 or "lift" in (b.get("has") or [])
     open_ = {"kind": not b.get("kind"), "made": not made, "built": not b.get("built"), "people": not b.get("people"),
              "size": not b.get("front") and not b.get("deep"), "floors": not b.get("floors"),
-             "core": asked_core and not b.get("core"), "others": b.get("others") is None,
-             "shaking": "quake" in (b.get("past") or []) and not b.get("shaking")}
+             "core": asked_core and not b.get("core"), "others": b.get("others") is None}
     return [words for key, words in WORSE if open_[key]]
 
 
 def code_note(b: dict | None) -> str:
-    """Where the engineer looks up the earthquake code and hazard of the place: we hold no table of our own (rule 7)."""
+    """Where the engineer looks up the earthquake code of the country: we hold no table of codes (rule 7). The hazard
+    at the place is read by the app since D215 (quake_lines); the map stays a link to check it."""
     if not b or b.get("lat") is None:
         return ""
-    return ("Earthquake code of this country: IAEE World List (iisee.kenken.go.jp/worldlist) [123]; the hazard at "
-            "this place: GEM Global Seismic Hazard Map (maps.openquake.org) [124]. Looked up by the engineer, not by the app.")
+    return ("Earthquake code of this country: IAEE World List (iisee.kenken.go.jp/worldlist) [123], looked up by the "
+            "engineer. The hazard map to check: GEM Global Seismic Hazard Map (maps.openquake.org) [124].")
+
+
+def quake_lines(stats: dict | None) -> list[str]:
+    """D215: the earthquake at the shared place and the photo's date, in lines for the engineer; [] without a place."""
+    from mcp_osm.seismic import words
+    return words((stats or {}).get("seismic"))
 
 
 def line(b: dict | None) -> str:

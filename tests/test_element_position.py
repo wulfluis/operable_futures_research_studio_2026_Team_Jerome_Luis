@@ -152,7 +152,8 @@ def test_through_the_app_the_position_and_the_axis_reach_the_level():
     analyse_element(_png(element), r, wall, FakeElementModel("column"))
     assert r.location["position"] == "middle" and r.location_preview is not None
     assert r.suggested_pattern().pattern == "column_horizontal"  # across the column, though the phone was slanted
-    assert r.triage["position"] == "middle" and r.triage["level"] == "Expert needed"  # no card: no width
+    assert r.triage["position"] == "middle" and r.triage["estimated"]  # no card: the width is estimated (D220)
+    assert r.triage["level"] != "Category 1"
     stats = wall.get(r.wall_number).stats
     assert stats["location"]["position"] == "middle" and stats["triage"]["position"] == "middle"
     assert not re.search(r"\bsafe\b|clearance|permit", str(stats), re.I)
@@ -164,7 +165,8 @@ def test_when_the_photos_cannot_be_linked_the_level_is_as_before():
     r = run_measured(Image.fromarray(np.repeat(close[..., None], 3, axis=2)), FakeModel())
     analyse_element(_png(other), r, Wall(), FakeElementModel("column"))
     assert r.location["position"] == "unknown" and r.triage["position"] == "unknown"
-    assert auto_triage(r).level == "Expert needed"
+    level = auto_triage(r)
+    assert level.level != "Category 1" and level.estimated  # D220: no card, the width is estimated
 
 
 def _close_card(close):

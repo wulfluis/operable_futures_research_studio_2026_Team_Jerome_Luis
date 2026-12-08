@@ -1,0 +1,126 @@
+"""D219: the crack assessment matrix v1.1 (Score = E + M + S + C) decides the category. Spec:
+spec/features/score_matrix.md. The worked examples are the PDF's own (Second_Look_Assessment_Matrix_v1.1)."""
+import re
+
+import pytest
+
+from app import builder, questions
+from triage import score
+from triage.score import assess, category
+
+B = lambda **k: {"building": k}  # noqa: E731
+
+
+def run(pattern, element, width, answers=None, **kw):
+    return assess(pattern, element, width, 0.95, True, answers=answers or {}, **kw)
+
+
+@pytest.mark.parametrize("name, args, answers, kw, want, total", [
+    ("beam, vertical 0.5 mm, before 1980", ("flexural", "beam", 0.5), B(age="old"), {}, "Category 2", 5),
+    ("infill, stepped diagonal 3 mm", ("diagonal_shear", "infill_wall", 3.0), {}, {"wall_from_model": False},
+     "Category 2", 4),
+    ("column, diagonal 0.3 mm", ("diagonal_shear", "column", 0.3), {}, {}, "Category 3", 7),
+    ("load-bearing brick, diagonal 3 mm", ("diagonal_shear", "load_bearing_wall", 3.0), B(frame="brick"), {},
+     "Category 3", 7),
+    ("column, horizontal at top, 0.5 mm, 1975, 6 floors", ("column_horizontal", "column", 0.5),
+     B(age="old", floors=6), {}, "Category 3", 7),
+    ("same crack, family-built, ground floor opened, 3 floors", ("column_horizontal", "column", 0.5),
+     B(built="family", past=["openfloor"], floors=3), {}, "Category 3", 7),
+])
+def test_the_worked_examples_of_the_matrix(name, args, answers, kw, want, total):
+    r = run(*args, answers=answers, **kw)
+    assert r.level == want, (name, r.reason)
+    assert r.score["total"] == [total, total], (name, r.reason)
+    assert re.match(r"E \d \+ M \d \+ S \d \+ C -?\d = \d+: Category", r.reason)
+
+
+def test_old_partition_crack_unchanged_is_category_1():
+    r = run("flexural", "partition_wall", 1.5, {"earthquake": "yes", "changed": "no"}, wall_from_model=False)
+    assert r.score["C"] == [-1, -1] and r.level == "Category 1"  # 1 + 1 + 1 - 1 = 2
+
+
+def test_a_wall_of_unknown_type_is_scored_best_and_worst():
+    r = run("diagonal_shear", "load_bearing_wall", 2.0)  # the model says "wall"; what carries it is not known
+    assert r.score["best"] == "Category 2" and r.score["worst"] == "Category 3"
+    assert r.level == "Expert needed" and r.engineer_review and "best case" in r.reason
+    assert run("diagonal_shear", "load_bearing_wall", 2.0, B(frame="infill")).level == "Category 2"
+    assert run("diagonal_shear", "load_bearing_wall", 2.0, B(frame="brick")).level == "Category 3"
+
+
+def test_the_categories_and_the_overrides():
+    assert [category(s) for s in (-1, 0, 3, 4, 5, 6, 9)] == ["Category 1"] * 3 + ["Category 2"] * 2 + ["Category 3"] * 2
+    # E = 3 and S >= 1: at least 2, whatever the sum (3 + 1 + 1 = 5 would be 2 anyway; flexural 0.4 mm on a column)
+    assert run("flexural", "column", 0.4).level == "Category 2"
+    # E = 3 and M = 3: at least 3, even hair-thin
+    assert run("diagonal_shear", "column", 0.05).level == "Category 3"
+
+
+def test_context_counts_at_most_two_and_vulnerable_once():
+    many = B(age="old", built="family", upper="tower", past=["added", "heavier", "opened"], floors=8, flats=40)
+    r = run("flexural", "beam", 0.5, many)
+    assert r.score["C_context"] == [2, 2]  # capped
+    one = run("flexural", "beam", 0.5, B(built="family", upper="tower"))  # two vulnerabilities, but E = 2
+    assert one.score["C_context"] == [1, 1]
+
+
+def test_dont_know_gives_u_only_when_the_category_changes():
+    same = run("flexural", "beam", 0.5, B(dunno=["built"]))  # 2 + 1 + 1 + (0 or 1) = 4 or 5: both Category 2
+    assert same.score["C_context"] == [0, 1] and same.level == "Category 2"
+    differs = run("flexural", "beam", 1.5, B(dunno=["built"]))  # 2 + 1 + 2 + (0 or 1) = 5 or 6
+    assert differs.score["best"] == "Category 2" and differs.score["worst"] == "Category 3"
+    assert differs.level == "Expert needed" and differs.engineer_review
+
+
+def test_hazard_counts_for_the_next_earthquake_only():
+    seismic = {"hazard": {"found": True, "raises": True, "band": "high", "pga_g": 0.4}}
+    r = run("flexural", "slab", 0.2, {}, seismic=seismic)  # 2 + 0 + 0 = 2, +1 hazard = 3
+    assert r.score["C_context"] == [1, 1] and r.level == "Category 1"
+    r = run("flexural", "beam", 1.5, B(age="old"), seismic=seismic)  # 2 + 1 + 2 + 2 = 7
+    assert r.level == "Category 3" and r.now == "Category 2"  # risk now: red only if E = 3
+
+
+def test_red_flags_first_including_the_state_now_and_a_sagging_ceiling():
+    assert run("flexural", "beam", 0.1, red_flags=("lean",)).level == "Category 3"
+    a = builder.answers({"state": ["half", "drips"]})
+    assert a["red_flags"] == ["ground"]  # one side went down: D6
+    assert builder.answers({"state": ["pieces"]})["red_flags"] == ["loose"]  # D7
+    assert "red_flags" not in builder.answers({"state": ["drips", "shakes"]})
+
+
+def test_gates_stay_before_the_score():
+    assert assess("flexural", "beam", 0.5, 0.95, False).level == "Retake"
+    assert assess("flexural", "beam", 0.5, 0.5, True).level == "Expert needed"  # low model confidence (rule 2)
+    assert assess("flexural", None, 0.5, 0.95, True).level == "Expert needed"
+    # D220: no card: S = 1 as the matrix says, the category is given and marked "estimated"
+    col = assess("column_horizontal", "column", None, 0.95, True)  # 3 + 1 + 1 = 5
+    assert col.level == "Category 2" and col.estimated and col.score["S_estimated"]
+    assert "S 1 (estimated)" in col.reason and "Category 2, estimated" in col.reason and "no bank card" in col.reason
+    no_width = assess("surface_map", "slab", None, 0.95, True)  # 2 + 0 + 1 = 3 would be Category 1
+    assert no_width.level == "Expert needed" and no_width.estimated  # rule 3: Category 1 is earned
+    est = assess("surface_map", "slab", 0.05, 0.95, True, width_estimated=True)
+    assert est.level == "Expert needed" and "estimated" in est.reason
+    assert not assess("flexural", "beam", 0.5, 0.95, True).estimated
+
+
+def test_offset_and_sounds_are_asked_after_the_photo_and_counted():
+    assert {"offset", "sounds"} <= set(questions.BY_KEY)
+    assert run("flexural", "beam", 0.5, {"offset": "clear"}).score["S"] == [3, 3]
+    assert run("flexural", "beam", 0.5, {"sounds": "yes", "sticking": "yes"}).score["C_change"] == [2, 2]
+
+
+def test_the_two_deleted_questions_and_dont_know_by_name():
+    js = builder.source()
+    assert "Are some posts short?" not in js and "How strong was the earthquake" not in js
+    assert "S.dunno" in js and "dunno" in js.split("function exportS")[1].split("}")[0]
+    facts = builder.building_facts({"age": "unknown", "dunno": ["flats", "nonsense"]})
+    assert facts["dunno"] == ["age", "flats"]
+
+
+def test_no_safe_word_in_any_reason():
+    for r in (run("surface_map", "slab", 0.1), run("diagonal_shear", "column", 2.0)):
+        assert not re.search(r"\bsafe\b|clearance|permit", r.reason, re.I)
+
+
+def test_version_and_risk_words():
+    r = run("surface_map", "slab", 0.1)
+    assert score.VERSION == "v1.1" and r.risks()["now"] == "Low" and r.risks()["quake"] == "Low"

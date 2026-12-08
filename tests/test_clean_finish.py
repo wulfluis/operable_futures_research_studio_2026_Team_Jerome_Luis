@@ -75,3 +75,22 @@ def test_labels_that_are_not_levels_wear_no_level_colour():  # D161
 def test_the_tab_icon():
     im = favicon()
     assert im.size == (64, 64) and np.asarray(im)[32, 32, 3] == 255
+
+
+def test_the_category_waits_for_photo_2_unless_it_cannot_wait():  # D218
+    waits = _fn("verdict_waits", CRACK="Crack found", UNSURE="Expert needed")
+
+    class R:
+        statement, triage, element = "Crack found", None, None
+    assert waits(R())  # photo 1 only: the category is not shown yet
+    R.element = object()
+    assert not waits(R())  # photo 2 read: now it is
+    R.element = None
+    for t in ({"red_flag_first": True}, {"steel_first": True}):
+        R.triage = t
+        assert not waits(R())  # a red flag or exposed steel cannot wait
+    R.triage, R.statement = None, "Retake"
+    assert not waits(R())  # an unusable photo is said at once
+    src = (Path(__file__).parents[1] / "src" / "app" / "second_look.py").read_text()
+    i = src.index("classification_block(result, upload.file_id)  # D218")
+    assert i < src.index("verdict_block(result)", i) < src.index("blocks.ask(result", i)

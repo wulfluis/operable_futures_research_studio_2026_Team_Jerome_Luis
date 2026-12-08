@@ -103,7 +103,8 @@ def test_an_estimated_width_never_gives_category_1():
                         scale_estimate={"crack": {"width_max_mm": 0.05, "uncertainty_mm": 0.02}})
     assert core.level_for(r, "infill_wall", "middle", "surface_map", confidence=0.95).level == "Expert needed"
     r.scale_estimate["crack"] = {"width_max_mm": 4.0, "uncertainty_mm": 0.5}
-    assert core.level_for(r, "infill_wall", "middle", "diagonal_shear", confidence=0.95).level == "Category 3"
+    # D219: an infill wall, diagonal, about 4 mm: E 1 + M 2 + S 1 (masonry scale) = 4, Category 2 (matrix v1.1)
+    assert core.level_for(r, "infill_wall", "middle", "diagonal_shear", confidence=0.95).level == "Category 2"
 
 
 # ---- D120: questions and the knock ---------------------------------------------------------------------------------

@@ -147,7 +147,7 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
            width_uncertainty_mm: float = 0.0, material: str = "concrete", material_confidence: float = 1.0,
            escalators: tuple[str, ...] = (), location: str = "unknown", exposed_steel: bool = False,
            wall_angle_deg: float | None = None, consequences: tuple[str, ...] = (),
-           place: dict | None = None) -> Result:
+           place: dict | None = None, red_flags: tuple[str, ...] = ()) -> Result:
     """Return level, one-sentence reason, engineer-review flag and next step. Any doubt goes to an expert.
     Order: photo usable -> material -> element and pattern -> confidence -> width -> base level -> raises
     (element, then location on the element, then place in the building (D190), then warning signs) -> element first
@@ -162,6 +162,9 @@ def assess(pattern: str, element: str, width_mm: float, confidence: float, image
         raise ValueError(f"unknown consequences: {bad}")
     if location not in LOCATIONS:
         raise ValueError(f"unknown location: {location!r}")
+    if red_flags:  # D216: a red flag the resident saw is Category 3 whatever the photo, even an unusable one
+        from triage.red_flags import reason
+        return _result("Category 3", reason(tuple(red_flags)))
     if image_ok is not True:
         return _result("Retake", "Photo not usable (blur, light or scale card missing): retake it.")
     if exposed_steel is True:  # D112: visible bars are critical whatever the crack looks like; no crack reading needed

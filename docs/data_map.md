@@ -177,6 +177,7 @@ What is downloaded on Jerome's PC as of 25 Oct 2026. Anyone else downloads from 
 | `epfl_topo/` | TOPO-Loss WILD [108] | 622 MB zip, extracted | 6,647 tiles + 12 photos | MD5 matches Zenodo |
 | `epfl_dic/` | DIC cracks [109] | 33 MB zip, extracted | 530 tiles | MD5 matches Zenodo |
 | `epfl_kinematics/` | Crack kinematics [110] | 288 MB zip, extracted | toy masks, patterns | MD5 matches Zenodo |
+| `gem_gshm/` | GEM Global Seismic Hazard Map v2023.1 [148] | 35 MB zip, 173 MB GeoTIFF | one global grid, 7200 x 3000 cells | MD5 matches Zenodo; CC BY-NC-SA, research only (D215) |
 | `nepal2015/` | Nepal 2015 surveys [42] | - | not downloaded | Nepal folder to download in a browser |
 
 Run the real-data test on all of them: `py src/experiments/real_data_quality.py data/raw/crack-seg data/raw/darbhanga data/raw/metu data/raw/sdnet2018 data/raw/strathclyde-brickwork --per-group 2000`.
@@ -226,6 +227,10 @@ What we saw in the sample sheets: PHI-Net mixes real buildings, close-ups and la
 ## Checked 6 and 7 Dec 2026: the wall's map (D196 to D199)
 - CARTO Dark Matter [143]: used, the wall's street map and names.
 - OpenFreeMap planet tiles [144]: used, the 3D buildings around a case; context only.
+- GEM Global Seismic Hazard Map v2023.1 [148]: used, the earthquake hazard at a shared place (D215); context only, raises the risk in the next earthquake when high.
+- USGS Earthquake Catalog [149]: used, the earthquake before a photo, aftershocks and history near a shared place (D215); numbers only.
 - NASA Blue Marble Next Generation via GIBS [145]: used, the real Earth on the globe from far, in grey. Public domain.
 - Google Photorealistic 3D Tiles: checked, not used: needs a key and billing, and stricter terms (D197).
 - EOX Sentinel-2 cloudless 2020: checked, not used: sharper, but CC BY-NC-SA, and the map leaves the picture for the street map before its extra detail would show.
+
+- 8 Dec 2026: 31 photos from Wikimedia Commons [147] for the engineer to label (Nepal 2015 and Türkiye 2023 damage, damaged and spalled reinforced concrete), local only in `data/enrique_30/wikimedia/`. Fit to the concept: medium; most are formal apartment blocks or public buildings, few are close-ups of cracks in informal homes. About 160 more were looked at and left out: rubble, aerial views, bridges, stone ornament, people in view.

@@ -5,7 +5,7 @@ import io
 from app import builder, building_view
 from app.engineer_reading import NOT_SURE, OPTIONS, case_id, clean, disagrees, latest, save, to_csv
 
-NEW_ONE = ("kind", "built", "front", "deep", "people", "core", "shaking", "made")
+NEW_ONE = ("kind", "built", "front", "deep", "people", "core", "made")  # D219: shaking deleted
 BASE = {"outline": [[-5, -5], [5, -5], [5, 5], [-5, 5]]}
 
 
@@ -45,7 +45,7 @@ def test_look_again_flags_follow_his_rule_of_thumb():
 
 def test_new_answers_reach_the_wall_checked_and_never_the_rules():
     sent = {**BASE, "kind": "frame", "built": "family", "front": "mid", "deep": "big", "people": "many", "core": "box",
-            "shaking": "hard", "made": "brick", "others": ["next", "floors", "<script>"], "past": ["quake"]}
+            "made": "brick", "others": ["next", "floors", "<script>"], "past": ["quake"]}
     out = building_view.for_engineers(sent, False)
     for k in NEW_ONE:
         assert out[k] == sent[k]
@@ -62,7 +62,7 @@ def test_open_answers_are_read_on_the_worse_side():
                                                                   "past": ["quake"]}, False))
     text = " ".join(worse)
     for part in ("posts and beams", "concrete", "without an engineer", "more than 20", "large", "concrete box",
-                 "may be more", "weak"):
+                 "may be more"):  # D219: the shaking is no longer asked
         assert part in text, part
     assert "many floors" not in text  # the floors were told
 
@@ -75,8 +75,9 @@ def test_the_code_lookup_needs_a_shared_place():
 
 def test_the_drawing_asks_every_new_question():
     js = builder.source()
-    for words in ("Who built it?", "How many people sleep or work here?", "How strong was the earthquake",
+    for words in ("Who built it?", "How many people sleep or work here?",
                   "Are there more cracks? Where?"):  # D184, D186, D189: deleted or reworded
         assert words in js, words
-    for name in ("KINDS", "PACES", "PEOPLE", "BUILDERS", "CORES", "MADE", "OTHERS", "SHAKES"):
+    assert "How strong was the earthquake" not in js and "const SHAKES = " not in js  # D219: from the place and date
+    for name in ("KINDS", "PACES", "PEOPLE", "BUILDERS", "CORES", "MADE", "OTHERS"):
         assert f"const {name} = " in js, name

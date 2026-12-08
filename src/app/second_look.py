@@ -396,7 +396,8 @@ def building_case(entry) -> None:
     _case(building_view.stamp())(key=f"sl_case_{entry.number}",
                                  data={"view": True, "b": b, "crack": building_view.crack_words(entry.stats),
                                        "demo": _demo_words(entry) or None, "worse": building_view.worse_side(b),
-                                       "code": building_view.code_note(b)})
+                                       "code": building_view.code_note(b),
+                                       "quake": building_view.quake_lines(entry.stats)})
 
 
 def case_tabs(entry, number: int) -> None:
@@ -473,7 +474,7 @@ def build_page() -> None:
     _mode_watcher()(key="sl_mode")
     st.markdown(f'<div class="gh-header">{logo_title()}</div>', unsafe_allow_html=True)
     box = st.session_state.setdefault("builder_reply", {})
-    out = _builder(tuple((builder.HERE / f).stat().st_mtime for f in ("builder_art.js", "builder.js")))(key="sl_builder", data={"reply": box.get("r"), "crack": box.get("crack")}, on_ask_change=lambda: None,
+    out = _builder(tuple((builder.HERE / f).stat().st_mtime for f in ("builder_art.js", "builder_three.js", "builder_intro.js", "builder_globe.js", "builder_geo.js", "builder.js")))(key="sl_builder", data={"reply": box.get("r"), "crack": box.get("crack")}, on_ask_change=lambda: None,
                      on_building_change=lambda: None)
     ask = getattr(out, "ask", None)
     if isinstance(ask, dict) and ask.get("ticket") != (box.get("r") or {}).get("ticket"):
@@ -582,6 +583,8 @@ def phone_page(header: bool = True) -> None:
                             "source": drawn.get("from") or "phone", "accuracy_m": drawn.get("accuracy_m")}
         if result.wall_number is not None:
             wall.update(result.wall_number, result.to_dict())
+        from app.core import red_flag_first
+        red_flag_first(result, wall)  # D216: a red flag tapped in the drawing is Category 3 at once
     if share_location:
         blocks.where(result, upload_key, wall)  # the photo's place, or the phone's, for the engineer's map
     blocks.steel_alert(result)  # D115: exposed steel first
@@ -594,6 +597,40 @@ def phone_page(header: bool = True) -> None:
         if shown[upload_key]:
             components.html(shown[upload_key], height=measure_reveal.HEIGHT)
     st.markdown(step_strip(result), unsafe_allow_html=True)  # D161: where the resident is, in three steps
+    early = not verdict_waits(result)  # D218: the category comes after photo 2, unless it cannot wait
+    if early:
+        verdict_block(result)
+    if result.photo is None or result.statement not in (CRACK, UNSURE):
+        st.image(result.overlay, width="stretch")
+    else:
+        blocks.explore(result, upload.file_id, wall=wall)  # D118, D119
+    blocks.before_after(result, wall)  # D122
+    if result.statement in (CRACK, UNSURE):
+        classification_block(result, upload.file_id)  # D218: photo 2 first, then the category, then the questions
+        if not early and not verdict_waits(result):
+            verdict_block(result)
+        if not verdict_waits(result):
+            blocks.ask(result, upload.file_id, wall)  # D120
+            blocks.knock(result, upload.file_id, wall)  # D120
+    if result.card is not None:
+        measurement_block(result, upload.name)
+    blocks.how_sure()  # D120
+    st.markdown(f'<p class="note">{NOT_A_SAFETY_CHECK}</p>', unsafe_allow_html=True)
+
+
+def verdict_waits(result) -> bool:
+    """D218: the category, its reason and who must act wait for photo 2 (the whole element). What cannot wait is shown
+    at once: an unusable photo (Retake), no crack, a red flag (D216) or exposed steel (D112)."""
+    if result.statement not in (CRACK, UNSURE):
+        return False
+    t = result.triage or {}
+    if t.get("red_flag_first") or t.get("steel_first"):
+        return False
+    return result.element is None
+
+
+def verdict_block(result) -> None:
+    """D155: one verdict in plain words; the numbers fold away below."""
     with st.container(key="ph-result"):  # D155: one verdict in plain words; the numbers fold away below
         st.markdown(verdict_card(result), unsafe_allow_html=True)
         if result.statement == "Retake":  # D161: what a good photo looks like, in pictures
@@ -608,19 +645,6 @@ def phone_page(header: bool = True) -> None:
                 if result.triage:
                     level_block(result)
                 st.markdown(f'<p class="note">{result.reason}</p>', unsafe_allow_html=True)
-    if result.photo is None or result.statement not in (CRACK, UNSURE):
-        st.image(result.overlay, width="stretch")
-    else:
-        blocks.explore(result, upload.file_id, wall=wall)  # D118, D119
-    blocks.before_after(result, wall)  # D122
-    if result.statement in (CRACK, UNSURE):
-        blocks.ask(result, upload.file_id, wall)  # D120
-        blocks.knock(result, upload.file_id, wall)  # D120
-        classification_block(result, upload.file_id)
-    if result.card is not None:
-        measurement_block(result, upload.name)
-    blocks.how_sure()  # D120
-    st.markdown(f'<p class="note">{NOT_A_SAFETY_CHECK}</p>', unsafe_allow_html=True)
 
 
 RETAKE_TIPS = (("close", "Closer", "within 1 m, the crack in the middle"),
@@ -633,7 +657,7 @@ def step_strip(result) -> str:
     crack = result.statement in (CRACK, UNSURE)
     answered = bool(getattr(result, "answers", None))
     element = getattr(result, "element", None) is not None or bool(result.triage)
-    steps = [("Crack photo", True), ("Questions", answered or element), ("Whole element", element)]
+    steps = [("Crack photo", True), ("Whole element", element), ("Questions", element and answered)]  # D218
     if not crack:
         steps = steps[:1]
     now = next((i for i, (_, ok) in enumerate(steps) if not ok), None)
@@ -653,6 +677,7 @@ def verdict_card(result) -> str:
         width = c.width_max_mm
     elif ((result.scale_estimate or {}).get("crack") or {}).get("width_max_mm") is not None:  # D116: from a door
         width, estimated = result.scale_estimate["crack"]["width_max_mm"], True
+    estimated = estimated or bool(t.get("estimated"))  # D220: S estimated without a card, marked on the card
     reason = t.get("reason") or result.reason
     return card_html(result.statement, t.get("level"), reason, told(result), width, estimated,
                      element_name=t.get("element_name"), role=t.get("role"), pattern=t.get("pattern"),
@@ -1426,7 +1451,7 @@ def _resident_html(d: dict) -> str:
 
 # D195: the name sits at the very top and stays there, the same before and after a scroll; an opened case starts
 # under it (--sl-head), so the name never leaves the screen
-WALL_HEAD_STYLE = ("<style>:root { --sl-head: 124px; } .block-container { max-width: 100% !important; "
+WALL_HEAD_STYLE = ("<style>:root { --sl-head: 84px; } .block-container { max-width: 100% !important; "
                    "padding: 0 clamp(16px, 3vw, 48px) 2rem !important; }</style>")
 
 

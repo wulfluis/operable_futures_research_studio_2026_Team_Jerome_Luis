@@ -36,6 +36,9 @@ The risk in the next earthquake starts from the risk now and only goes up:
   - it has walls of brick or block with no posts [119];
   - floors were added;
   - it was damaged in an earthquake before;
+  - it was damaged before, or some posts are short (D216);
+  - a strong earthquake struck near the place before the photo (from the place and date, D215);
+- **+1** when the hazard at the place is high or very high (GEM 2023, D215);
 - **at least Medium** for a secondary wall, which can fall out of its frame (EMS-98 grade 3, "failure of individual infill panels" [119]).
 
 An unanswered building question adds nothing here, but the engineer's page lists it on the worse side (D158). The words are never "safe": "Low" is written as "Low, not zero". The engineer's own two risks (D158) stay separate, and a disagreement with the app's two risks is shown as a flag.
