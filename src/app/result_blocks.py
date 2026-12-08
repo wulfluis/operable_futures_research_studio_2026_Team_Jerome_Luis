@@ -35,7 +35,7 @@ export default function(component) {
     parentElement.appendChild(frame);
     window.addEventListener('message', function (e) {
       if (e.source === frame.contentWindow && e.data && e.data.type === 'sl-corrections' && frame._send)
-        frame._send('corrections', {removed: e.data.removed || [], added: e.data.added || []});
+        frame._send('corrections', {removed: e.data.removed || [], added: e.data.added || [], draft: !!e.data.draft});
     });
   }
   frame._send = setTriggerValue;
