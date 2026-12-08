@@ -2,8 +2,8 @@
 
 SAM 3.1 (reading list [81][82]) is asked for each part by name and returns a mask per thing found. The crack's line,
 already carried into the element photo by the two photos' link (D66, D67), is laid on the masks: the part that holds
-most of it is the answer. This is a suggestion shown in the app; it does not change the level, the element the level
-uses, the position or the angle (rule 5: the level comes from the written rules).
+most of it is the answer. It is shown in the app; when the element model is unsure it can settle the element by a
+written rule (D226, `triage/element_rule.py`); it never changes the position or the angle (rule 5).
 
 Without the weights (`models/sam3.1/sam3.1_multiplex.pt`, gated, SAM License, never in git) the app runs as before.
 """
