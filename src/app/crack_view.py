@@ -803,16 +803,18 @@ function panel() { const p = $("panel"); if (p.style.display !== "block") return
   CR.forEach(function (_, i) { on("l-c" + i, function (x) { if (x) hidden.delete(i); else { hidden.add(i); if (sel === i) sel = -1; } }); }); }
 
 // ---- D119: corrections by the sender ----
+// D227: on the engineer's wall every edit goes out as a draft, so "Confirm" can save it and learn without "Done"
+function draft() { if (!ENG) return; try { window.parent.postMessage({type: "sl-corrections", draft: true, removed: Array.from(removed), added: added}, "*"); } catch (err) {} }
 function editbar() { const e = $("editbar"); if (!edit) { e.style.display = "none"; stage.classList.remove("draw"); return; } e.style.display = "flex";
   const b = function (id, t, on, dis) { return '<button class="chip sm' + (on ? " on" : "") + '" id="' + id + '"' + (dis ? " disabled" : "") + '><span class="val">' + t + "</span></button>"; };
   e.innerHTML = b("e-rm", sel >= 0 && removed.has(sel) ? "Bring this crack back" : "Remove this crack", false, sel < 0) + b("e-crack", "Draw a missed crack", tool === "crack") +
     b("e-spall", "Draw spalling", tool === "spalling") + b("e-undo", "Undo", false, !added.length && !removed.size) +
     b("e-done", sent ? "Done" : "Done: save and learn");
   stage.classList.toggle("draw", !!tool);
-  $("e-rm").onclick = function () { if (sel < 0) return; if (removed.has(sel)) removed.delete(sel); else removed.add(sel); sent = false; redraw(); };
+  $("e-rm").onclick = function () { if (sel < 0) return; if (removed.has(sel)) removed.delete(sel); else removed.add(sel); sent = false; draft(); redraw(); };
   $("e-crack").onclick = function () { tool = tool === "crack" ? null : "crack"; closeLens(); redraw(); };
   $("e-spall").onclick = function () { tool = tool === "spalling" ? null : "spalling"; closeLens(); redraw(); };
-  $("e-undo").onclick = function () { if (added.length) added.pop(); else if (removed.size) removed.delete(Array.from(removed).pop()); sent = false; redraw(); };
+  $("e-undo").onclick = function () { if (added.length) added.pop(); else if (removed.size) removed.delete(Array.from(removed).pop()); sent = false; draft(); redraw(); };
   $("e-done").onclick = function () {  // D133: Done saves, and the app learns from it
     if (!sent) { try { window.parent.postMessage({type: "sl-corrections", removed: Array.from(removed), added: added}, "*"); } catch (err) {} sent = true; }
     edit = false; tool = null; $("tedit").classList.remove("on"); redraw(); };
@@ -904,7 +906,7 @@ stage.addEventListener("pointermove", function (e) { if (!ptr.has(e.pointerId)) 
   tx += dx; ty += dy; apply(); });
 function up(e) { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; stage.classList.remove("drag");
   if (drawing) { if (drawing.pts.length >= 3) { drawing.pts = drawing.pts.filter(function (_, i) { return i % 2 === 0 || i === drawing.pts.length - 1; })
-      .map(function (p) { return [Math.round(p[0] * 1e5) / 1e5, Math.round(p[1] * 1e5) / 1e5]; }); added.push(drawing); sent = false; }
+      .map(function (p) { return [Math.round(p[0] * 1e5) / 1e5, Math.round(p[1] * 1e5) / 1e5]; }); added.push(drawing); sent = false; draft(); }
     drawing = null; redraw(); return; }
   if (moved < 6 && ptr.size === 0 && e.type === "pointerup") {
     if (e.target.classList && e.target.classList.contains("x")) { closeLens(); return; }
