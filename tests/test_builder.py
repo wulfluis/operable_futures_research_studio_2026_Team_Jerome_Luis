@@ -542,7 +542,7 @@ def test_the_crack_is_photographed_twice_from_the_drawing():
     assert "function loupe(now)" in js and "sendWhenOnline({n, data, id" in js
     # Luis, 15 Dec 2026: the brackets find the card where it lies and close around it; the sizes where it fits come
     # from the team's field photos (photo 1 close, photo 2 the whole element with a loupe)
-    assert "function cardFind(src, sw, sh, cv, sizes, near)" in js and "card: [.07, .11, .16]}" in js and "card: [.05, .10, .30], loupe: true}" in js
+    assert "function cardFind(src, sw, sh, cv, sizes, near)" in js and "card: [.07, .11, .16]}" in js and "card: [.018, .035, .07], loupe: true}" in js
     assert "metres: 5}" not in js and "about 5 m away" not in js
     assert "animation:slglow" in js and "d.cam && d.cam.done" in js
     app = (builder.HERE / "second_look.py").read_text(encoding="utf-8")

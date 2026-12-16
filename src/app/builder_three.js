@@ -46,9 +46,9 @@ function concreteCanvas(w, h, o = {}) {
   return c;
 }
 // the question settles in, letter by letter, left to right (D211). Never with "reduce motion".
+// Luis, 15 Dec 2026: without random signs (they read as a typing error in the videos): the letters not yet shown keep
+// their place, unseen, so the lines do not move
 function scramble(node, ms = 600) {
-  // Luis, 15 Dec 2026: letter by letter, without random signs (they read as a typing error in the videos): the letters
-  // not yet shown keep their place, unseen, so the lines do not move
   if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const texts = []; const walk = (n) => { for (const c of n.childNodes) { if (c.nodeType === 3) { if (c.textContent.trim()) texts.push(c); } else walk(c); } }; walk(node);
   const parts = texts.map((c) => { const s = c.textContent, a = document.createTextNode(''), b = document.createElement('span'); b.style.opacity = '0'; b.textContent = s; c.replaceWith(a, b); return [a, b, s, c]; });

@@ -817,7 +817,7 @@ function hud() { const tl = $("tl"); if (!HAS) { tl.innerHTML = chip("Crack", "n
     if (C.spall) h += '<span class="chip" style="border-color:#ff5c7a" title="SAM 3.1 sees spalling: a piece of plaster or concrete has broken away. The crack is not traced or measured inside it. An expert should look."><span class="k" style="color:#ff5c7a">Spalling</span><span class="val">crack measured outside it</span></span>';
     const t = totals();  // D262
     h += (!t.left ? chip("Crack", "taken away by the expert") : U === "mm" ? (t.widest ? chip("Widest", fmt(t.widest.w), "max", "", "cmax") : "") + (t.length != null ? chip("Length", lenFmt(t.length)) : "") : "") + scaleChip() +
-      (MULTI ? chip("Cracks", String(CR.length - removed.size), "", "Click a crack to see only it: its colours, its widths and its branches.") : "") + defectChips();
+      (MULTI ? chip("Cracks", String(CR.length - removed.size), "", "Click a crack to see only it: its colours, its widths and its branches.") : "") + angleChip(t) + defectChips();
     if (!MULTI && C.shape && t.left && ENG) h += shapeRow(C.shape);  // angle, straightness, cells, branches: the expert's (Luis, 15 Dec 2026: the resident sees width and length)
   }
   if (L.kin) h += kinRow();
@@ -827,6 +827,14 @@ function hud() { const tl = $("tl"); if (!HAS) { tl.innerHTML = chip("Crack", "n
   if ($("cmax")) $("cmax").onclick = function () { const w = totals().widest; flyTo(w, 8); openLens(w.x, w.y, "widest", w === C.widest ? null : w); };
   if ($("call")) $("call").onclick = function () { sel = -1; closeLens(); redraw(); };
   if ($("csel")) $("csel").onclick = function () { const m = extreme(sel); if (m) flyTo(m, 4); }; }
+// Luis, 15 Dec 2026: the resident sees the main crack's angle too, as the expert does (not the branches, the cells or
+// the straightness): of the single crack, else of the longest branch of the longest crack
+function angleChip(t) {
+  if (!t.left || (ENG && !MULTI && C.shape)) return "";
+  let a = !MULTI && C.shape && C.shape.angle != null ? C.shape.angle : null;
+  if (a === null) { let best = null; CR.forEach(function (cr, i) { if (removed.has(i)) return; (cr.branches || []).forEach(function (b) { if (b.angle != null && (!best || (b.length || 0) > (best.length || 0))) best = b; }); }); if (best) a = best.angle; }
+  return a === null ? "" : chip("Angle", Math.round(a) + "° " + AREF, "", "Of the main crack, read against " + (REF.source || "the photo") + ". 0° " + (FROMH ? "horizontal" : "vertical") + ", 90° " + (FROMH ? "vertical" : "horizontal") + ".");
+}
 function shapeRow(sh) {
   const sm = function (k, val, tip) { return '<span class="chip sm" title="' + tip + '"><span class="k">' + k + '</span><span class="val">' + val + "</span></span>"; };
   const f = function (x, d) { return x === null || x === undefined ? "–" : x.toFixed(d); };

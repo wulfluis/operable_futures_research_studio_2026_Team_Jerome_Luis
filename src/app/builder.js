@@ -135,6 +135,7 @@ linear-gradient(var(--k),var(--k)) top right/var(--l) var(--w) no-repeat,linear-
 linear-gradient(var(--k),var(--k)) bottom left/var(--l) var(--w) no-repeat,linear-gradient(var(--k),var(--k)) bottom left/var(--w) var(--l) no-repeat,
 linear-gradient(var(--k),var(--k)) bottom right/var(--l) var(--w) no-repeat,linear-gradient(var(--k),var(--k)) bottom right/var(--w) var(--l) no-repeat}
 .bb .qc.fresh{animation:qcin .65s cubic-bezier(.2,.7,.2,1) both}
+.bb .q.same,.bb .q.same *{animation:none!important}
 @keyframes qcin{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
 .bb .qc.done{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 12px;border:1px solid var(--bd);background:transparent;color:var(--fg);font-family:inherit;cursor:pointer;transition:border-color .2s,background .2s}
 .bb .qc.done:hover,.bb .qc.done:focus-visible{border-color:var(--ac);background:var(--tile)}
@@ -869,7 +870,7 @@ function make(root) {
     const w = Math.min(100, 100 * n / (of + 1));
     return `<p class="eta">${trf('Question {a} of {b}', {a: n, b: of})}</p><div class="qbar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="${of}" aria-valuenow="${n}"><i style="width:${barW}%" data-w="${w}"></i></div>`;
   }
-  let barW = 0;
+  let barW = 0, shownQ = '';
   // Luis, 15 Dec 2026: in the choice of the building (phone) the open question sits at the bottom of the screen: the
   // building's part of the screen (--slsee, the stage frames inside it) grows to what the question leaves free
   function low() {
@@ -890,7 +891,10 @@ function make(root) {
     q.innerHTML = tint(`<div class="head">${prevOf() ? '<button class="back" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M15 4l-8 8 8 8"/></svg></button>' : ''}<h2>${title}</h2>${etaOf()}<button class="say" aria-label="Read aloud"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l6 5V4L8 9z"/><path d="M18 8c2 2 2 6 0 8"/></svg></button></div>${body}<div class="msg" role="status">${msg}</div>`);  // D255: no "Skip to": "I don't know" is the way past a question
     trTree(q);  // D232: in the chosen language before the title settles
     const qb = q.querySelector('.qbar i'); if (qb) { barW = +qb.dataset.w; requestAnimationFrame(() => requestAnimationFrame(() => { qb.style.width = barW + '%'; })); }
-    scramble(q.querySelector('h2'), 450);  // D211: the question settles in, letter by letter
+    // D211: the question settles in, letter by letter; Luis, 16 Dec 2026: only once, not again at each floor added:
+    // the same question drawn again (a floor added) stands still, its answers too (.same: no animation)
+    const sameQ = S.step + '|' + title === shownQ; q.classList.toggle('same', sameQ);
+    if (!sameQ) { shownQ = S.step + '|' + title; scramble(q.querySelector('h2'), 450); }
     const b = q.querySelector('.back'); if (b) b.onclick = back;
     q.querySelector('.say').onclick = () => say([tr(title)].concat([...q.querySelectorAll('.pic span')].map((s) => s.textContent)).join('. '));
   }
@@ -1204,7 +1208,7 @@ function make(root) {
           ? `<div class="shot-st" role="status"><span class="spin"></span><b>${tr('Sending the photos…')}</b><i>${tr('About a minute. The answer appears under this card.')}</i></div>`
           // Luis, 15 Dec 2026: sent is green, with a tick that draws itself (once; later pictures of the card keep it still)
           : `<div class="shot-st ok${okDrawn ? '' : ' draw'}" role="status"><span class="okmark" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M15 27.5l7.5 7.5L38 19"/></svg></span><b>${tr(photoState === 'done' ? 'Your answer is below' : 'Both photos sent')}</b>${photoState === 'done' ? '<button class="plain" data-k="toanswer">See the answer ↓</button><button class="go another" type="button" data-k="another">' + tr('Report another crack in this building') + '</button>' : `<span class="okbar"><i></i></span><i>${tr('Reading them…')} ${tr('About a minute. The answer appears under this card.')}</i>`}</div>`)
-        : `<button class="shoot" type="button" data-k="shoot"><span class="lens"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></span><b>${tr('Photograph the crack')}</b><i>${tr('Two photos: close with a card, then from 5 m')}</i></button>
+        : `<button class="shoot" type="button" data-k="shoot"><span class="lens"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></span><b>${tr('Photograph the crack')}</b><i>${tr('Two photos: close with a card, then the whole element')}</i></button>
           <label class="opt"><input type="checkbox" data-o="share" ${shareOn ? 'checked' : ''}> ${tr("Share with the experts' wall")}</label>
           <label class="opt"><input type="checkbox" data-o="where" ${whereOn ? 'checked' : ''} ${shareOn ? '' : 'disabled'}> ${tr('Share where it is (only experts see it, on their map)')}</label>
           <p class="small">${tr('By taking the photos you agree: you took them, they show no faces, house numbers or addresses, and they are analysed in memory, not saved.')}</p>`;
@@ -1259,9 +1263,9 @@ function make(root) {
     }
     STAGE.pause(true);  // Luis, 15 Dec 2026: the 3D scene rests while the camera is open
     // Luis, 15 Dec 2026: card: the card's width over the photo's short side where it fits, from the team's Barcelona photos
-    // (photo 1: 6.9 to 15.5 % on 24 photos; photo 2: 5.5 to 28 % on the 6 where the card is found); illustrative until calibrated
+    // (photo 1: 6.9 to 15.5 % on 24 photos; photo 2: about 4 % on B07 and B14, looked at one by one); illustrative until calibrated
     camShoot([{title: 'The crack, close', how: 'Put a bank card flat beside the crack, its number covered. Come close: about 70 cm away, the length of an arm. The brackets find the card and turn blue when it fits.', card: [.07, .11, .16]},
-      {title: 'The whole element', how: 'Step back until the whole column, beam or wall is in the picture, the card still on it. The brackets find the card and turn blue when it fits.', card: [.05, .10, .30], loupe: true}],
+      {title: 'The whole element', how: 'Step back until the whole column, beam or wall is in the picture, the card still on it. The brackets find the card and turn blue when it fits.', card: [.018, .035, .07], loupe: true}],
     (n, data) => { photoState = 'sending'; sendWhenOnline({n, data, id, share: shareOn, where: shareOn && whereOn, ticket: Date.now() + Math.random()}); },
     () => { photoState = 'reading';  // the scene rests on while the photos are read (Luis, 15 Dec 2026)
       show(); toWait(); },

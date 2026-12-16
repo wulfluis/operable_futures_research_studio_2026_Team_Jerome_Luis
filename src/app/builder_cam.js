@@ -11,44 +11,57 @@ const CARD_MM = [85.6, 53.98];  // ISO/IEC 7810 ID-1, the size of a bank card
 const CARD_RATIO = CARD_MM[1] / CARD_MM[0];
 
 // Luis, 15 Dec 2026: where is the card in the live picture, and how large? The brackets go to it, wherever it lies,
-// instead of asking for it in the middle. The picture is looked at small (its short side FIND_PX); a card is a
-// rectangle in a card's proportions whose four sides are edges of one sign (the card lighter, or darker, than the wall
-// all round). Near the card seen last it is looked for a few times a second; over the whole picture when it is lost.
-// sizes: [smallest, largest] card width over the picture's short side to look for. Returns {x, y, w} (its middle and
-// width, in the video's pixels) and sure (how far its edges stand out of the wall's own), or null. Only a guide on the
-// screen: the measure in mm comes from the card found on the server.
-const FIND_PX = 220;
+// instead of asking for it in the middle. The picture is looked at small, fine enough that the smallest card looked
+// for is about 12 points wide. A card is a flat patch in a card's proportions that stands out of the flat wall right
+// around it (lighter or darker, all round); the best few are then checked for straight edges of one sign on all four
+// sides. Near the card seen last it is looked for a few times a second; over the whole picture when it is lost.
+// sizes: [smallest, largest] card width over the picture's short side. Returns {x, y, w} (its middle and width, in the
+// video's pixels) and sure, or null. Only a guide on the screen: the measure in mm comes from the card found on the
+// server.
 function cardFind(src, sw, sh, cv, sizes, near) {
-  const s = FIND_PX / Math.min(sw, sh), AW = Math.round(sw * s), AH = Math.round(sh * s);
+  const P = Math.max(200, Math.min(640, 12 / sizes[0])), s = P / Math.min(sw, sh), AW = Math.round(sw * s), AH = Math.round(sh * s);
   if (cv.width !== AW || cv.height !== AH) { cv.width = AW; cv.height = AH; }
   const g = cv.getContext('2d', {willReadFrequently: true}); g.drawImage(src, 0, 0, sw, sh, 0, 0, AW, AH);
-  const d = g.getImageData(0, 0, AW, AH).data, N = AW * AH, I = new Float32Array(N), B = new Float32Array(N), GX = new Float32Array(N), GY = new Float32Array(N);
-  for (let i = 0; i < N; i++) I[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
-  for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) { let t = 0; for (let j = -AW; j <= AW; j += AW) t += I[y * AW + x + j - 1] + I[y * AW + x + j] + I[y * AW + x + j + 1]; B[y * AW + x] = t / 9; }
-  let sum = 0;
-  for (let y = 2; y < AH - 2; y++) for (let x = 2; x < AW - 2; x++) { const i = y * AW + x; GX[i] = B[i + 1] - B[i - 1]; GY[i] = B[i + AW] - B[i - AW]; sum += Math.abs(GX[i]) + Math.abs(GY[i]); }
-  const mean = sum / (2 * (AW - 4) * (AH - 4));
-  const at = (G, x, y, dx, dy) => { let v = 0; for (let k = -1; k <= 1; k++) { const q = G[Math.round(y + k * dy) * AW + Math.round(x + k * dx)]; if (Math.abs(q) > Math.abs(v)) v = q; } return v; };
-  const side = (G, xa, ya, xb, yb, dx, dy) => { let t = 0; for (let k = 0; k < 8; k++) { const u = .15 + .7 * k / 7; t += at(G, xa + (xb - xa) * u, ya + (yb - ya) * u, dx, dy); } return t / 8; };
+  const d = g.getImageData(0, 0, AW, AH).data, W1 = AW + 1, S1 = new Float64Array(W1 * (AH + 1)), S2 = new Float64Array(W1 * (AH + 1)), I = new Float32Array(AW * AH);
+  for (let y = 0; y < AH; y++) { let r1 = 0, r2 = 0; for (let x = 0; x < AW; x++) { const i = y * AW + x, v = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2]; I[i] = v; r1 += v; r2 += v * v; S1[(y + 1) * W1 + x + 1] = S1[y * W1 + x + 1] + r1; S2[(y + 1) * W1 + x + 1] = S2[y * W1 + x + 1] + r2; } }
+  const box = (S, l, t, r, b) => S[b * W1 + r] - S[t * W1 + r] - S[b * W1 + l] + S[t * W1 + l];  // sum over [l, r) x [t, b)
   const short = Math.min(AW, AH);
-  let w0 = Math.max(8, sizes[0] * short), w1 = sizes[1] * short, X0 = 3, Y0 = 3, X1 = AW - 4, Y1 = AH - 4;
+  let w0 = Math.max(6, sizes[0] * short), w1 = sizes[1] * short, X0 = 0, Y0 = 0, X1 = AW, Y1 = AH;
   if (near) {  // near the card seen last: a little smaller or larger, a little beside
-    const nw = near.w * s; w0 = Math.max(8, nw * .8); w1 = nw * 1.25;
-    X0 = Math.max(3, near.x * s - nw * 1.4); X1 = Math.min(AW - 4, near.x * s + nw * 1.4); Y0 = Math.max(3, near.y * s - nw * 1.2); Y1 = Math.min(AH - 4, near.y * s + nw * 1.2);
+    const nw = near.w * s; w0 = Math.max(6, nw * .8); w1 = nw * 1.25;
+    X0 = Math.max(0, near.x * s - nw * 1.5); X1 = Math.min(AW, near.x * s + nw * 1.5); Y0 = Math.max(0, near.y * s - nw * 1.3); Y1 = Math.min(AH, near.y * s + nw * 1.3);
   }
-  let best = null;
-  for (let w = w0; w <= w1; w *= 1.07) {
-    const h = w * CARD_RATIO, step = Math.max(2, w * (near ? .05 : .1));
-    for (let t = Y0; t + h <= Y1; t += step) for (let l = X0; l + w <= X1; l += step) {
-      const r = l + w, b = t + h;
-      const L = side(GX, l, t, l, b, 1, 0), R = side(GX, r, t, r, b, 1, 0), Tp = side(GY, l, t, r, t, 0, 1), Bt = side(GY, l, b, r, b, 0, 1);
-      const score = Math.max(Math.min(L, Tp, -R, -Bt), Math.min(-L, -Tp, R, Bt));  // a light card, or a dark one
-      if (!best || score > best.score) best = {score, x: (l + w / 2) / s, y: (t + h / 2) / s, w: w / s};
+  const top = [];  // the best few, by contrast with the ring around over the patch's own unevenness
+  for (let w = w0; w <= w1; w *= 1.08) {
+    const h = w * CARD_RATIO, rg = Math.max(2, h * .45), step = Math.max(1, w * .12), wi = Math.round(w * .8), hi = Math.round(h * .7);
+    for (let t = Y0 + rg; t + h + rg <= Y1; t += step) for (let l = X0 + rg; l + w + rg <= X1; l += step) {
+      const L = Math.round(l), T = Math.round(t), R = Math.round(l + w), B = Math.round(t + h);
+      const il = Math.round(l + (w - wi) / 2), it = Math.round(t + (h - hi) / 2), aIn = wi * hi;  // the middle of the patch
+      const m = box(S1, il, it, il + wi, it + hi) / aIn, vr = Math.max(0, box(S2, il, it, il + wi, it + hi) / aIn - m * m);
+      const oL = Math.round(l - rg), oT = Math.round(t - rg), oR = Math.round(l + w + rg), oB = Math.round(t + h + rg);
+      const aR = (oR - oL) * (oB - oT) - (R - L) * (B - T); if (aR <= 0) continue;
+      const mr = (box(S1, oL, oT, oR, oB) - box(S1, L, T, R, B)) / aR, vrr = Math.max(0, (box(S2, oL, oT, oR, oB) - box(S2, L, T, R, B)) / aR - mr * mr);
+      const sc = Math.abs(m - mr) / (Math.sqrt(vr) + .6 * Math.sqrt(vrr) + 6);  // a flat card on a flat wall
+      const dx = (l + w / 2) / AW * 2 - 1, dy = (t + h / 2) / AH * 2 - 1, sm = sc * (1 - .3 * Math.min(1.6, dx * dx + dy * dy));  // the edge counts less (below)
+      if (top.length < 12 || sm > top[top.length - 1].sm) { top.push({sc, sm, l, t, w, h, dark: m < mr}); top.sort((a_, b_) => b_.sm - a_.sm); if (top.length > 12) top.pop(); }
     }
   }
-  if (!best) return null;
-  const sure = best.score / (mean + 3);
-  return best.score > 7 && sure > 2.4 ? {x: best.x, y: best.y, w: best.w, sure} : null;
+  // the edges: on each side, the step across it of the card's own sign, along most of the side
+  const at = (x, y) => I[Math.max(0, Math.min(AH - 1, Math.round(y))) * AW + Math.max(0, Math.min(AW - 1, Math.round(x)))];
+  const edge = (c) => {
+    const k = c.dark ? 1 : -1, o = Math.max(1.5, c.h * .14); let ok = 0, n = 0;
+    for (let i = 1; i < 8; i++) {
+      const u = i / 8, x = c.l + c.w * u, y = c.t + c.h * u;
+      [[x, c.t, 0, -1], [x, c.t + c.h, 0, 1], [c.l, y, -1, 0], [c.l + c.w, y, 1, 0]].forEach(([px, py, dx, dy]) => { n++; if (k * (at(px + dx * o, py + dy * o) - at(px - dx * o, py - dy * o)) > 12) ok++; });
+    }
+    return ok / n;
+  };
+  let best = null;
+  // the card lies on the element the resident frames, so rarely at the picture's edge: a candidate there counts less
+  // (a pale stone in the rubble at the bottom beat the card on the column in B08's photo 2, 16 Dec 2026)
+  for (const c of top) { const e = edge(c); if (e >= .7) { c.e = e; c.k = c.sm * e; if (!best || c.k > best.k) best = c; } }
+  if (!best || best.sc < 1.6) return null;
+  return {x: (best.l + best.w / 2) / s, y: (best.t + best.h / 2) / s, w: best.w / s, sure: best.sc * best.e, k: best.k};
 }
 // Luis, 14 Dec 2026: a photo from the gallery is sent as it is. The card may lie anywhere in it and the photo may be
 // taken a little closer or farther: the server finds and measures the card, and says when a photo cannot be read.
@@ -136,7 +149,7 @@ function camShoot(steps, send, done, quit) {
     const H = box.clientHeight, below = Y1 + 24 < H - 150, ty = below ? Y1 + 24 : Y0 - 12;
     svg.innerHTML = `<path d="${br}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="6" stroke-linecap="round"/><path class="br" d="${br}" fill="none" stroke="${fits ? '#3b8bff' : '#ffffff'}" stroke-width="3.5" stroke-linecap="round"/>`
       + (lens ? `<text x="${X1 + 4}" y="${Y0 - 4}" fill="#ffffff" font-size="13" font-weight="700" style="paint-order:stroke" stroke="rgba(0,0,0,.65)" stroke-width="3">×${z}</text>` : '')
-      + `<text class="hint" x="${Math.max(120, Math.min(box.clientWidth - 120, shown.x))}" y="${ty}" text-anchor="middle" fill="${fits ? '#8fc0ff' : '#ffffff'}" font-size="14" font-weight="600" style="paint-order:stroke" stroke="rgba(0,0,0,.6)" stroke-width="3"></text>`;
+      + `<text class="hint" x="${Math.max(Math.min(150, box.clientWidth / 2), Math.min(box.clientWidth - Math.min(150, box.clientWidth / 2), shown.x))}" y="${ty}" text-anchor="middle" fill="${fits ? '#8fc0ff' : '#ffffff'}" font-size="14" font-weight="600" style="paint-order:stroke" stroke="rgba(0,0,0,.6)" stroke-width="3"></text>`;
     paint();
   }
   // the word by the brackets
@@ -147,10 +160,10 @@ function camShoot(steps, send, done, quit) {
     t.textContent = tr(fits ? 'It fits. Hold still and take the photo.' : lost ? 'No card seen: put it flat beside the crack' : f === null ? 'The card here' : f < c[0] ? 'Come closer' : 'Step back a little');
   }
   // on each frame: the brackets glide to the card, the window from the live picture; a few times a second: the card
-  let whole = 0;
+  let whole = 0, miss = 0;
   function loupe(now) {
     raf = requestAnimationFrame(loupe);
-    if (!video.videoWidth || box.classList.contains('noview')) return;
+    if (n >= steps.length || !video.videoWidth || box.classList.contains('noview')) return;  // both photos taken: the camera closes
     draw();
     if (lens) {
       const {w, h, z} = lens, v = view(), dpr = Math.min(3, devicePixelRatio || 1), pw = Math.round(w * dpr), ph = Math.round(h * dpr);
@@ -163,8 +176,15 @@ function camShoot(steps, send, done, quit) {
     const c = steps[n].card, near = found || null;
     if (!near && now - whole < 420) return;  // the whole picture: less often
     fitAt = now; if (!near) whole = now;
-    let f = null; try { f = cardFind(video, video.videoWidth, video.videoHeight, fitCv, [c[0] * .6, c[2] * 1.5], near); } catch (e) {}
-    if (!f && near) { try { f = cardFind(video, video.videoWidth, video.videoHeight, fitCv, [c[0] * .6, c[2] * 1.5], null); } catch (e) {} whole = now; }
+    const R_ = [c[0] * .9, c[2] * 1.25];
+    let f = null; try { f = cardFind(video, video.videoWidth, video.videoHeight, fitCv, R_, near); } catch (e) {}
+    if (!f && near && ++miss < 3) f = near;  // a frame or two without it: the brackets stay
+    else if (!f && near) { try { f = cardFind(video, video.videoWidth, video.videoHeight, fitCv, R_, null); } catch (e) {} whole = now; }
+    if (f && near && now - whole > 1200) {  // following one spot: now and then the whole picture again, in case the card is elsewhere
+      whole = now; let g = null; try { g = cardFind(video, video.videoWidth, video.videoHeight, fitCv, R_, null); } catch (e) {}
+      if (g && Math.hypot(g.x - f.x, g.y - f.y) > f.w * 1.5 && g.k > (f.k || 0) * 1.15) f = g;
+    }
+    if (f && f !== near) miss = 0;
     found = f; if (f) lastF = f; if (f || !seenAt) seenAt = now;
     const short = Math.min(video.videoWidth, video.videoHeight), r = f ? f.w / short : null;
     hist.push(r); if (hist.length > 3) hist.shift();

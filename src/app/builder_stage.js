@@ -21,7 +21,7 @@ const ST_CSS = `
 .gs.st3 canvas.stgl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .gs.st3 .maplibregl-ctrl-bottom-right{display:none}
 .gs .stv{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
-.gs .stv svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gs .stv svg.stl{position:absolute;inset:0;width:100%;height:100%;overflow:visible}  /* Luis, 15 Dec 2026: only the lines' layer (it took the icons in the circles to their top left) */
 .gs .stv path{fill:none;stroke-width:1}
 .gs .stv circle{stroke:none}
 .gs .stbar{display:none;position:absolute;left:16px;right:60px;top:16px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}  /* Luis, 15 Dec 2026: the bar is under the question's number now (.qbar) */
@@ -218,7 +218,8 @@ function stModel(T, S, ctx) {
   const greyG = new T.Group(); g.add(greyG); if (real) greys(greyG);  // not stretched with the building (below)
   (real ? [] : S.around || []).forEach((o, i) => {
     if (!Array.isArray(o) || o.length < 3) return;
-    const me = prism(o, 0, (fit && fit.h(o)) || (S.aroundH || [])[i] || 6, std(ST.pale, .36)); me.renderOrder = 1; greyG.add(me); greyG.add(edges(me, '#ffffff', .25));
+    const me = prism(o, 0, (fit && fit.h(o)) || (S.aroundH || [])[i] || 6, std(ST.pale, .36)); me.renderOrder = 1; greyG.add(me);
+    const ed = edges(me, '#ffffff', .25); greyG.add(ed); me.userData.nb = i; ed.userData.nb = i;  // faded when it stands in front (stage3d nbFade)
   });
   if (ctx.place) { pin(g, ctx.place, 0, 4, ST.cy); mark(g, 'where', ctx.place[0], ctx.place[1], 4); }
   else mark(g, 'where', -d[0] * R * 1.4, -d[1] * R * 1.4, 0);
@@ -318,13 +319,17 @@ function stModel(T, S, ctx) {
 
   // the homes: one lit window each, spread over the floors' outer walls
   if (typeof S.flats === 'number' && S.flats > 0) {
+    // Luis, 15 Dec 2026: always on the wall: in the middle of each bay between two posts (the posts stand every 4-5 m,
+    // as drawn above), between the floor's slab and the beam under the next one, never over a post, beam or slab
     const slots = [];
     for (let i = open ? 1 : 0; i < n; i++) {
-      const poly = floorPoly(S, i, out), z = zOf(S, i) + (zOf(S, i + 1) - zOf(S, i)) * .52;
+      const poly = floorPoly(S, i, out), zlo = zOf(S, i) + .3, zhi = zOf(S, i + 1) - (postC ? .45 : .12), z = (zlo + zhi) / 2;
+      if (zhi - zlo < .9) continue;
       poly.forEach((p, j) => {
         if ((S.touch || []).includes(j)) return;
-        const q = poly[(j + 1) % poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), o = outOf(poly, j);
-        for (let s = 1.7; s < L - 1.2; s += 2.9) slots.push([p[0] + (q[0] - p[0]) * s / L + o.n[0] * .12, p[1] + (q[1] - p[1]) * s / L + o.n[1] * .12, z, Math.atan2(q[1] - p[1], q[0] - p[0]), i]);
+        const q = poly[(j + 1) % poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), o = outOf(poly, j), nb = Math.max(1, Math.round(L / 4.5)), bay = L / nb;
+        if (bay < (postC ? 2.1 : 1.8)) return;
+        for (let m = 0; m < nb; m++) { const s = (m + .5) * bay; slots.push([p[0] + (q[0] - p[0]) * s / L + o.n[0] * .12, p[1] + (q[1] - p[1]) * s / L + o.n[1] * .12, z, Math.atan2(q[1] - p[1], q[0] - p[0]), i, Math.min(1, (zhi - zlo - .3) / 1.4)]); }
       });
     }
     // D239: a window for each home: a frame, a sill, the glass lit warm from inside (one lit window, one home)
@@ -333,7 +338,7 @@ function stModel(T, S, ctx) {
       const s = slots[Math.floor(a * slots.length / k)], w = new T.Group();
       const fr = new T.Mesh(new T.BoxGeometry(1.25, .08, 1.4), fm), gl = new T.Mesh(new T.BoxGeometry(1.05, .1, 1.2), gm), mul = new T.Mesh(new T.BoxGeometry(.05, .12, 1.2), fm), sill = new T.Mesh(new T.BoxGeometry(1.45, .22, .08), sm);
       sill.position.set(0, .08, -.74); w.add(fr, gl, mul, sill);
-      w.position.set(s[0], s[1], s[2]); w.rotation.z = s[3]; flG(s[4]).add(w); if (!a) mark(bld, 'flats', s[0], s[1], s[2]);
+      w.position.set(s[0], s[1], s[2]); w.rotation.z = s[3]; w.scale.z = s[5]; flG(s[4]).add(w); if (!a) mark(bld, 'flats', s[0], s[1], s[2]);
     }
   }
 
@@ -551,7 +556,9 @@ function hull2(pts) {  // the convex outline of points on the screen
 // A small screen shows the newest one whole and the others as their numbers on their places.
 function stLayout(tags, W, H, few) {
   const top = 40, bottom = H - 96, gap = 6, cols = {l: [], r: []};
-  tags.forEach((t) => { t.side = t.x < W / 2 ? 'l' : 'r'; if (t.whole) cols[t.side].push(t); });
+  // Luis, 15 Dec 2026: a label keeps its side until its point is well over the middle (it jumped from side to side as
+  // the map turned), and glides to its place (below)
+  tags.forEach((t) => { t.side = t.side === 'l' ? (t.x < W * .7 ? 'l' : 'r') : t.side === 'r' ? (t.x > W * .3 ? 'r' : 'l') : t.x < W / 2 ? 'l' : 'r'; if (t.whole) cols[t.side].push(t); });
   const half = Math.ceil((cols.l.length + cols.r.length) / 2) + 1;
   for (const [a, b] of [['l', 'r'], ['r', 'l']]) while (cols[a].length > half) {
     cols[a].sort((p, q) => Math.abs(q.x - W / 2) - Math.abs(p.x - W / 2)); const t = cols[a].pop(); t.side = b; cols[b].push(t);
@@ -562,7 +569,11 @@ function stLayout(tags, W, H, few) {
     list.forEach((t) => { t.ty = Math.max(y, Math.min(bottom - t.h, t.y - t.h / 2)); y = t.ty + t.h + gap; });
     let lim = bottom;
     for (let i = list.length - 1; i >= 0; i--) { const t = list[i]; if (t.ty + t.h > lim) t.ty = lim - t.h; lim = t.ty - gap; }
-    list.forEach((t) => { t.ty = Math.max(top, t.ty); t.tx = t.side === 'l' ? 12 : W - 12 - t.w; });
+    list.forEach((t) => {
+      const ty = Math.max(top, t.ty), tx = t.side === 'l' ? 12 : W - 12 - t.w;
+      t.ty = t.gy === undefined ? ty : t.gy + (ty - t.gy) * .14; t.tx = t.gx === undefined ? tx : t.gx + (tx - t.gx) * .14;
+      t.gy = t.ty; t.gx = t.tx;
+    });
   });
   return few;
 }
@@ -1041,14 +1052,58 @@ function stage3d(el) {
     else if (what === 'spot') { const a = model.A.spot; c = [a.x, a.y, a.z]; span = Math.max(R * 1.1, 11); if (model.spotN) bear = Math.atan2(-model.spotN[0], -model.spotN[1]) * deg + yaw; }
     else if (what === 'face') { c = [0, 0, zT / 2]; span = Math.max(2 * R, zT * 1.15, 18); }
     else c = [0, 0, (zT + Math.min(0, zB)) / 2], span = Math.max(2.5 * R, (zT - Math.min(0, zB)) * 1.35, 22);
-    if (cut !== 'in') ({bear, pitch} = inSight({c, span, pitch, bear}, S, zT, what));
-    return {c, span, pitch, bear, top: zT, cut: cut ? {mode: cut, L: lv} : null};
+    const whole_ = what === 'whole' || what === 'face' || what === 'site', zLo = Math.min(0, zB);
+    if (whole_) pitch = Math.min(pitch, 62);  // Luis, 15 Dec 2026: a little more from above, over the buildings around
+    if (whole_) span = fitWhole({c, span, pitch, bear}, S.outline, zLo, zT, what === 'site');
+    let occ = [];
+    if (cut !== 'in') ({bear, pitch, occ} = inSight({c, span, pitch, bear}, S, zT, what));
+    if (whole_) span = fitWhole({c, span, pitch, bear}, S.outline, zLo, zT, what === 'site');
+    return {c, span, pitch, bear, top: zT, occ: occ || [], cut: cut ? {mode: cut, L: lv} : null};
   }
   // Luis, 15 Dec 2026: the building in focus stays in sight between the questions: the camera is not put behind a
   // building next to it. The rays from the camera to the point looked at and to the building's corners (low, middle,
   // roof) are tried against the buildings around (the map's outlines; their roofs in Google's 3D once measured, else the
   // map's height). From the shot's own turn and pitch, the nearest view from which the point looked at and most of the
   // building show: turned a little, else seen more from above. Drawing only: nothing is read from it (rules 5, 6).
+  // Luis, 15 Dec 2026: on the questions about the whole building it shows whole, from its foot to its roof, just inside
+  // the free part of the picture (between the bar and the question), not cut: its corners are put through the map's
+  // camera (36.87 degrees high, the middle of the free part at the point looked at) and the distance set so the
+  // farthest one lies a small margin inside. keepOut: never closer than the shot asks (the ground around stays).
+  function fitWhole(f, out, z0, z1, keepOut) {
+    if (!map || !Array.isArray(out) || out.length < 3 || typeof f.bear !== 'number') return f.span;
+    const Wd = W(), Hd = H(), cv = cover(), tp = cv ? 64 : 0, mg = 10, Fc = 1.5 * Hd;
+    const halfW = Wd / 2 - mg, halfH = (Hd - cv - tp) / 2 - mg; if (halfW < 40 || halfH < 40) return f.span;
+    const pts = []; out.forEach((q) => { pts.push([q[0], q[1], z0], [q[0], q[1], z1]); });
+    const b = f.bear * Math.PI / 180, pi = f.pitch * Math.PI / 180;
+    const need = (span) => {
+      // the map looks at the ground behind the point (its centre stays on the ground): the camera is that much nearer
+      const D = Math.max(5, camD(span) - f.c[2] / Math.max(.2, Math.cos(pi))), C = [f.c[0] - D * Math.sin(b) * Math.sin(pi), f.c[1] - D * Math.cos(b) * Math.sin(pi), f.c[2] + D * Math.cos(pi)];
+      const fw = [f.c[0] - C[0], f.c[1] - C[1], f.c[2] - C[2]], L = Math.hypot(...fw); fw.forEach((v, i) => { fw[i] = v / L; });
+      let r = [fw[1], -fw[0], 0]; const lr = Math.hypot(r[0], r[1]) || 1; r = [r[0] / lr, r[1] / lr, 0];
+      const u = [r[1] * fw[2] - r[2] * fw[1], r[2] * fw[0] - r[0] * fw[2], r[0] * fw[1] - r[1] * fw[0]];
+      let k = 0;
+      for (const X of pts) {
+        const v = [X[0] - C[0], X[1] - C[1], X[2] - C[2]], z = v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2]; if (z <= 1) return 9;
+        const x = (v[0] * r[0] + v[1] * r[1]) / z * Fc, y = (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / z * Fc;
+        k = Math.max(k, Math.abs(x) / halfW, Math.abs(y) / halfH);
+      }
+      return k;
+    };
+    let sp = f.span;
+    for (let i = 0; i < 6; i++) { const k = need(sp); if (Math.abs(k - 1) < .02) break; sp = Math.max(8, sp * Math.min(3, k)); }
+    return keepOut ? Math.max(f.span, sp) : sp;
+  }
+  // Luis, 15 Dec 2026: the buildings around that stand between the camera and the building fade almost away (several
+  // light blocks one behind the other made a grey wall over it); the others stay light and see-through
+  let nbId = 0;
+  function nbFade(occ, now) {
+    if (!model) return;
+    const on = new Set(occ), tg = [];
+    model.g.traverse((o) => { if (o.userData && Number.isInteger(o.userData.nb) && o.material) { if (o.material.userData.o0 === undefined) o.material.userData.o0 = o.material.opacity; tg.push([o.material, o.material.opacity, on.has(o.userData.nb) ? o.material.userData.o0 * .12 : o.material.userData.o0]); } });
+    const t0 = performance.now(), id = ++nbId, D = calm || now ? 0 : 700;
+    const step = () => { if (id !== nbId) return; const t = D ? Math.min(1, (performance.now() - t0) / D) : 1; tg.forEach(([m, a, b]) => { m.opacity = a + (b - a) * t; m.transparent = true; }); if (map) map.triggerRepaint(); if (t < 1) requestAnimationFrame(step); };
+    step();
+  }
   function camD(span) {  // the camera's distance to the point looked at, as focus() will set it (m)
     const cv = cover();
     if (map) { const px = Math.max(120, Math.min(W(), H() - cv - (cv ? 64 : 0))); return 1.5 * H() * span / px; }
@@ -1073,11 +1128,11 @@ function stage3d(el) {
     return false;
   }
   function inSight(f, S, zT, what) {
-    const own = S.outline || [], R = radius(own), D = camD(f.span), reach = D + R + 5;
-    const nb = (S.around || []).map((o, i) => ({o, h: real.h(o) || (S.aroundH || [])[i] || 6})).filter((b) => Array.isArray(b.o) && b.o.length > 2)
+    const own = S.outline || [], R = radius(own), D = Math.max(5, camD(f.span) - (map ? f.c[2] / Math.max(.2, Math.cos(f.pitch * Math.PI / 180)) : 0)), reach = D + R + 5;
+    const nb = (S.around || []).map((o, i) => ({o, i, h: real.h(o) || (S.aroundH || [])[i] || 6})).filter((b) => Array.isArray(b.o) && b.o.length > 2)
       .map((b) => Object.assign(b, {x0: Math.min(...b.o.map((p) => p[0])), x1: Math.max(...b.o.map((p) => p[0])), y0: Math.min(...b.o.map((p) => p[1])), y1: Math.max(...b.o.map((p) => p[1]))}))
       .filter((b) => Math.hypot(Math.max(b.x0, Math.min(0, b.x1)), Math.max(b.y0, Math.min(0, b.y1))) < reach);
-    if (!nb.length || !own.length) return f;
+    if (!nb.length || !own.length) return Object.assign({}, f, {occ: []});
     // the points that should show: on the whole building its corners at three heights; on a floor or the spot, around it
     const step = Math.max(1, Math.ceil(own.length / 8)), cs = own.filter((_, i) => i % step === 0).map((p) => [p[0] * .97, p[1] * .97]);
     const zs = what === 'whole' || what === 'face' || what === 'site' ? [Math.min(2, zT * .25), zT * .55, zT * .97] : [f.c[2]];
@@ -1087,7 +1142,11 @@ function stage3d(el) {
       if (nb.some((n) => hidden(C, f.c, n))) return -1;  // the point looked at itself behind a neighbour: never
       return pts.filter((q) => !nb.some((n) => hidden(C, q, n))).length / pts.length;
     };
-    const first = seen(f.bear, f.pitch); if (first >= .8) return f;
+    const occ = (bear, pitch) => {  // the buildings around that stand in front of the building, from this view
+      const b = bear * Math.PI / 180, p = pitch * Math.PI / 180, C = [f.c[0] - D * Math.sin(b) * Math.sin(p), f.c[1] - D * Math.cos(b) * Math.sin(p), f.c[2] + D * Math.cos(p)];
+      return nb.filter((n) => hidden(C, f.c, n) || pts.some((q) => hidden(C, q, n))).map((n) => n.i);
+    };
+    const first = seen(f.bear, f.pitch); if (first >= .8) return Object.assign({}, f, {occ: occ(f.bear, f.pitch)});
     const turns = what === 'spot' || what === 'level' ? [0, 15, -15, 30, -30, 45, -45] : [0, 20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 150, -150, 180];
     let best = {bear: f.bear, pitch: f.pitch, v: first, cost: 0};
     for (const dp of [0, 8, 16, 24, 32]) {
@@ -1098,7 +1157,7 @@ function stage3d(el) {
         else if (best.v < .8 && v > best.v + .05) best = {bear: f.bear + dy, pitch, v, cost};
       }
     }
-    return best;
+    return Object.assign(best, {occ: occ(best.bear, best.pitch)});
   }
   // D239: the floors above the room lifted off ('in'), or the walls made glass so what carries it shows ('xray'); faded
   let cutId = 0, cutKey = '', cutModel = null, inside = false, lastF = null;
@@ -1123,15 +1182,16 @@ function stage3d(el) {
   }
   function focus(k, now) {
     focusK = k; const f = frameOf(k); if (!f) return; framedTop = f.top || 0; lastF = f;
+    nbFade(f.occ || []);
     const dur = calm || now === 'jump' ? 0 : 2100;
     cutTo(f.cut, dur === 0);
     if (map && ctx0.origin) {
       const cv = cover(), tp = cv ? 64 : 0, lat = ctx0.origin[1], px = Math.min(W(), H() - cv - tp), z0 = Math.max(14, Math.min(22.8, Math.log2(78271.5 * Math.cos(lat * Math.PI / 180) * px / f.span)));
       const z = ctx0.mode === 'pick' && now !== 'jump' ? Math.max(z0, Math.min(22.8, map.getZoom())) : z0;  // a tap in the choice: never further out than the resident zoomed
-      const ppm = Math.pow(2, z) / (78271.5 * Math.cos(lat * Math.PI / 180)), lifts = typeof map.setCenterClampedToGround === 'function';
+      const ppm = Math.pow(2, z) / (78271.5 * Math.cos(lat * Math.PI / 180)), lifts = false;  // Luis, 15 Dec 2026: MapLibre 5.6 kept the centre on the ground (its elevation stayed 0): the building sat high, under the bar
       // the camera looks at the point's own height (MapLibre 5: a centre above the ground), else the old shift on the screen
       if (lifts) map.setCenterClampedToGround(false);
-      const oy = lifts ? 0 : Math.min((H() - cv - tp) * .3, f.c[2] * Math.sin(f.pitch * Math.PI / 180) * ppm);
+      const oy = lifts ? 0 : Math.min((H() - cv - tp) * .45, f.c[2] * Math.sin(f.pitch * Math.PI / 180) * ppm);
       map.easeTo(Object.assign({center: stLL(ctx0.origin, f.c), zoom: z, pitch: f.pitch, offset: [0, oy]}, lifts ? {elevation: f.c[2]} : {}, { padding: {top: tp, bottom: cv, left: 0, right: 0}, duration: dur, essential: true,
         easing: (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)}, typeof f.bear === 'number' ? {bearing: f.bear} : {}));
     } else if (solo) {
@@ -1173,6 +1233,7 @@ function stage3d(el) {
     const gm = [];  // the grey shapes appear with the choice (slFade), none before it
     model = stModel(T, S0, ours() ? Object.assign({}, ctx0, {fit: real}) : shown3d ? Object.assign({}, ctx0, {real, grey: cp ? greyOf(cp) : [], greyM: gm}) : ctx0); scene.add(model.g);
     greyMats = gm; greyO();
+    if (lastF && lastF.occ && ours()) nbFade(lastF.occ, true);  // drawn again: the ones in front stay faded
     paintMap();
     tilesStart();
     if (solo) solo.floor();
@@ -1268,6 +1329,7 @@ function stage3d(el) {
       look(); setTimeout(() => end(stTileBuildings(m, lat, lon)), 6000);
     },
   };
+  el.__fr = () => { const f = focusK ? frameOf(focusK) : null; return {f: f && {c: f.c, span: f.span, pitch: f.pitch, bear: f.bear, top: f.top}, cv: cover(), W: W(), H: H(), see: el.style.getPropertyValue('--slsee'), zoom: map && map.getZoom(), pad: map && map.getPadding(), out: S0 && S0.outline && S0.outline.length, scr: (mvp && f && S0.outline) ? [].concat(...S0.outline.map((q) => [toScreen(new T.Vector3(q[0], q[1], 0)), toScreen(new T.Vector3(q[0], q[1], f.top))])).map((v) => [Math.round(v[0] !== undefined ? v[0] : v.x), Math.round(v[1] !== undefined ? v[1] : v.y)]) : null, lifts: map && typeof map.setCenterClampedToGround, ce: map && map.getCenterElevation && map.getCenterElevation(), ver: window.maplibregl && maplibregl.getVersion && maplibregl.getVersion(), mid: mvp && f ? toScreen(new T.Vector3(f.c[0], f.c[1], f.c[2])) : null}; };  // checks in a test browser only
   el.__st = () => ({g3: shown3d ? +CUT.slShow.value.toFixed(2) : -1, focusK, cutKey, inside, model, map: !!map, solo: !!solo, cam: map ? {zoom: +map.getZoom().toFixed(2), pitch: Math.round(map.getPitch()), max: map.getMaxZoom()} : null});  // for checks in a test browser only
   function replay() { if (last.step) api.step(...last.step); if (last.labels) api.labels(...last.labels); }
   return api;
